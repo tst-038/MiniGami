@@ -249,6 +249,28 @@ item-race:
   # HUD lines (%item%, %item1% to %item5%) for one target; handed in or still to find
   entry-done: "<green>✔ <strikethrough>%item%"
   entry-open: "<white>%item%"
+race:
+  # When the race starts. %laps%: laps to ride, %checkpoints%: checkpoints in a lap
+  go: "%prefix%<green>Go! <gray>%laps% lap(s), %checkpoints% checkpoint(s) a lap. Pass them in order."
+  # Action bar on passing a checkpoint. %checkpoint%: which one, %checkpoints%: how many a lap has
+  checkpoint: "<green>Checkpoint <white>%checkpoint%</white><gray>/%checkpoints%"
+  # To the racer on completing a lap that isn't the last. %lap%: the lap done, %laps%: how many, %time%: how long it took
+  lap: "%prefix%<gray>Lap <white>%lap%</white>/%laps% in <gold>%time%"
+  # To everyone when a racer finishes. %player%, %place%: their finishing place, %time%: their race time
+  finished: "%prefix%%player% <green>finished <gold>#%place%</gold> <gray>in <white>%time%"
+  # To everyone after the first finish, when finish-seconds is set. %seconds%: how long the others have left
+  closing: "%prefix%<yellow>The others have <white>%seconds%</white> seconds to finish!"
+  # Action bar to a racer who skipped too many checkpoints and was sent back. %missed%: how many they skipped
+  missed: "<red>You missed %missed% checkpoint(s)! <gray>Back to the last one."
+  # Action bar to a racer put back at their last checkpoint by the reset item, landing or falling
+  sent-back: "<yellow>Back to your last checkpoint"
+  # The name of the item that puts a racer back at their last checkpoint (reset-item)
+  reset-item: "<yellow>Back to checkpoint <gray>(right click)"
+  # HUD values %lap%, %checkpoint% and %place%, per racer. Each may use %lap%, %laps%, %checkpoint% (checkpoints passed this lap),
+  # %checkpoints%, %place% and %racers%
+  hud-lap: "<white>%lap%<gray>/%laps%"
+  hud-checkpoint: "<white>%checkpoint%<gray>/%checkpoints%"
+  hud-place: "<white>%place%<gray>/%racers%"
 king:
   # At the start, to the King's team. %king%: the King
   chosen: "%prefix%<gold>%king% <gray>is your King! Keep them alive: <white>while the King lives, you come back."
@@ -377,6 +399,11 @@ stats:
     items-handed-in: "items handed in"
     king-kills: "kings killed"
     captures: "hills captured"
+    fastest-lap: "fastest lap"
+    best-time: "best race time"
+    top-speed: "top speed (blocks/s)"
+    finishes: "races finished"
+    laps: "laps ridden"
 
 lobby:
   none: "%prefix%<red>No lobby set. Use <white>/mga lobby set</white>."
@@ -934,3 +961,7 @@ diagnosis:
   anchor-below-sea: "<red>a spawn at <white>%at%</white> in <white>%area%</white> lies below the terrain's sea level (%sea%)"
   # %spawns%, %teams%
   few-team-spawns: "<yellow>it has %spawns% spawn(s) for up to %teams% teams, so some teams share a spawn"
+  # %region%: a checkpoint region whose name doesn't end in its number
+  race-checkpoint-unnumbered: "<red>region <white>%region%</white> needs its number in the course, as in checkpoint-1"
+  # %region%: the checkpoint the course lacks between the first and the last
+  race-checkpoint-missing: "<red>the course skips <white>%region%</white>; number the checkpoints from 1 without gaps"

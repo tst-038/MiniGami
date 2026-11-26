@@ -1,0 +1,109 @@
+package io.github.tst_038.minigami.race;
+
+import java.util.Comparator;
+
+/**
+ * How far one racer is: the gate they need next, the laps they have done and when. Gates count only in order: one
+ * behind them is ignored, as is the finish before the lap has begun (where a racer starting behind the line crosses
+ * it); one ahead means they missed those in between, which sends them back once they missed too many.
+ *
+ * <p>Every gate that counts is a point, so the points say how far along a racer is, and those of a racer who finished
+ * are the most there are.
+ */
+final class Progress {
+
+    /** What passing a gate did. */
+    sealed interface Pass {
+        /** It was the checkpoint they needed. */
+        record Counted(int gate) implements Pass {
+        }
+
+        /** It was the finish, and laps are left. */
+        record Lap(int lap, long lapTicks) implements Pass {
+        }
+
+        /** It was the finish of their last lap. */
+        record Finished(long lapTicks, long raceTicks) implements Pass {
+        }
+
+        /** They skipped this many gates, as many as may be missed or more, and go back to the last one they passed. */
+        record Missed(int gates) implements Pass {
+        }
+
+        /** It doesn't count. */
+        record Ignored() implements Pass {
+        }
+    }
+
+    /** Further along first: more points, and of those with the same, who got there first. */
+    static final Comparator<Progress> AHEAD_FIRST = Comparator.comparingInt(Progress::points).reversed().thenComparingLong(progress -> progress.reachedAt);
+
+    private static final Pass IGNORED = new Pass.Ignored();
+
+    private final int gates;
+    private final int laps;
+    private final int missable;
+    private final long start;
+    private int next;
+    private int lapsDone;
+    private long lapStart;
+    private long reachedAt;
+
+    /**
+     * @param gates the gates of a lap, the finish included
+     * @param missable how many gates in a row may be missed before it sends them back; fewer missed just don't count yet
+     * @param start the tick the race began
+     */
+    Progress(int gates, int laps, int missable, long start) {
+        if (gates < 2 || laps < 1 || missable < 1) {
+            throw new IllegalArgumentException("A race needs two gates, a lap and a gate that may be missed");
+        }
+        this.gates = gates;
+        this.laps = laps;
+        this.missable = missable;
+        this.start = start;
+        this.lapStart = start;
+        this.reachedAt = start;
+    }
+
+    /** The racer entered the gate with this index (the finish is the last) on tick {@code now}. */
+    Pass pass(int gate, long now) {
+        int finish = gates - 1;
+        if (finished() || gate < next || (gate == finish && next == 0)) {
+            return IGNORED;
+        }
+        if (gate > next) {
+            int missed = gate - next;
+            return missed >= missable ? new Pass.Missed(missed) : IGNORED;
+        }
+        reachedAt = now;
+        if (gate < finish) {
+            next++;
+            return new Pass.Counted(gate);
+        }
+        long lapTicks = now - lapStart;
+        lapStart = now;
+        lapsDone++;
+        next = 0;
+        return finished() ? new Pass.Finished(lapTicks, now - start) : new Pass.Lap(lapsDone, lapTicks);
+    }
+
+    boolean finished() {
+        return lapsDone == laps;
+    }
+
+    /** The gates that counted, over all laps. */
+    int points() {
+        return lapsDone * gates + next;
+    }
+
+    /** The lap they are on, from 1; the last one once they finished. */
+    int lap() {
+        return Math.min(lapsDone + 1, laps);
+    }
+
+    /** The checkpoints of this lap they passed, the finish not counted; all of them once they finished. */
+    int checkpointsPassed() {
+        return finished() ? gates - 1 : next;
+    }
+}

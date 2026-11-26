@@ -1,0 +1,62 @@
+package io.github.tst_038.minigami.race;
+
+import java.util.Optional;
+import org.bukkit.Location;
+
+/** One racer during the race: how far they are, where they go back to, and how they have been moving. */
+final class Racer {
+
+    private final Progress progress;
+    private final SpeedMeter speed = new SpeedMeter();
+    private Location checkpoint;
+    private Optional<Point> last = Optional.empty();
+    private boolean flown;
+
+    /** @param start where they started, which is where they go back to until they pass a checkpoint */
+    Racer(Progress progress, Location start) {
+        this.progress = progress;
+        this.checkpoint = start.clone();
+    }
+
+    Progress progress() {
+        return progress;
+    }
+
+    SpeedMeter speed() {
+        return speed;
+    }
+
+    /** Where they are sent back to: where they were when they last passed a gate that counted, or their start. */
+    Location checkpoint() {
+        return checkpoint.clone();
+    }
+
+    void passed(Location at) {
+        checkpoint = at.clone();
+    }
+
+    /** Where they were on the last tick; empty right after the start or being put somewhere. */
+    Optional<Point> last() {
+        return last;
+    }
+
+    void movedTo(Point at) {
+        last = Optional.of(at);
+    }
+
+    /** Whether they have flown with an elytra since they were last put somewhere. */
+    boolean hasFlown() {
+        return flown;
+    }
+
+    void flew() {
+        flown = true;
+    }
+
+    /** They were put somewhere rather than moved there, so neither the way there nor its speed counts. */
+    void interrupt() {
+        last = Optional.empty();
+        speed.interrupt();
+        flown = false;
+    }
+}
