@@ -5,7 +5,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The stats counted per participant during one match; everything starts at 0. Every stat a game keeps is counted
+ * The stats counted per participant during one match; everything starts at 0, and a stat's amounts make one the way its
+ * {@link Stat.Aggregate} says: added up, or the lowest or highest kept. Every stat a game keeps is counted
  * here, so this is where {@link Stat#WINS} and {@link Stat#PLAYED} are refused: they are kept from the results of the
  * matches, and counting them as stats too would count them twice.
  */
@@ -14,7 +15,8 @@ public final class Tally {
     private final Map<UUID, Map<Stat, Long>> counts = new HashMap<>();
 
     /**
-     * Adds to a participant's stat, or takes away when negative.
+     * Adds to a participant's stat, or takes away when negative; for a stat that keeps the lowest or highest, offers the amount,
+     * which is kept if it is better than what they have.
      *
      * @throws IllegalArgumentException for {@link Stat#WINS} and {@link Stat#PLAYED}
      */
@@ -22,7 +24,7 @@ public final class Tally {
         if (stat.keptByMiniGami()) {
             throw new IllegalArgumentException("'" + stat.id() + "' is kept by MiniGami from its matches, not counted as a stat");
         }
-        counts.computeIfAbsent(id, key -> new HashMap<>()).merge(stat, amount, Long::sum);
+        counts.computeIfAbsent(id, key -> new HashMap<>()).merge(stat, amount, stat.aggregate()::combine);
     }
 
     public long of(UUID id, Stat stat) {

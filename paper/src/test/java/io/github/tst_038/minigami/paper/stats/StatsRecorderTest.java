@@ -161,6 +161,21 @@ class StatsRecorderTest {
     }
 
     @Test
+    void aStatThatKeepsTheBestKeepsTheBestOverMatchesAndDays() {
+        var lap = Stat.lowest("fastest-lap", Stat.Unit.MILLIS);
+        var speed = Stat.highest("top-speed", Stat.Unit.HUNDREDTHS);
+        for (var amounts : List.of(Map.of(lap, 41_000L, speed, 950L), Map.of(lap, 39_500L, speed, 900L), Map.of(lap, 40_000L, speed, 1200L))) {
+            recorder.record(new MatchRecord("race", "boat-race", Optional.empty(), "track", START, START.plusSeconds(90),
+                    new MatchResult(List.of(new Placement(1, List.of(alice)))), List.of(new Entry(alice, Optional.empty(), false, amounts)))).join();
+        }
+
+        assertEquals(List.of("alice fastest-lap 39500 lowest millis", "alice top-speed 1200 highest hundredths"),
+                withNames(rows("SELECT player, stat, amount, aggregate, unit FROM player_stat_totals ORDER BY stat")));
+        assertEquals(List.of("alice fastest-lap 39500 lowest millis", "alice top-speed 1200 highest hundredths"),
+                withNames(rows("SELECT player, stat, amount, aggregate, unit FROM player_daily_stats WHERE stat LIKE '%-%' ORDER BY stat")));
+    }
+
+    @Test
     void aParticipantWithoutAPlaceIsPlayedButNotPlaced() {
         var record = new MatchRecord("build-battle", "build-battle", Optional.empty(), "build", START, START.plusSeconds(30),
                 new MatchResult(List.of(new Placement(1, List.of(alice)))),
@@ -188,7 +203,7 @@ class StatsRecorderTest {
 
         assertEquals(List.of("last-standing spleef  snow"), rows("SELECT gametype, game, variant, arena FROM matches"));
         assertEquals(List.of("alice spleef  3 2 3 4 0 90"), rows("SELECT * FROM player_totals"), "the same game under two types adds up");
-        assertEquals(List.of("alice spleef  kills 5"), rows("SELECT * FROM player_stat_totals"));
+        assertEquals(List.of("alice spleef  kills 5 sum count"), rows("SELECT * FROM player_stat_totals"));
     }
 
     /** Opens a database at an old schema version and runs the statements in it. */

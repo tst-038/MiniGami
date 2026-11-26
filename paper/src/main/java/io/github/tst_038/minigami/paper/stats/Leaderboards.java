@@ -41,13 +41,17 @@ public final class Leaderboards implements Listener {
     private record Board(Period period, String game, Optional<String> variant, String stat) {
     }
 
+    /** A board's players, best first, with the stat as its rows describe it. */
+    private record Ranking(Stat stat, List<Entry> entries) {
+    }
+
     private final Storage storage;
     private final Executor serverThread;
     private final Logger logger;
     private final Clock clock;
     private final Function<UUID, Optional<String>> cachedName;
     private final IntSupplier size;
-    private volatile Map<Board, List<Entry>> boards = Map.of();
+    private volatile Map<Board, Ranking> boards = Map.of();
 
     /**
      * @param clock tells today, in the server's time zone, which is where a week or a month starts
@@ -76,7 +80,17 @@ public final class Leaderboards implements Listener {
      * Best first, over the days of the period up to today, as of the last refresh; otherwise as {@link #top(String, Optional, String)}.
      */
     public List<Entry> top(Period period, String game, Optional<String> variant, String stat) {
-        return boards.getOrDefault(new Board(period, game, variant, stat), List.of());
+        var ranking = boards.get(new Board(period, game, variant, stat));
+        return ranking == null ? List.of() : ranking.entries();
+    }
+
+    /**
+     * The stat of the game's boards by its id, as stored: how its amounts make one and show. Empty if the game has no board of it, as
+     * of the last refresh.
+     */
+    public Optional<Stat> stat(String game, String stat) {
+        return boards.entrySet().stream().filter(board -> board.getKey().game().equals(game) && board.getKey().stat().equals(stat))
+                .map(board -> board.getValue().stat()).findFirst();
     }
 
     /** The games that have a board, as of the last refresh: also those no loaded game has, such as the ones other plugins keep stats for. */
@@ -104,58 +118,62 @@ public final class Leaderboards implements Listener {
             if (failure != null) {
                 logger.log(Level.SEVERE, "Could not load the leaderboards", failure);
             } else {
-                read.replaceAll((board, entries) -> entries.stream()
+                read.replaceAll((board, ranking) -> new Ranking(ranking.stat(), ranking.entries().stream()
                         .map(entry -> entry.name().isPresent() ? entry : new Entry(entry.id(), cachedName.apply(entry.id()), entry.amount()))
-                        .toList());
+                        .toList()));
                 boards = read;
             }
         }, serverThread);
     }
 
     // Ties keep a stable order by player, so a board doesn't shuffle between refreshes. A whole game's rows have no variant;
-    // the game itself ('') gets no board of its own.
+    // the game itself ('') gets no board of its own. Amounts of 0 are left out: nothing to rank for one that is added up, and
+    // none yet for one that keeps the lowest or highest.
     // shortcut: every board is read on each refresh; read only boards someone looked at once there are many games and players.
-    private Map<Board, List<Entry>> read(Connection connection) throws SQLException {
-        var read = new HashMap<Board, List<Entry>>();
+    private Map<Board, Ranking> read(Connection connection) throws SQLException {
+        var read = new HashMap<Board, Ranking>();
         rank(connection, Period.ALL_TIME, """
-                SELECT player, game, NULL AS variant, ? AS stat, SUM(wins) AS amount FROM player_totals
+                SELECT player, game, NULL AS variant, ? AS stat, 'sum' AS aggregate, 'count' AS unit, SUM(wins) AS amount FROM player_totals
                     GROUP BY player, game HAVING SUM(wins) > 0
                 UNION ALL
-                SELECT player, game, variant, ?, wins FROM player_totals WHERE wins > 0 AND variant <> ''
+                SELECT player, game, variant, ?, 'sum', 'count', wins FROM player_totals WHERE wins > 0 AND variant <> ''
                 UNION ALL
-                SELECT player, game, NULL, ?, SUM(played) FROM player_totals
+                SELECT player, game, NULL, ?, 'sum', 'count', SUM(played) FROM player_totals
                     GROUP BY player, game HAVING SUM(played) > 0
                 UNION ALL
-                SELECT player, game, variant, ?, played FROM player_totals WHERE played > 0 AND variant <> ''
+                SELECT player, game, variant, ?, 'sum', 'count', played FROM player_totals WHERE played > 0 AND variant <> ''
                 UNION ALL
-                SELECT player, game, NULL, stat, SUM(amount) FROM player_stat_totals
-                    GROUP BY player, game, stat HAVING SUM(amount) > 0
+                SELECT player, game, NULL, stat, aggregate, unit, %1$s FROM player_stat_totals
+                    GROUP BY player, game, stat, aggregate, unit HAVING %1$s > 0
                 UNION ALL
-                SELECT player, game, variant, stat, amount FROM player_stat_totals WHERE amount > 0 AND variant <> ''""",
-                List.of(Stat.WINS, Stat.WINS, Stat.PLAYED, Stat.PLAYED), read);
+                SELECT player, game, variant, stat, aggregate, unit, amount FROM player_stat_totals WHERE amount > 0 AND variant <> ''"""
+                .formatted(StatRows.COMBINED_AMOUNT), List.of(Stat.WINS, Stat.WINS, Stat.PLAYED, Stat.PLAYED), read);
         var today = LocalDate.now(clock);
         for (var period : List.of(Period.WEEK, Period.MONTH)) {
             var first = period.firstDay(today).orElseThrow().toEpochDay();
             // The days hold played and wins as stats too.
             rank(connection, period, """
-                    SELECT player, game, NULL AS variant, stat, SUM(amount) AS amount FROM player_daily_stats WHERE day >= ?
-                        GROUP BY player, game, stat HAVING SUM(amount) > 0
+                    SELECT player, game, NULL AS variant, stat, aggregate, unit, %1$s AS amount FROM player_daily_stats WHERE day >= ?
+                        GROUP BY player, game, stat, aggregate, unit HAVING %1$s > 0
                     UNION ALL
-                    SELECT player, game, variant, stat, SUM(amount) FROM player_daily_stats WHERE day >= ? AND variant <> ''
-                        GROUP BY player, game, variant, stat HAVING SUM(amount) > 0""", List.of(first, first), read);
+                    SELECT player, game, variant, stat, aggregate, unit, %1$s FROM player_daily_stats WHERE day >= ? AND variant <> ''
+                        GROUP BY player, game, variant, stat, aggregate, unit HAVING %1$s > 0""".formatted(StatRows.COMBINED_AMOUNT),
+                    List.of(first, first), read);
         }
         return read;
     }
 
-    /** Adds the best players of each board that the amounts, rows of player, game, variant, stat and amount, make up. */
-    private void rank(Connection connection, Period period, String amounts, List<Object> parameters, Map<Board, List<Entry>> into) throws SQLException {
+    /**
+     * Adds the best players of each board that the amounts, rows of player, game, variant, stat, aggregate, unit and amount, make up.
+     */
+    private void rank(Connection connection, Period period, String amounts, List<Object> parameters, Map<Board, Ranking> into) throws SQLException {
         try (var select = connection.prepareStatement("""
-                SELECT ranked.game, ranked.variant, ranked.stat, ranked.player, player_names.name, ranked.amount
+                SELECT ranked.game, ranked.variant, ranked.stat, ranked.aggregate, ranked.unit, ranked.player, player_names.name, ranked.amount
                 FROM (
-                    SELECT game, variant, stat, player, amount,
-                        ROW_NUMBER() OVER (PARTITION BY game, variant, stat ORDER BY amount DESC, player) AS position
+                    SELECT game, variant, stat, aggregate, unit, player, amount,
+                        ROW_NUMBER() OVER (PARTITION BY game, variant, stat ORDER BY %s, player) AS position
                     FROM (
-                """ + amounts + """
+                """.formatted(StatRows.BEST_FIRST) + amounts + """
 
                     ) AS amounts
                 ) AS ranked
@@ -168,8 +186,10 @@ public final class Leaderboards implements Listener {
             select.setInt(parameters.size() + 1, size.getAsInt());
             try (var rows = select.executeQuery()) {
                 while (rows.next()) {
-                    into.computeIfAbsent(new Board(period, rows.getString(1), Optional.ofNullable(rows.getString(2)), rows.getString(3)), board -> new ArrayList<>())
-                            .add(new Entry(UUID.fromString(rows.getString(4)), Optional.ofNullable(rows.getString(5)), rows.getLong(6)));
+                    var stat = StatRows.stat(rows.getString(3), rows.getString(4), rows.getString(5));
+                    into.computeIfAbsent(new Board(period, rows.getString(1), Optional.ofNullable(rows.getString(2)), stat.id()),
+                                    board -> new Ranking(stat, new ArrayList<>()))
+                            .entries().add(new Entry(UUID.fromString(rows.getString(6)), Optional.ofNullable(rows.getString(7)), rows.getLong(8)));
                 }
             }
         }

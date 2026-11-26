@@ -70,7 +70,7 @@ public final class StatPlaceholders {
             return "";
         }
         var entry = board.get(place - 1);
-        return field.equals("name") ? entry.name().orElse("") : Long.toString(entry.amount());
+        return field.equals("name") ? entry.name().orElse("") : stat(parts[1], parts[length - 3]).format(entry.amount());
     }
 
     private String own(Optional<UUID> viewer, Period period, String[] parts) {
@@ -81,10 +81,18 @@ public final class StatPlaceholders {
         var game = parts[1];
         var totals = parts.length == 4 ? profile.get().variant(game, Optional.of(parts[2])) : profile.get().game(game);
         var stat = parts[parts.length - 1];
-        return Long.toString(switch (stat) {
-            case Stat.WINS -> totals.wins();
-            case Stat.PLAYED -> totals.played();
-            default -> totals.stat(new Stat(stat));
-        });
+        return switch (stat) {
+            case Stat.WINS -> Long.toString(totals.wins());
+            case Stat.PLAYED -> Long.toString(totals.played());
+            default -> {
+                var kept = stat(game, stat);
+                yield kept.format(totals.stat(kept));
+            }
+        };
+    }
+
+    /** The stat as stored, so its amount shows in its unit; one nobody has an amount of yet is added up and shows as a number. */
+    private Stat stat(String game, String stat) {
+        return leaderboards.stat(game, stat).orElseGet(() -> new Stat(stat));
     }
 }

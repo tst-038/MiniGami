@@ -178,7 +178,8 @@ public interface MatchContext {
     Tally stats();
 
     /**
-     * Adds to a participant's stat for the record, or takes away when negative. Unlike points it
+     * Adds to a participant's stat for the record, or takes away when negative; for a stat that keeps the lowest or highest, such
+     * as a fastest lap, offers the amount, which is kept if it is better. Unlike points it
      * never decides the match. Ignored once the match has a result: the record is settled then.
      *
      * @throws IllegalArgumentException if the game doesn't keep the stat: it is neither the game's own nor in one of the game's stat groups

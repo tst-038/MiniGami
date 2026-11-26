@@ -4,6 +4,7 @@ import io.github.tst_038.minigami.api.message.Messages;
 import io.github.tst_038.minigami.api.registry.IdRegistry;
 import io.github.tst_038.minigami.core.stat.Stat;
 import io.github.tst_038.minigami.paper.game.Game;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -78,6 +79,17 @@ public final class StatsView {
         return stats;
     }
 
+    /**
+     * The game's stat by its id: as a loaded game declares it, otherwise as storage has it, such as for a game another plugin keeps
+     * stats for. It says how its amounts make one and show.
+     */
+    public Stat stat(String gameId, String statId) {
+        return games.get().find(gameId).stream().flatMap(game -> game.all().stream()).flatMap(variant -> variant.stats().stream())
+                .filter(stat -> stat.id().equals(statId)).findFirst()
+                .or(() -> leaderboards.stat(gameId, statId))
+                .orElseGet(() -> new Stat(statId));
+    }
+
     /** Empty for a game that isn't loaded. */
     public Set<String> variantIds(String gameId) {
         return games.get().find(gameId).map(game -> game.variants().keySet()).orElse(Set.of());
@@ -144,6 +156,7 @@ public final class StatsView {
             return;
         }
         messages.send(sender, "stats.top-header", gameName, Placeholder.component("stat", statName(stat)));
+        var kept = stat(gameId, stat);
         var entries = leaderboards.top(gameId, variantId, stat);
         if (entries.isEmpty()) {
             messages.send(sender, "stats.top-none");
@@ -153,7 +166,7 @@ public final class StatsView {
             messages.send(sender, "stats.top-entry", Formatter.number("position", position + 1),
                     entry.name().map(name -> Placeholder.unparsed("player", name))
                             .orElseGet(() -> Placeholder.component("player", messages.render("stats.unknown-name"))),
-                    Formatter.number("amount", entry.amount()));
+                    StatText.amount("amount", kept, entry.amount()));
         }
     }
 
@@ -179,7 +192,7 @@ public final class StatsView {
                 stats.add(stat);
             });
             stats.forEach(stat -> messages.send(sender, "stats.stat",
-                    Placeholder.component("stat", statName(stat)), Formatter.number("amount", amount(totals, stat))));
+                    Placeholder.component("stat", statName(stat)), StatText.amount("amount", stat(id, stat), amount(totals, stat))));
             if (only.isEmpty() && game.isPresent() && !game.get().variants().isEmpty()) {
                 // shortcut: a variant since removed from the game's file isn't listed, though it still counts in the totals above.
                 game.get().all().forEach(variant -> {
@@ -200,8 +213,8 @@ public final class StatsView {
             var totals = profile.game(id);
             messages.send(sender, "stats.game-name", gameName(id));
             sendRecord(sender, totals, false);
-            var kept = totals.stats().keySet().stream().map(Stat::id).sorted().map(stat -> messages.render("stats.stat-inline",
-                    Placeholder.component("stat", statName(stat)), Formatter.number("amount", totals.stat(new Stat(stat))))).toList();
+            var kept = totals.stats().keySet().stream().sorted(Comparator.comparing(Stat::id)).map(stat -> messages.render("stats.stat-inline",
+                    Placeholder.component("stat", statName(stat.id())), StatText.amount("amount", stat, totals.stat(stat)))).toList();
             if (!kept.isEmpty()) {
                 messages.send(sender, "stats.game-stats", Placeholder.component("stats", Component.join(JoinConfiguration.separator(messages.render("stats.separator")), kept)));
             }

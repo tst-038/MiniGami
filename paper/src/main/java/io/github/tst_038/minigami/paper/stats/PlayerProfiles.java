@@ -176,19 +176,19 @@ public final class PlayerProfiles implements Listener {
     }
 
     /**
-     * What they did from that day on, added up from the days. Only played, wins and the stats are kept per day, so the places, the
-     * matches left and the time played are 0 in it.
+     * What they did from that day on, made one from the days the way each stat combines. Only played, wins and the stats are kept per
+     * day, so the places, the matches left and the time played are 0 in it.
      */
     private static Profile read(Connection connection, UUID id, LocalDate first) throws SQLException {
-        var amounts = new HashMap<VariantId, Map<String, Long>>();
-        try (var select = connection.prepareStatement(
-                "SELECT game, variant, stat, SUM(amount) FROM player_daily_stats WHERE player = ? AND day >= ? GROUP BY game, variant, stat")) {
+        var amounts = new HashMap<VariantId, Map<Stat, Long>>();
+        try (var select = connection.prepareStatement("SELECT game, variant, stat, aggregate, unit, " + StatRows.COMBINED_AMOUNT
+                + " FROM player_daily_stats WHERE player = ? AND day >= ? GROUP BY game, variant, stat, aggregate, unit")) {
             select.setString(1, id.toString());
             select.setLong(2, first.toEpochDay());
             try (var rows = select.executeQuery()) {
                 while (rows.next()) {
                     amounts.computeIfAbsent(variantId(rows.getString(1), rows.getString(2)), key -> new HashMap<>())
-                            .put(rows.getString(3), rows.getLong(4));
+                            .put(StatRows.stat(rows.getString(3), rows.getString(4), rows.getString(5)), rows.getLong(6));
                 }
             }
         }
@@ -196,11 +196,11 @@ public final class PlayerProfiles implements Listener {
         amounts.forEach((key, byStat) -> {
             var stats = new HashMap<Stat, Long>();
             byStat.forEach((stat, amount) -> {
-                if (amount > 0 && !new Stat(stat).keptByMiniGami()) {
-                    stats.put(new Stat(stat), amount);
+                if (amount > 0 && !stat.keptByMiniGami()) {
+                    stats.put(stat, amount);
                 }
             });
-            byVariant.put(key, new Totals(byStat.getOrDefault(Stat.PLAYED, 0L), byStat.getOrDefault(Stat.WINS, 0L), 0, 0, 0,
+            byVariant.put(key, new Totals(byStat.getOrDefault(new Stat(Stat.PLAYED), 0L), byStat.getOrDefault(new Stat(Stat.WINS), 0L), 0, 0, 0,
                     Duration.ZERO, stats));
         });
         return new Profile(byVariant);
@@ -208,12 +208,12 @@ public final class PlayerProfiles implements Listener {
 
     private static Profile read(Connection connection, UUID id) throws SQLException {
         var stats = new HashMap<VariantId, Map<Stat, Long>>();
-        try (var select = connection.prepareStatement("SELECT game, variant, stat, amount FROM player_stat_totals WHERE player = ?")) {
+        try (var select = connection.prepareStatement("SELECT game, variant, stat, aggregate, unit, amount FROM player_stat_totals WHERE player = ?")) {
             select.setString(1, id.toString());
             try (var rows = select.executeQuery()) {
                 while (rows.next()) {
                     stats.computeIfAbsent(variantId(rows.getString(1), rows.getString(2)), key -> new HashMap<>())
-                            .put(new Stat(rows.getString(3)), rows.getLong(4));
+                            .put(StatRows.stat(rows.getString(3), rows.getString(4), rows.getString(5)), rows.getLong(6));
                 }
             }
         }

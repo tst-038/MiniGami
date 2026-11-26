@@ -16,13 +16,14 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Keeps the stats other plugins hand over: each amount is added to the all-time total and to today's row, in one transaction, so
+ * Keeps the stats other plugins hand over: each amount is added to the all-time total and to today's row, or kept there if it is
+ * better for a stat that keeps the lowest or highest, in one transaction, so
  * it counts in the weekly and monthly stats too. A day is the epoch day in the clock's time zone. After the writes of a server
  * tick, the profiles of the players who are online and the leaderboards are loaded again once, however often it was called.
  */
 public final class PluginStats implements MiniGamiStats {
 
-    private record Row(UUID player, String stat, long amount) {
+    private record Row(UUID player, Stat stat, long amount) {
     }
 
     private final Storage storage;
@@ -56,7 +57,7 @@ public final class PluginStats implements MiniGamiStats {
                 throw new IllegalArgumentException("'" + stat.id() + "' is kept by MiniGami from its matches, not counted as a stat");
             }
             if (amount != 0) {
-                rows.add(new Row(player, stat.id(), amount));
+                rows.add(new Row(player, stat, amount));
             }
         }));
         if (rows.isEmpty()) {
