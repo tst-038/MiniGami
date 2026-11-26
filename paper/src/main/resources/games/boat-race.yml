@@ -1,0 +1,39 @@
+# Everyone races their own boat round a course of checkpoints, three laps, and the first over the finish wins. Those who
+# don't finish rank by how far they got. Leaving the boat isn't possible, nobody takes damage, and who skips a checkpoint
+# goes back to the last one they passed, boat and all.
+# The arena needs: spawns on the water behind the finish line (/mga arena example spawn add), the checkpoints in order as
+# regions checkpoint-1, checkpoint-2 and so on (/mga arena example region checkpoint-1 set), each a gate across the whole
+# course so no one gets round it, and a region called finish (/mga arena example region finish set), which also ends each lap.
+# Racers start behind the finish: crossing it before the first checkpoint doesn't count.
+gametype: race
+name: "<aqua>Boat Race"
+min-players: 2
+max-players: 12
+# Players wait in the arena; set a lobby (/mga lobby set) and use "lobby" to keep them out of it until the start.
+waiting: arena
+arenas: [example]
+laps: 3
+# The most the race lasts; who hasn't finished by then ranks by how far they got.
+play-seconds: 600
+# Once someone finishes, the others have this long to finish too (0 = until play-seconds is up).
+finish-seconds: 60
+vehicle: boat
+# How many checkpoints a racer may skip in one go before being sent back to the last one they passed (1 = none).
+missed-checkpoints: 1
+# Right click this item to go back to the last checkpoint, such as when stuck.
+reset-item: red_dye
+# Send back a racer who drops this many blocks below their last checkpoint, such as off the course.
+# reset-drop: 10
+features:
+  racing:
+    no-damage: {}
+    no-hunger: {}
+hud:
+  sidebar:
+    racing:
+      - ""
+      - "<gray>Time: <yellow>%time%"
+      - "<gray>Lap: %lap%"
+      - "<gray>Checkpoint: %checkpoint%"
+      - "<gray>Place: %place%"
+      - "<gray>Finish closes: <yellow>%finish%"
