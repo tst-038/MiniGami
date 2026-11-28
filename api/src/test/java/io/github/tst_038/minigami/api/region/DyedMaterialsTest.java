@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Optional;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
 import org.junit.jupiter.api.Test;
@@ -46,6 +48,14 @@ class DyedMaterialsTest {
             assertEquals(Optional.empty(), DyedMaterials.dyeOf(material), material.name());
             assertEquals(Optional.empty(), DyedMaterials.recolour(material, DyeColor.BLUE), material.name());
         }
+    }
+
+    @Test
+    void teamColoursHaveTheDyeThatLooksLikeThem() {
+        assertEquals(Optional.of(DyeColor.LIGHT_BLUE), DyedMaterials.dyeLike(NamedTextColor.AQUA));
+        assertEquals(Optional.of(DyeColor.LIME), DyedMaterials.dyeLike(NamedTextColor.GREEN));
+        assertEquals(Optional.empty(), DyedMaterials.dyeLike(TextColor.color(0x123456)));
+        assertEquals(Optional.empty(), DyedMaterials.dyeLike(null));
     }
 
     @Test

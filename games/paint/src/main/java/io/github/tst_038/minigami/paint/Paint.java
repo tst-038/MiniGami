@@ -20,7 +20,7 @@ import org.bukkit.configuration.MemoryConfiguration;
 /**
  * Paint the arena's canvas by walking over it: every block you colour is a point, every block of
  * someone else's you paint over takes one from them, so a score is the blocks held. Most points when
- * time is up wins, equal points share a place. Teams paint in one colour, a player without a team in a
+ * time is up wins, equal points share a place. Teams paint in their team colour, a player without a team in a
  * colour of their own.
  *
  * <p>Game settings, all optional: {@code play-seconds} (180); {@code paintable}, the blocks that can be

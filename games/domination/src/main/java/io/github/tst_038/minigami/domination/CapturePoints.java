@@ -3,6 +3,7 @@ package io.github.tst_038.minigami.domination;
 import io.github.tst_038.minigami.api.feature.Feature;
 import io.github.tst_038.minigami.api.feature.MatchContext;
 import io.github.tst_038.minigami.api.region.DyedBlocks;
+import io.github.tst_038.minigami.api.region.DyedMaterials;
 import io.github.tst_038.minigami.api.region.Region;
 import io.github.tst_038.minigami.core.capture.Capture;
 import io.github.tst_038.minigami.core.roster.MatchTeam;
@@ -16,8 +17,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.DyeColor;
 import org.bukkit.entity.Player;
 
@@ -33,17 +32,6 @@ final class CapturePoints implements Feature {
     static final Stat POINT_SECONDS = new Stat("point-seconds");
     /** The points a player scored for their team by holding a capture point alone. */
     static final Stat SCORED = new Stat("capture-points");
-
-    /** The dye that looks like each team colour. */
-    private static final Map<TextColor, DyeColor> DYES = Map.ofEntries(
-            Map.entry(NamedTextColor.RED, DyeColor.RED), Map.entry(NamedTextColor.DARK_RED, DyeColor.BROWN),
-            Map.entry(NamedTextColor.BLUE, DyeColor.BLUE), Map.entry(NamedTextColor.DARK_BLUE, DyeColor.BLUE),
-            Map.entry(NamedTextColor.GREEN, DyeColor.LIME), Map.entry(NamedTextColor.DARK_GREEN, DyeColor.GREEN),
-            Map.entry(NamedTextColor.YELLOW, DyeColor.YELLOW), Map.entry(NamedTextColor.GOLD, DyeColor.ORANGE),
-            Map.entry(NamedTextColor.AQUA, DyeColor.LIGHT_BLUE), Map.entry(NamedTextColor.DARK_AQUA, DyeColor.CYAN),
-            Map.entry(NamedTextColor.LIGHT_PURPLE, DyeColor.PINK), Map.entry(NamedTextColor.DARK_PURPLE, DyeColor.PURPLE),
-            Map.entry(NamedTextColor.WHITE, DyeColor.WHITE), Map.entry(NamedTextColor.GRAY, DyeColor.LIGHT_GRAY),
-            Map.entry(NamedTextColor.DARK_GRAY, DyeColor.GRAY), Map.entry(NamedTextColor.BLACK, DyeColor.BLACK));
 
     private final Map<String, String> names;
     private final int captureSeconds;
@@ -97,7 +85,7 @@ final class CapturePoints implements Feature {
     /** The colour of the team that owns a point; none for a player on their own, who has no team colour. */
     private static Optional<DyeColor> dyeOf(MatchContext context, List<MatchTeam> teams, String owner) {
         return teams.stream().filter(team -> team.id().equals(Optional.of(owner))).findFirst()
-                .flatMap(team -> Optional.ofNullable(DYES.get(context.teamName(owner).color())));
+                .flatMap(team -> DyedMaterials.dyeLike(context.teamName(owner).color()));
     }
 
     private static Component state(MatchContext context, Point point, List<MatchTeam> teams, Player alone, int present) {
