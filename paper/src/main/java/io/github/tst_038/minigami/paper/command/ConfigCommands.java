@@ -20,7 +20,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 import org.bukkit.Location;
 
-/** {@code /mga config info|set|unset}, {@code /mga messages set|unset|info}, and {@code /mga lobby set|tp} for the one setting admins change most. */
+/** {@code /mga config info|set|unset|add|remove}, {@code /mga messages set|unset|info}, and {@code /mga lobby set|tp} for the one setting admins change most. */
 final class ConfigCommands {
 
     private ConfigCommands() {
@@ -32,7 +32,9 @@ final class ConfigCommands {
                 .executes(help)
                 .then(Commands.literal("info").executes(bySender((sender, context) -> info.config(sender))))
                 .then(Edits.set(editor, Kind.CONFIG, context -> ""))
-                .then(Edits.unset(editor, Kind.CONFIG, context -> ""));
+                .then(Edits.unset(editor, Kind.CONFIG, context -> ""))
+                .then(Edits.add(editor, Kind.CONFIG, context -> ""))
+                .then(Edits.remove(editor, Kind.CONFIG, context -> ""));
     }
 
     static ArgumentBuilder<CommandSourceStack, ?> messages(MessageEditor editor, Command<CommandSourceStack> help) {

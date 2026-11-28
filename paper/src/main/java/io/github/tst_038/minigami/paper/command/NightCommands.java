@@ -99,6 +99,8 @@ final class NightCommands {
                                 .executes(help)
                                 .then(Edits.set(editor, Kind.NIGHT, NightCommands::night))
                                 .then(Edits.unset(editor, Kind.NIGHT, NightCommands::night))
+                                .then(Edits.add(editor, Kind.NIGHT, NightCommands::night))
+                                .then(Edits.remove(editor, Kind.NIGHT, NightCommands::night))
                                 .then(playlist(editor, info, help))))
                 .then(Commands.literal("team").requires(HOST)
                         .then(Commands.argument("players", PlayerTargets.argument())

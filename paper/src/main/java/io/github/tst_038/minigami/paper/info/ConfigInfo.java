@@ -38,7 +38,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 /**
@@ -95,14 +94,8 @@ public final class ConfigInfo {
     }
 
     /** Takes the files a config load read, valid or not, and every problem it found. */
-    public void loaded(String settings, Map<String, YamlConfiguration> arenaFiles, Map<String, YamlConfiguration> gameFiles,
+    public void loaded(YamlConfiguration config, Map<String, YamlConfiguration> arenaFiles, Map<String, YamlConfiguration> gameFiles,
             Map<String, YamlConfiguration> nightFiles, Map<String, YamlConfiguration> scheduleFiles, List<ConfigProblem> problems) {
-        var config = new YamlConfiguration();
-        try {
-            config.loadFromString(settings);
-        } catch (InvalidConfigurationException e) {
-            // Already one of the problems.
-        }
         files = new Files(config, new TreeMap<>(arenaFiles), new TreeMap<>(gameFiles), new TreeMap<>(nightFiles), new TreeMap<>(scheduleFiles), List.copyOf(problems));
     }
 

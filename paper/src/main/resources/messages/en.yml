@@ -575,6 +575,11 @@ edit:
   save-failed: "%prefix%<red>Could not save <white>%file%</white>; see the server log."
   set: "%prefix%<green>Set <white>%key%</white> in <white>%file%</white>."
   unset: "%prefix%<green>Took <white>%key%</white> out of <white>%file%</white>; its default applies again."
+  # add and remove change one entry of a list; %value%: the entry as typed
+  added: "%prefix%<green>Added <white>%value%</white> to <white>%key%</white> in <white>%file%</white>."
+  removed: "%prefix%<green>Removed <white>%value%</white> from <white>%key%</white> in <white>%file%</white>."
+  not-a-list: "%prefix%<red><white>%key%</white> isn't a list; change it with <white>set</white>."
+  not-in-list: "%prefix%<red><white>%key%</white> has no entry <white>%value%</white>."
   # /mga messages: %key% is the message's key, such as join.joined or prefix
   message-unknown: "%prefix%<red>There is no message <white>%key%</white>."
   message-set: "%prefix%<green>Changed message <white>%key%</white> in <white>%file%</white>."

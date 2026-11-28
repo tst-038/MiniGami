@@ -1,6 +1,7 @@
 package io.github.tst_038.minigami.paper.edit;
 
 import io.github.tst_038.minigami.api.config.ConfigFiles;
+import io.github.tst_038.minigami.api.config.ConfigLists;
 import io.github.tst_038.minigami.api.config.ConfigValues;
 import io.github.tst_038.minigami.api.config.FileEditor;
 import io.github.tst_038.minigami.api.config.ConfigProblem;
@@ -85,21 +86,24 @@ public final class ConfigEditor {
     private final RewardReader rewards;
     private final Predicate<String> arenaInUse;
     private final Consumer<Audience> reload;
-    private volatile Keys keys = new Keys(Collections.emptySortedMap(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+    private volatile Keys keys = new Keys(Collections.emptySortedMap(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
 
     /**
      * @param games the keys each game file has or its loader asked for
      * @param gametypes each game's game type, for the keys it can have
+     * @param files per kind and id, the files as read, for the entries of their lists
      * @param declared per game, its keys together with every key it can have; made when first completed
      */
     private record Keys(SortedMap<String, List<String>> config, Map<String, SortedMap<String, List<String>>> arenas,
             Map<String, SortedMap<String, List<String>>> games, Map<String, String> gametypes, Map<String, SortedMap<String, List<String>>> nights,
-            Map<String, SortedMap<String, List<String>>> schedules, Map<String, SortedMap<String, List<String>>> declared) {
+            Map<String, SortedMap<String, List<String>>> schedules, Map<Kind, Map<String, ConfigurationSection>> files,
+            Map<String, SortedMap<String, List<String>>> declared) {
 
         Keys(SortedMap<String, List<String>> config, Map<String, SortedMap<String, List<String>>> arenas,
                 Map<String, SortedMap<String, List<String>>> games, Map<String, String> gametypes, Map<String, SortedMap<String, List<String>>> nights,
-                Map<String, SortedMap<String, List<String>>> schedules) {
-            this(config, Map.copyOf(arenas), Map.copyOf(games), Map.copyOf(gametypes), Map.copyOf(nights), Map.copyOf(schedules), new ConcurrentHashMap<>());
+                Map<String, SortedMap<String, List<String>>> schedules, Map<Kind, Map<String, ConfigurationSection>> files) {
+            this(config, Map.copyOf(arenas), Map.copyOf(games), Map.copyOf(gametypes), Map.copyOf(nights), Map.copyOf(schedules), Map.copyOf(files),
+                    new ConcurrentHashMap<>());
         }
     }
 
@@ -131,11 +135,12 @@ public final class ConfigEditor {
      * Takes the keys of every file from a config load, valid files or not, for completion. Any thread.
      *
      * @param gametypes each game's game type as its file names it, empty when it names none
+     * @param files per kind, each file as read by its id, {@code config.yml} by an empty one; not changed afterwards
      */
     public void keysLoaded(SortedMap<String, List<String>> config, Map<String, SortedMap<String, List<String>>> arenas,
             Map<String, SortedMap<String, List<String>>> games, Map<String, String> gametypes, Map<String, SortedMap<String, List<String>>> nights,
-            Map<String, SortedMap<String, List<String>>> schedules) {
-        keys = new Keys(config, arenas, games, gametypes, nights, schedules);
+            Map<String, SortedMap<String, List<String>>> schedules, Map<Kind, Map<String, ConfigurationSection>> files) {
+        keys = new Keys(config, arenas, games, gametypes, nights, schedules, files);
     }
 
     /** Ids of the files in the folder, including those that failed to load. Any thread. */
@@ -177,6 +182,31 @@ public final class ConfigEditor {
             case NIGHT -> current.nights().getOrDefault(id, Collections.emptySortedMap());
             case SCHEDULE -> current.schedules().getOrDefault(id, Collections.emptySortedMap());
         };
+    }
+
+    /** The keys of the file holding a list, which {@code remove} completes. Any thread. */
+    public List<String> listKeys(Kind kind, String id) {
+        return file(kind, id).map(ConfigLists::keys).orElse(List.of());
+    }
+
+    /** The entries of the key's list as last loaded, which {@code remove} completes. Any thread. */
+    public List<String> items(Kind kind, String id, String key) {
+        return file(kind, id).map(config -> ConfigLists.items(config, key)).orElse(List.of());
+    }
+
+    /** The keys of the variant holding a list, without the variant's prefix. Any thread. */
+    public List<String> variantListKeys(String game, String variant) {
+        var prefix = GameLoader.VARIANTS + "." + variant + ".";
+        return listKeys(Kind.GAME, game).stream().filter(key -> key.startsWith(prefix)).map(key -> key.substring(prefix.length())).toList();
+    }
+
+    /** The entries of the variant's own list. Any thread. */
+    public List<String> variantItems(String game, String variant, String key) {
+        return items(Kind.GAME, game, GameLoader.VARIANTS + "." + variant + "." + key);
+    }
+
+    private Optional<ConfigurationSection> file(Kind kind, String id) {
+        return Optional.ofNullable(keys.files().getOrDefault(kind, Map.of()).get(kind == Kind.CONFIG ? "" : id));
     }
 
     /** The variants in the game's file, valid or not. Any thread. */
@@ -227,6 +257,19 @@ public final class ConfigEditor {
         }
     }
 
+    /** Adds to the variant's own list; a variant without one starts it, rather than adding to the game's. */
+    public void addVariant(CommandSender sender, String game, String variant, String key, String text) {
+        if (knownVariant(sender, game, variant)) {
+            add(sender, Kind.GAME, game, GameLoader.VARIANTS + "." + variant + "." + key, text);
+        }
+    }
+
+    public void removeVariant(CommandSender sender, String game, String variant, String key, String text) {
+        if (knownVariant(sender, game, variant)) {
+            remove(sender, Kind.GAME, game, GameLoader.VARIANTS + "." + variant + "." + key, text);
+        }
+    }
+
     /** Takes the variant out of the game's file; its stats stay in the game's totals. */
     public void deleteVariant(CommandSender sender, String game, String variant) {
         if (!knownVariant(sender, game, variant)) {
@@ -270,6 +313,16 @@ public final class ConfigEditor {
 
     public void unset(CommandSender sender, Kind kind, String id, String key) {
         edit(sender, kind, id, false, FileEditor.unsetter(key), "edit.unset", Placeholder.unparsed("key", key));
+    }
+
+    /** One entry onto the end of the key's list; see {@link FileEditor#add}. */
+    public void add(CommandSender sender, Kind kind, String id, String key, String text) {
+        files.adder(sender, key, text).ifPresent(change -> edit(sender, kind, id, false, change, "edit.added", FileEditor.listTags(key, text)));
+    }
+
+    /** One entry off the key's list; see {@link FileEditor#remove}. */
+    public void remove(CommandSender sender, Kind kind, String id, String key, String text) {
+        edit(sender, kind, id, false, FileEditor.remover(key, text), "edit.removed", FileEditor.listTags(key, text));
     }
 
     /** An arena without spawns in the admin's world. */
