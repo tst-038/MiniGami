@@ -92,6 +92,16 @@ final class Progress {
         return lapsDone == laps;
     }
 
+    /** The gates that count in the whole race, over all laps: the points of a racer who finished. */
+    int allPoints() {
+        return laps * gates;
+    }
+
+    /** How long after the start they last passed a gate that counted, in ticks; 0 before they passed one. */
+    long reachedTicks() {
+        return reachedAt - start;
+    }
+
     /** The gates that counted, over all laps. */
     int points() {
         return lapsDone * gates + next;

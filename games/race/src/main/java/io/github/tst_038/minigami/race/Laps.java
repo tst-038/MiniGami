@@ -20,6 +20,9 @@ import org.bukkit.event.player.PlayerTeleportEvent;
  * Follows every racer round the course: the gates they pass, their laps, times and speed, and their place. The race is
  * over when everyone still in has finished, or a while after the first did ({@code finish-seconds}).
  *
+ * <p>Every gate that counted is a split of the racer's run, compared with the same split of their best run on the course
+ * as they pass it. A finished run is offered as their new best.
+ *
  * <p>Shows {@code %lap%}, {@code %checkpoint%}, {@code %place%} and, once someone finished, {@code %finish%} (the time
  * left) in the HUD.
  */
@@ -98,35 +101,52 @@ final class Laps implements Feature {
                 yield false;
             }
             case Progress.Pass.Counted counted -> {
-                passed(context, player, racer);
+                var gap = passed(context, player, racer);
                 player.sendActionBar(context.messages().render("race.checkpoint", Formatter.number("checkpoint", counted.gate() + 1),
-                        Formatter.number("checkpoints", run.course().checkpoints())));
+                        Formatter.number("checkpoints", run.course().checkpoints()), gap));
                 yield true;
             }
             case Progress.Pass.Lap lap -> {
-                passed(context, player, racer);
+                var gap = passed(context, player, racer);
                 lapped(context, id, lap.lapTicks());
                 context.messages().send(player, "race.lap", Formatter.number("lap", lap.lap()), Formatter.number("laps", run.settings().laps()),
-                        time(lap.lapTicks()));
+                        time(lap.lapTicks()), gap);
                 yield true;
             }
             case Progress.Pass.Finished finished -> {
-                passed(context, player, racer);
+                var gap = passed(context, player, racer);
                 lapped(context, id, finished.lapTicks());
                 context.count(id, Race.FINISHES);
                 context.count(id, Race.BEST_TIME, finished.raceTicks() * MILLIS_PER_TICK);
                 context.messages().send(context.audience(), "race.finished", Placeholder.component("player", context.playerName(player)),
                         Formatter.number("place", run.finish()), time(finished.raceTicks()));
+                finishRun(context, player, racer, finished.raceTicks(), gap);
                 afterFinish(context);
                 yield false;
             }
         };
     }
 
-    /** A gate that counted: a point for it, and the racer goes back here from now on. */
-    private void passed(MatchContext context, Player player, Racer racer) {
+    /**
+     * A gate that counted: a point for it, a split of the run, and the racer goes back here from now on.
+     *
+     * @return {@code %delta%}: how the split compares with the same split of their best run
+     */
+    private TagResolver passed(MatchContext context, Player player, Racer racer) {
         racer.passed(RaceRun.spotOf(player));
         context.addPoints(player.getUniqueId(), 1);
+        var gap = racer.splits().split(racer.progress().reachedTicks() * MILLIS_PER_TICK);
+        return Placeholder.component("delta", gap.isEmpty() ? Component.empty()
+                : context.messages().render(gap.getAsLong() > 0 ? "race.delta-behind" : "race.delta-ahead",
+                        Placeholder.unparsed("gap", Stat.Unit.MILLIS.format(Math.abs(gap.getAsLong())))));
+    }
+
+    /** Offers the finished run as the racer's best on the course, and tells them when it is a personal best. */
+    private void finishRun(MatchContext context, Player player, Racer racer, long raceTicks, TagResolver gap) {
+        context.offerRun(player.getUniqueId(), racer.splits().run());
+        if (racer.splits().personalBest()) {
+            context.messages().send(player, "race.personal-best", time(raceTicks), gap);
+        }
     }
 
     private void lapped(MatchContext context, UUID id, long lapTicks) {

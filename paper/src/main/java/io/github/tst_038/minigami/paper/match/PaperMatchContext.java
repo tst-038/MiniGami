@@ -9,6 +9,7 @@ import io.github.tst_038.minigami.api.region.Region;
 import io.github.tst_038.minigami.api.region.TeamRegion;
 import io.github.tst_038.minigami.core.clock.MatchClock;
 import io.github.tst_038.minigami.core.phase.Phase;
+import io.github.tst_038.minigami.core.record.Run;
 import io.github.tst_038.minigami.core.result.MatchResult;
 import io.github.tst_038.minigami.core.roster.Participant;
 import io.github.tst_038.minigami.core.roster.Roster;
@@ -18,6 +19,7 @@ import io.github.tst_038.minigami.core.stat.Stat;
 import io.github.tst_038.minigami.core.stat.Tally;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.Optional;
 import java.util.UUID;
@@ -96,6 +98,16 @@ public final class PaperMatchContext implements MatchContext {
             }
         }, plugin);
         scope.register(() -> HandlerList.unregisterAll(listener));
+    }
+
+    @Override
+    public CompletableFuture<Map<UUID, Run>> bestRuns(Collection<UUID> ids) {
+        return match.bestRuns(ids);
+    }
+
+    @Override
+    public void offerRun(UUID id, Run run) {
+        match.offerRun(id, run);
     }
 
     @Override

@@ -3,6 +3,7 @@ package io.github.tst_038.minigami.race;
 import io.github.tst_038.minigami.api.feature.MatchContext;
 import io.github.tst_038.minigami.core.roster.Participant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,7 +14,8 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.util.Vector;
 
 /**
- * One race, shared by the features of its phases: the course, each racer and their boats. Made fresh for every match.
+ * One race, shared by the features of its phases: the course, each racer with their best run on it, and their boats. Made
+ * fresh for every match.
  */
 final class RaceRun {
 
@@ -31,13 +33,18 @@ final class RaceRun {
         this.boats = settings.vehicle() == RaceSettings.Vehicle.BOAT ? Optional.of(new Boats()) : Optional.empty();
     }
 
-    /** Lays out the course and lines up everyone in the match where they stand, as the race starts. */
+    /**
+     * Lays out the course and lines up everyone in the match where they stand, as the race starts, and looks up their best runs
+     * on it to compare with once they are read.
+     */
     void begin(MatchContext context) {
         course = Course.of(context.regions(Course.CHECKPOINT), context.region(Course.FINISH).orElseThrow());
         long now = context.clock().elapsedTicks();
         for (var player : context.players()) {
             racers.put(player.getUniqueId(), new Racer(new Progress(course.gates().size(), settings.laps(), settings.missable(), now), spotOf(player)));
         }
+        context.bestRuns(List.copyOf(racers.keySet()))
+                .thenAccept(bests -> bests.forEach((id, best) -> racer(id).ifPresent(racer -> racer.splits().compareWith(best))));
     }
 
     RaceSettings settings() {

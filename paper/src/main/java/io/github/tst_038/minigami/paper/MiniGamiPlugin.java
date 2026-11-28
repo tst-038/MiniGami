@@ -72,6 +72,7 @@ import io.github.tst_038.minigami.paper.presence.PlayerPresence;
 import io.github.tst_038.minigami.paper.session.PlayerSessions;
 import io.github.tst_038.minigami.paper.session.SnapshotAdmin;
 import io.github.tst_038.minigami.paper.session.SnapshotStore;
+import io.github.tst_038.minigami.paper.stats.BestRuns;
 import io.github.tst_038.minigami.paper.stats.DayRollover;
 import io.github.tst_038.minigami.paper.stats.Leaderboards;
 import io.github.tst_038.minigami.paper.stats.PlayerProfiles;
@@ -226,7 +227,7 @@ public final class MiniGamiPlugin extends JavaPlugin {
         maps = new ArenaMaps(this, messages, () -> settings.blocksPerTick(), setup);
         gameLoader = new GameLoader(gametypes, features, statGroups, Hosting.checks(maps.hasWorldEdit(), () -> lootTables), messages::keys);
         doctor = new Doctor(messages, getLogger(), () -> games);
-        var running = new RunningMatches(this, () -> settings.lobby(), sessions, messages, matches, maps, matchValues, boards, bans);
+        var running = new RunningMatches(this, () -> settings.lobby(), sessions, messages, matches, maps, matchValues, boards, bans, new BestRuns(storage, serverThread, getLogger()));
         getServer().getPluginManager().registerEvents(running, this);
         var publicMatches = new PublicMatches(this, () -> games, messages, running, parties, bans, doctor);
         var nightReport = new NightReport(getServer(), messages);

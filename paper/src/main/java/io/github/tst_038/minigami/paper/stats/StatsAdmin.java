@@ -22,7 +22,8 @@ import org.bukkit.command.CommandSender;
  * or a game cleared. The matches themselves stay in the history; only the running totals, which are what the stats and boards read, change.
  * A hand edit lands on the game's own row, not on one of its variants, so it shows in the game's totals and board but not in a variant's.
  * It changes the all-time totals only: the weekly and monthly ones, kept per day, and the ones per arena count what was played. A stat that keeps the lowest
- * or highest, such as a fastest lap, can only be set: its amounts aren't added up.
+ * or highest, such as a fastest lap, can only be set: its amounts aren't added up. Clearing a player's or a game's totals clears
+ * their best runs too.
  *
  * <p>Call from the server thread.
  */
@@ -89,7 +90,7 @@ public final class StatsAdmin {
             }
             var id = found.get().id();
             run(sender, connection -> {
-                for (var table : StatRows.TOTALS) {
+                for (var table : StatRows.PER_PLAYER) {
                     delete(connection, table, "player = ?", id.toString(), game);
                 }
                 return null;
@@ -107,7 +108,7 @@ public final class StatsAdmin {
             return;
         }
         run(sender, connection -> {
-            for (var table : StatRows.TOTALS) {
+            for (var table : StatRows.PER_PLAYER) {
                 try (var delete = connection.prepareStatement("DELETE FROM " + table + " WHERE game = ?" + (variant.isPresent() ? " AND variant = ?" : ""))) {
                     delete.setString(1, game);
                     if (variant.isPresent()) {
@@ -130,7 +131,7 @@ public final class StatsAdmin {
      */
     public CompletableFuture<Void> renameGame(String from, String to) {
         return storage.submit(connection -> {
-            for (var table : Stream.concat(Stream.of("matches"), StatRows.TOTALS.stream()).toList()) {
+            for (var table : Stream.concat(Stream.of("matches"), StatRows.PER_PLAYER.stream()).toList()) {
                 try (var update = connection.prepareStatement("UPDATE " + table + " SET game = ? WHERE game = ?")) {
                     update.setString(1, to);
                     update.setString(2, from);

@@ -3,10 +3,11 @@ package io.github.tst_038.minigami.race;
 import java.util.Optional;
 import org.bukkit.Location;
 
-/** One racer during the race: how far they are, where they go back to, and how they have been moving. */
+/** One racer during the race: how far they are and how fast so far, where they go back to, and how they have been moving. */
 final class Racer {
 
     private final Progress progress;
+    private final Splits splits;
     private final SpeedMeter speed = new SpeedMeter();
     private Location checkpoint;
     private Optional<Point> last = Optional.empty();
@@ -16,11 +17,16 @@ final class Racer {
     /** @param start where they started, which is where they go back to until they pass a checkpoint */
     Racer(Progress progress, Location start) {
         this.progress = progress;
+        this.splits = new Splits(progress.allPoints());
         this.checkpoint = start.clone();
     }
 
     Progress progress() {
         return progress;
+    }
+
+    Splits splits() {
+        return splits;
     }
 
     SpeedMeter speed() {

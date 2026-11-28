@@ -1,0 +1,55 @@
+package io.github.tst_038.minigami.race;
+
+import io.github.tst_038.minigami.core.record.Run;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalLong;
+
+/** A racer's splits in this race, a split per gate that counted, and how they compare with the racer's best run on the course. */
+final class Splits {
+
+    private final int count;
+    private final List<Long> millis = new ArrayList<>();
+    private Optional<Run> best = Optional.empty();
+
+    /** @param count the splits of a whole run: a split per gate that counts, over all laps */
+    Splits(int count) {
+        this.count = count;
+    }
+
+    /** Compares with this run from now on, if it is a run of the same course; one of a course that changed since tells nothing. */
+    void compareWith(Run run) {
+        if (run.splits().size() == count) {
+            best = Optional.of(run);
+        }
+    }
+
+    /**
+     * Records the next split, the time since the start in milliseconds.
+     *
+     * @return how far behind their best they are there, negative when ahead; empty without a best to compare with
+     */
+    OptionalLong split(long time) {
+        if (millis.size() == count) {
+            throw new IllegalStateException("The run is over: it has all its " + count + " splits");
+        }
+        int at = millis.size();
+        millis.add(time);
+        return best.isPresent() ? best.get().gap(at, time) : OptionalLong.empty();
+    }
+
+    /** The whole run, once every split is in. */
+    Run run() {
+        if (millis.size() != count) {
+            throw new IllegalStateException("The run has " + millis.size() + " of its " + count + " splits");
+        }
+        return new Run(millis);
+    }
+
+    /** Whether the whole run is a personal best: faster than the best compared with, or the first on the course. */
+    boolean personalBest() {
+        var run = run();
+        return best.map(run::replaces).orElse(true);
+    }
+}

@@ -19,7 +19,9 @@ class ProgressTest {
     void passingTheGatesInOrderCountsThemAndTheFinishEndsTheRace() {
         var progress = new Progress(3, 1, 1, 100);
 
+        assertEquals(0, progress.reachedTicks());
         assertEquals(new Progress.Pass.Counted(0), progress.pass(0, 120));
+        assertEquals(20, progress.reachedTicks());
         assertEquals(new Progress.Pass.Counted(1), progress.pass(1, 150));
         assertEquals(new Progress.Pass.Finished(100, 100), progress.pass(FINISH, 200));
         assertTrue(progress.finished());
@@ -40,6 +42,7 @@ class ProgressTest {
         progress.pass(1, 50);
         assertEquals(new Progress.Pass.Finished(40, 70), progress.pass(FINISH, 70));
         assertEquals(6, progress.points());
+        assertEquals(6, progress.allPoints());
         assertEquals(2, progress.lap());
     }
 

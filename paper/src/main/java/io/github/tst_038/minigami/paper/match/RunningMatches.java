@@ -4,6 +4,7 @@ import io.github.tst_038.minigami.api.ban.MiniGamiPlayerBannedEvent;
 import io.github.tst_038.minigami.api.board.MiniGamiBoards;
 import io.github.tst_038.minigami.api.command.PlayerTargets;
 import io.github.tst_038.minigami.api.message.Messages;
+import io.github.tst_038.minigami.core.record.RunRecords;
 import io.github.tst_038.minigami.paper.arena.Arena;
 import io.github.tst_038.minigami.paper.arena.ArenaMaps;
 import io.github.tst_038.minigami.paper.ban.PluginBans;
@@ -48,13 +49,15 @@ public final class RunningMatches implements Listener {
     private final MatchValues values;
     private final MiniGamiBoards boards;
     private final PluginBans bans;
+    private final RunRecords runs;
     /** Per arena id, its match from opening until its scope has closed. */
     private final Map<String, LiveMatch> byArena = new LinkedHashMap<>();
 
     /** @param lobby the lobby currently set */
     public RunningMatches(Plugin plugin, Supplier<Optional<Location>> lobby, PlayerSessions sessions, Messages messages,
-            ActiveMatches matches, ArenaMaps maps, MatchValues values, MiniGamiBoards boards, PluginBans bans) {
+            ActiveMatches matches, ArenaMaps maps, MatchValues values, MiniGamiBoards boards, PluginBans bans, RunRecords runs) {
         this.plugin = plugin;
+        this.runs = runs;
         this.bans = bans;
         this.lobby = lobby;
         this.sessions = sessions;
@@ -78,7 +81,7 @@ public final class RunningMatches implements Listener {
     }
 
     private LiveMatch open(Variant variant, Arena arena, Opening opening) {
-        var match = new LiveMatch(plugin, variant, arena, opening, lobby.get(), sessions, messages, values, maps, boards);
+        var match = new LiveMatch(plugin, variant, arena, opening, lobby.get(), sessions, messages, values, maps, boards, runs);
         // Registered first so they run last, once the match has let go of the arena and its players.
         match.match().scope().register(() -> byArena.remove(arena.id(), match));
         match.match().scope().register(() -> maps.reset(arena, Optional.empty()));

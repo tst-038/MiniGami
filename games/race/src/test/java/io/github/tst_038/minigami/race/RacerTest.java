@@ -51,4 +51,13 @@ class RacerTest {
 
         assertEquals(new Location(null, 5, 70, 9), racer.checkpoint());
     }
+
+    @Test
+    void aRunHasASplitPerGateOverAllLaps() {
+        for (long split = 1; split <= 6; split++) {
+            racer.splits().split(split * 1_000);
+        }
+
+        assertEquals(6, racer.splits().run().splits().size());
+    }
 }

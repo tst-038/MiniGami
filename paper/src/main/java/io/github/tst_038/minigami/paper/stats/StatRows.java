@@ -16,8 +16,11 @@ import java.util.stream.Collectors;
  */
 final class StatRows {
 
-    /** The tables that keep players' totals, each with a player, game and variant column: what a reset or a game's rename reaches. */
-    static final List<String> TOTALS = List.of("player_totals", "player_stat_totals", "player_daily_stats", "player_arena_stats");
+    /**
+     * The tables that keep something per player, their totals and best runs, each with a player, game and variant column: what a
+     * reset or a game's rename reaches.
+     */
+    static final List<String> PER_PLAYER = List.of("player_totals", "player_stat_totals", "player_daily_stats", "player_arena_stats", BestRuns.TABLE);
 
     /**
      * The amount of a group of stat rows, made one the way their {@code aggregate} column says; for a query that groups by it.

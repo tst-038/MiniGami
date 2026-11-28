@@ -21,6 +21,9 @@ import io.github.tst_038.minigami.core.match.Match;
 import io.github.tst_038.minigami.core.phase.Phase;
 import io.github.tst_038.minigami.core.phase.PhaseListener;
 import io.github.tst_038.minigami.core.presence.Presence;
+import io.github.tst_038.minigami.core.record.Course;
+import io.github.tst_038.minigami.core.record.Run;
+import io.github.tst_038.minigami.core.record.RunRecords;
 import io.github.tst_038.minigami.core.result.MatchRecord;
 import io.github.tst_038.minigami.core.roster.MatchTeam;
 import io.github.tst_038.minigami.core.roster.Participant;
@@ -44,6 +47,7 @@ import io.github.tst_038.minigami.paper.game.TeamSpawns;
 import io.github.tst_038.minigami.paper.session.PlayerSessions;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -116,6 +120,7 @@ public final class LiveMatch {
     private final Optional<Location> waitingSpot;
     private final PlayerSessions sessions;
     private final Messages messages;
+    private final RunRecords runs;
     private final Match match;
     /** Players currently in the match, eliminated ones included; the roster also keeps those who left. */
     private final Set<UUID> members = new LinkedHashSet<>();
@@ -165,8 +170,9 @@ public final class LiveMatch {
      * @throws IllegalArgumentException if the variant waits in the lobby and there is none
      */
     public LiveMatch(Plugin plugin, Variant variant, Arena arena, Opening opening, Optional<Location> lobby, PlayerSessions sessions, Messages messages,
-            MatchValues values, ArenaMaps maps, MiniGamiBoards boards) {
+            MatchValues values, ArenaMaps maps, MiniGamiBoards boards, RunRecords runs) {
         this.plugin = plugin;
+        this.runs = runs;
         this.variant = variant;
         this.arena = arena;
         this.maps = maps;
@@ -331,6 +337,21 @@ public final class LiveMatch {
 
     public Arena arena() {
         return arena;
+    }
+
+    /** See {@link io.github.tst_038.minigami.api.feature.MatchContext#bestRuns}. */
+    CompletableFuture<Map<UUID, Run>> bestRuns(Collection<UUID> ids) {
+        return runs.best(course(), ids);
+    }
+
+    /** See {@link io.github.tst_038.minigami.api.feature.MatchContext#offerRun}. */
+    void offerRun(UUID id, Run run) {
+        runs.offer(course(), id, run);
+    }
+
+    /** The course this match's runs are made on: its game, or variant, on its arena. */
+    private Course course() {
+        return new Course(variant.game(), variant.id(), arena.id());
     }
 
     /** See {@link io.github.tst_038.minigami.api.feature.MatchContext#teamRegions}. */
