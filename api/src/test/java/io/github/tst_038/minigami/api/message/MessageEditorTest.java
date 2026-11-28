@@ -39,8 +39,11 @@ class MessageEditorTest {
     }
 
     @Test
-    void theKeysAreTheBundledAndTheAdminsTexts() {
-        assertEquals(List.of("join.full", "join.joined", "prefix"), List.copyOf(editor.keys()));
+    void theKeysAreTheBundledTheAdminsAndTheApisTexts() {
+        var keys = editor.keys();
+
+        assertTrue(keys.containsAll(List.of("join.full", "join.joined", "prefix", "edit.set", "edit.message-set")));
+        assertEquals(List.of("join.full", "join.joined", "prefix"), keys.stream().filter(key -> !key.startsWith("edit.") && !key.startsWith("info.")).toList());
     }
 
     @Test

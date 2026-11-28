@@ -133,4 +133,21 @@ class MessagesTest {
 
         assertEquals("[SG] Steve has %server_online% at 50% off", plain(text));
     }
+
+    @Test
+    void aKeyTheTextsLackFallsBackToTheApisOwnTextWithThePluginsPrefix() throws Exception {
+        var messages = messages("prefix: '[Hill] '");
+
+        assertEquals("[Hill] Set lives in config.yml.", PlainTextComponentSerializer.plainText().serialize(messages.render("edit.set",
+                Placeholder.unparsed("key", "lives"), Placeholder.unparsed("file", "config.yml"))));
+        assertEquals(List.of(), logged);
+    }
+
+    @Test
+    void thePluginsOwnTextGoesBeforeTheApis() throws Exception {
+        var messages = messages("edit:\n  set: Done");
+
+        assertEquals("Done", PlainTextComponentSerializer.plainText().serialize(messages.render("edit.set")));
+        assertEquals(true, messages.keys().contains("edit.added"));
+    }
 }

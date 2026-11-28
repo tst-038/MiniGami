@@ -31,13 +31,8 @@ import org.bukkit.entity.Player;
  * and only when the plugin's own check finds no problems in it; the sender hears how it went, and the plugin reloads. Hand edits
  * keep working, since a change starts from the file as it is.
  *
- * <p>The plugin's {@code messages} need these keys: {@code edit.invalid} ({@code %file%}, then one {@code edit.problem}
- * ({@code %problem%}) per problem), {@code edit.save-failed} ({@code %file%}), {@code edit.here-needs-player},
- * {@code edit.bad-value} ({@code %value%}), {@code edit.set} and {@code edit.unset} ({@code %key%}, {@code %file%}),
- * {@code edit.added} and {@code edit.removed} ({@code %key%}, {@code %value%}, {@code %file%}), {@code edit.not-a-list} ({@code %key%}),
- * {@code edit.not-in-list} ({@code %key%}, {@code %value%}), and for
- * {@link #info} {@code info.config} ({@code %file%}), {@code info.value} and {@code info.value-inherited} ({@code %key%},
- * {@code %value%}, {@code <set>}).
+ * <p>The texts it sends, such as {@code edit.set} and {@code edit.invalid}, come with the api (see {@link Messages}); a plugin
+ * words one differently by putting the key in its own messages file.
  */
 public final class FileEditor {
 

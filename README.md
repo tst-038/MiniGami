@@ -489,10 +489,9 @@ for its own config and messages, so admins set everything up in game the same wa
   "/myplugin messages set ")` are the Brigadier nodes; add your permission with `.requires(...)`. `EditCommands.set`/`unset`/`add`/`remove`
   build the bare nodes for files of your own kind.
 
-Your `messages` need the keys these send: `edit.invalid`, `edit.problem`, `edit.save-failed`, `edit.here-needs-player`,
-`edit.bad-value`, `edit.set`, `edit.unset`, `edit.added`, `edit.removed`, `edit.not-a-list`, `edit.not-in-list`, `info.config`, `info.value`, `info.value-inherited`, and for messages
-`edit.message-unknown`, `edit.message-set`, `edit.message-unset`, `edit.message-default`, `edit.message-text` and
-`edit.message-preview`; MiniGami's `messages/en.yml` shows their placeholders.
+The texts these send (`edit.set`, `edit.invalid`, `info.value`, `edit.message-set`, ...) come with the api, in
+`api-messages.yml` next to `Messages`, so your messages file needs none of them; put a key in it only to word that text
+differently, with the same placeholders. `%prefix%` is your own prefix.
 
 ```java
 var files = new FileEditor(getDataPath(), messages, task -> getServer().getAsyncScheduler().runNow(this, t -> task.run()),
