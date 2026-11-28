@@ -185,10 +185,11 @@ public final class LiveMatch {
         };
         this.sessions = sessions;
         this.messages = messages.over(variant.messages());
-        var phaseFeatures = features(variant);
+        var rules = variant.gametype().rules();
+        var phaseFeatures = features(variant, rules.features());
         starting = phaseFeatures.getOrDefault(GameType.STARTING, List.of());
         var features = new PhaseFeatures(phaseFeatures, (phase, scope) -> new PaperMatchContext(plugin, this, scope));
-        this.match = new Match(variant.phases(), variant.gametype().winCondition(), new PhaseListener() {
+        this.match = new Match(variant.phases(), rules.winCondition(), new PhaseListener() {
             @Override
             public void onEnter(Phase phase, Scope scope) {
                 setGameModes(phase);
@@ -233,9 +234,9 @@ public final class LiveMatch {
      * The game's own features per phase, then those the variant configures, then each role's, which get
      * a context of their own that only covers the role's members, and then each rank's likewise.
      */
-    private Map<String, List<Feature>> features(Variant variant) {
+    private Map<String, List<Feature>> features(Variant variant, Map<String, List<Feature>> own) {
         var merged = new HashMap<String, List<Feature>>();
-        variant.gametype().features().forEach((phase, features) -> merged.computeIfAbsent(phase, id -> new ArrayList<>()).addAll(features));
+        own.forEach((phase, features) -> merged.computeIfAbsent(phase, id -> new ArrayList<>()).addAll(features));
         variant.features().forEach((phase, features) -> merged.computeIfAbsent(phase, id -> new ArrayList<>()).addAll(features));
         for (var role : variant.roles()) {
             addWrapped(merged, role.features(), participant -> participant.team().equals(Optional.of(role.id())));
