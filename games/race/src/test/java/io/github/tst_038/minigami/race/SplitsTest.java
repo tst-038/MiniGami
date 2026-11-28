@@ -26,6 +26,30 @@ class SplitsTest {
     }
 
     @Test
+    void theNextRunIsComparedWithThisOneWhenItWasAPersonalBest() {
+        splits.compareWith(new Run(List.of(10_000L, 20_000L, 30_000L)));
+        splits.split(9_000);
+        splits.split(19_000);
+        splits.split(29_000);
+
+        var next = splits.next();
+
+        assertEquals(OptionalLong.of(1_000), next.split(10_000));
+    }
+
+    @Test
+    void theNextRunIsComparedWithTheSameBestAfterASlowerRun() {
+        splits.compareWith(new Run(List.of(10_000L, 20_000L, 30_000L)));
+        splits.split(11_000);
+        splits.split(21_000);
+        splits.split(31_000);
+
+        var next = splits.next();
+
+        assertEquals(OptionalLong.of(0), next.split(10_000));
+    }
+
+    @Test
     void aSlowerRunIsNoPersonalBest() {
         splits.compareWith(new Run(List.of(10_000L, 20_000L, 30_000L)));
         List.of(11_000L, 21_000L, 31_000L).forEach(splits::split);

@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -26,7 +27,6 @@ final class RaceRun {
     private final Map<UUID, Racer> racers = new HashMap<>();
     private final Optional<Boats> boats;
     private Course course;
-    private int finished;
 
     RaceRun(RaceSettings settings) {
         this.settings = settings;
@@ -41,7 +41,7 @@ final class RaceRun {
         course = Course.of(context.regions(Course.CHECKPOINT), context.region(Course.FINISH).orElseThrow());
         long now = context.clock().elapsedTicks();
         for (var player : context.players()) {
-            racers.put(player.getUniqueId(), new Racer(new Progress(course.gates().size(), settings.laps(), settings.missable(), now), spotOf(player)));
+            racers.put(player.getUniqueId(), new Racer(progress(now), spotOf(player)));
         }
         context.bestRuns(List.copyOf(racers.keySet()))
                 .thenAccept(bests -> bests.forEach((id, best) -> racer(id).ifPresent(racer -> racer.splits().compareWith(best))));
@@ -68,9 +68,21 @@ final class RaceRun {
         return racer(id).filter(racer -> !racer.progress().finished());
     }
 
-    /** Counts the racer as finished; returns their finishing place. */
-    int finish() {
-        return ++finished;
+    /** Everyone who lined up at the start. */
+    Set<UUID> ids() {
+        return Set.copyOf(racers.keySet());
+    }
+
+    /**
+     * Starts the racer over from where they started on tick {@code now}, with a run of their own again, compared with the
+     * fastest they had; for a race of more runs than one.
+     */
+    void startOver(Player player, long now) {
+        racer(player.getUniqueId()).ifPresent(racer -> {
+            var next = racer.startOver(progress(now));
+            racers.put(player.getUniqueId(), next);
+            put(player, next.checkpoint());
+        });
     }
 
     /** Whether everyone still in the match has finished. */
@@ -96,15 +108,23 @@ final class RaceRun {
     void sendBack(Player player) {
         racer(player.getUniqueId()).ifPresent(racer -> {
             boolean wasFlying = racer.hasFlown() && wearsElytra(player);
-            var to = racer.checkpoint();
-            boats.ifPresentOrElse(all -> all.seat(player, to), () -> player.teleport(to));
-            player.setVelocity(new Vector());
-            player.setFallDistance(0);
+            put(player, racer.checkpoint());
             racer.interrupt();
             if (wasFlying) {
                 racer.glideAgain(GLIDE_TRIES);
             }
         });
+    }
+
+    /** Puts the racer at this spot, in their boat if they race in one, and still. */
+    private void put(Player player, Location to) {
+        boats.ifPresentOrElse(all -> all.seat(player, to), () -> player.teleport(to));
+        player.setVelocity(new Vector());
+        player.setFallDistance(0);
+    }
+
+    private Progress progress(long start) {
+        return new Progress(course.gates().size(), settings.laps(), settings.missable(), start);
     }
 
     /** Starts the glide of a racer who should glide again; called every tick. */

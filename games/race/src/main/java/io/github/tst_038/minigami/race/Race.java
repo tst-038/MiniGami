@@ -5,9 +5,11 @@ import io.github.tst_038.minigami.api.config.setting.Setting;
 import io.github.tst_038.minigami.api.feature.Feature;
 import io.github.tst_038.minigami.api.game.AnnounceWinner;
 import io.github.tst_038.minigami.api.game.GameType;
+import io.github.tst_038.minigami.api.game.MatchRules;
 import io.github.tst_038.minigami.core.phase.Phase;
 import io.github.tst_038.minigami.core.stat.Stat;
 import io.github.tst_038.minigami.core.win.WinCondition;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -15,7 +17,8 @@ import java.util.Set;
 
 /**
  * Racers go round a course of checkpoints to the finish, for one lap or more, on foot, in a boat, or flying with what
- * the game's kit gives them. Whoever finishes first wins; those who don't finish rank by how far they got.
+ * the game's kit gives them. How it is won depends on its {@code mode}: the first to finish, the last left as the last racer
+ * is out every lap, or the fastest of as many runs as racers like.
  *
  * <p>The arena needs a region {@code finish} and the checkpoints in order as regions {@code checkpoint-1},
  * {@code checkpoint-2} and so on. Racers start at the spawns; the finish also ends each lap.
@@ -52,12 +55,19 @@ public final class Race implements GameType {
         return List.of(Phase.untimed("waiting"), Phase.timed(RACING, settings.playSeconds() * 20L), Phase.timed("ending", 10 * 20));
     }
 
+    /** Every kind of race follows the racers round the course the same way; its mode adds what it needs and decides the winner. */
+    @Override
+    public MatchRules rules() {
+        var run = new RaceRun(settings);
+        var mode = settings.mode().start(run);
+        var racing = new ArrayList<Feature>(List.of(run::begin, new Laps(run, mode), new Vehicles(run), new SendBack(run)));
+        racing.addAll(mode.features());
+        return new MatchRules(Map.of(RACING, racing, "ending", List.of(new AnnounceWinner())), mode.winCondition());
+    }
+
     @Override
     public Map<String, List<Feature>> features() {
-        var run = new RaceRun(settings);
-        return Map.of(
-                RACING, List.of(run::begin, new Laps(run), new Vehicles(run), new SendBack(run)),
-                "ending", List.of(new AnnounceWinner()));
+        return rules().features();
     }
 
     @Override
@@ -83,7 +93,7 @@ public final class Race implements GameType {
 
     @Override
     public WinCondition winCondition() {
-        return new FinishOrder();
+        return rules().winCondition();
     }
 
     @Override

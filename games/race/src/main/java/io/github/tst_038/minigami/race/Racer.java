@@ -9,6 +9,7 @@ final class Racer {
     private final Progress progress;
     private final Splits splits;
     private final SpeedMeter speed = new SpeedMeter();
+    private final Location start;
     private Location checkpoint;
     private Optional<Point> last = Optional.empty();
     private boolean flown;
@@ -16,9 +17,19 @@ final class Racer {
 
     /** @param start where they started, which is where they go back to until they pass a checkpoint */
     Racer(Progress progress, Location start) {
+        this(progress, start, new Splits(progress.allPoints()));
+    }
+
+    private Racer(Progress progress, Location start, Splits splits) {
         this.progress = progress;
-        this.splits = new Splits(progress.allPoints());
+        this.splits = splits;
+        this.start = start.clone();
         this.checkpoint = start.clone();
+    }
+
+    /** The racer on their next run, from where they started this one, with its splits compared with the fastest they had. */
+    Racer startOver(Progress progress) {
+        return new Racer(progress, start, splits.next());
     }
 
     Progress progress() {

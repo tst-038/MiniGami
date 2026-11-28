@@ -47,6 +47,13 @@ final class Splits {
         return new Run(millis);
     }
 
+    /** Splits for the racer's next run on the course, compared with this whole run if it is a personal best, else with the same best as this. */
+    Splits next() {
+        var next = new Splits(count);
+        next.best = personalBest() ? Optional.of(run()) : best;
+        return next;
+    }
+
     /** Whether the whole run is a personal best: faster than the best compared with, or the first on the course. */
     boolean personalBest() {
         var run = run();

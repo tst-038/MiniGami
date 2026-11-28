@@ -17,24 +17,24 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerTeleportEvent;
 
 /**
- * Follows every racer round the course: the gates they pass, their laps, times and speed, and their place. The race is
- * over when everyone still in has finished, or a while after the first did ({@code finish-seconds}).
+ * Follows every racer round the course: the gates they pass, their laps, times and speed, and their place. What a lap
+ * and a finish lead to, and how racers stand, is up to the kind of race ({@link RaceMode}).
  *
  * <p>Every gate that counted is a split of the racer's run, compared with the same split of their best run on the course
  * as they pass it. A finished run is offered as their new best.
  *
- * <p>Shows {@code %lap%}, {@code %checkpoint%}, {@code %place%} and, once someone finished, {@code %finish%} (the time
- * left) in the HUD.
+ * <p>Shows {@code %lap%}, {@code %checkpoint%} and {@code %place%} in the HUD.
  */
 final class Laps implements Feature {
 
-    private static final long MILLIS_PER_TICK = 50;
+    static final long MILLIS_PER_TICK = 50;
 
     private final RaceRun run;
-    private long deadline = -1;
+    private final RaceMode mode;
 
-    Laps(RaceRun run) {
+    Laps(RaceRun run, RaceMode mode) {
         this.run = run;
+        this.mode = mode;
     }
 
     @Override
@@ -45,7 +45,6 @@ final class Laps implements Feature {
         context.showText("lap", id -> hud(context, id, "race.hud-lap"));
         context.showText("checkpoint", id -> hud(context, id, "race.hud-checkpoint"));
         context.showText("place", id -> hud(context, id, "race.hud-place"));
-        context.showTimer("finish", () -> deadline < 0 ? -1 : Math.max(0, deadline - context.clock().elapsedTicks()));
         context.messages().send(context.audience(), "race.go", Formatter.number("laps", run.settings().laps()),
                 Formatter.number("checkpoints", run.course().checkpoints()));
     }
@@ -111,17 +110,17 @@ final class Laps implements Feature {
                 lapped(context, id, lap.lapTicks());
                 context.messages().send(player, "race.lap", Formatter.number("lap", lap.lap()), Formatter.number("laps", run.settings().laps()),
                         time(lap.lapTicks()), gap);
-                yield true;
+                mode.lapped(context, player, lap.lap());
+                // The lap may have ended the race.
+                yield !context.scope().isClosed();
             }
             case Progress.Pass.Finished finished -> {
                 var gap = passed(context, player, racer);
                 lapped(context, id, finished.lapTicks());
                 context.count(id, Race.FINISHES);
                 context.count(id, Race.BEST_TIME, finished.raceTicks() * MILLIS_PER_TICK);
-                context.messages().send(context.audience(), "race.finished", Placeholder.component("player", context.playerName(player)),
-                        Formatter.number("place", run.finish()), time(finished.raceTicks()));
                 finishRun(context, player, racer, finished.raceTicks(), gap);
-                afterFinish(context);
+                mode.finished(context, player, finished.raceTicks());
                 yield false;
             }
         };
@@ -138,7 +137,7 @@ final class Laps implements Feature {
         var gap = racer.splits().split(racer.progress().reachedTicks() * MILLIS_PER_TICK);
         return Placeholder.component("delta", gap.isEmpty() ? Component.empty()
                 : context.messages().render(gap.getAsLong() > 0 ? "race.delta-behind" : "race.delta-ahead",
-                        Placeholder.unparsed("gap", Stat.Unit.MILLIS.format(Math.abs(gap.getAsLong())))));
+                        Placeholder.unparsed("gap", millis(Math.abs(gap.getAsLong())))));
     }
 
     /** Offers the finished run as the racer's best on the course, and tells them when it is a personal best. */
@@ -154,30 +153,23 @@ final class Laps implements Feature {
         context.count(id, Race.FASTEST_LAP, lapTicks * MILLIS_PER_TICK);
     }
 
-    /** Ends the race once everyone is in, and gives the others their last seconds after the first finisher. */
-    private void afterFinish(MatchContext context) {
-        if (run.allFinished(context)) {
-            context.endPhase();
-            return;
-        }
-        int seconds = run.settings().finishSeconds();
-        if (deadline < 0 && seconds > 0) {
-            long ticks = seconds * 20L;
-            deadline = context.clock().elapsedTicks() + ticks;
-            context.scope().register(context.clock().schedule(ticks, context::endPhase));
-            context.messages().send(context.audience(), "race.closing", Formatter.number("seconds", seconds));
-        }
-    }
+
 
     private Component hud(MatchContext context, UUID viewer, String key) {
         return run.racer(viewer).map(racer -> context.messages().render(key,
                 Formatter.number("lap", racer.progress().lap()), Formatter.number("laps", run.settings().laps()),
                 Formatter.number("checkpoint", racer.progress().checkpointsPassed()), Formatter.number("checkpoints", run.course().checkpoints()),
-                Formatter.number("place", run.place(viewer)), Formatter.number("racers", run.racers()))).orElse(Component.empty());
+                Formatter.number("place", mode.place(viewer)), Formatter.number("racers", run.racers()))).orElse(Component.empty());
     }
 
-    private static TagResolver time(long ticks) {
-        return Placeholder.unparsed("time", Stat.Unit.MILLIS.format(ticks * MILLIS_PER_TICK));
+    /** {@code %time%}: this many ticks as a race time. */
+    static TagResolver time(long ticks) {
+        return Placeholder.unparsed("time", millis(ticks * MILLIS_PER_TICK));
+    }
+
+    /** A time in milliseconds as racers see it. */
+    static String millis(long millis) {
+        return Stat.Unit.MILLIS.format(millis);
     }
 
     private static Point point(Player player) {

@@ -268,6 +268,12 @@ race:
   finished: "%prefix%%player% <green>finished <gold>#%place%</gold> <gray>in <white>%time%"
   # To everyone after the first finish, when finish-seconds is set. %seconds%: how long the others have left
   closing: "%prefix%<yellow>The others have <white>%seconds%</white> seconds to finish!"
+  # Elimination race, to everyone when the leader completes a lap and the last racer is out. %player%: who is out, %lap%: the lap done
+  eliminated: "%prefix%%player% <red>was last when the leader finished lap %lap% and is out!"
+  # Time trial, to the racer after every run, as they start over. %time%: this run, %best%: their fastest, %place%: where that puts them
+  run-done: "%prefix%<gray>Run in <white>%time%</white>, fastest <gold>%best%</gold>, place <white>#%place%</white>. <green>Go again!"
+  # Time trial, to everyone when a run is the fastest of all so far. %player%, %time%
+  fastest-run: "%prefix%%player% <gold>set the fastest run: <white>%time%"
   # Action bar to a racer who skipped too many checkpoints and was sent back. %missed%: how many they skipped
   missed: "<red>You missed %missed% checkpoint(s)! <gray>Back to the last one."
   # Action bar to a racer put back at their last checkpoint by the reset item, landing or falling

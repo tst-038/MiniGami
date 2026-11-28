@@ -7,6 +7,8 @@
 # Racers start behind the finish: crossing it before the first checkpoint doesn't count.
 gametype: race
 name: "<aqua>Boat Race"
+# race: the first over the finish wins. See the variants below for elimination and time-trial.
+mode: race
 min-players: 2
 max-players: 12
 # Players wait in the arena; set a lobby (/mga lobby set) and use "lobby" to keep them out of it until the start.
@@ -37,3 +39,22 @@ hud:
       - "<gray>Checkpoint: %checkpoint%"
       - "<gray>Place: %place%"
       - "<gray>Finish closes: <yellow>%finish%"
+variants:
+  elimination:
+    # Every time the leader completes a lap, the racer in last place is out; the last one left wins.
+    name: "<aqua>Boat Race <gray>(Elimination)"
+    mode: elimination
+    min-players: 3
+  time-trial:
+    # Ten minutes to set the fastest time: every finish starts you over from the start, and your fastest run counts.
+    name: "<aqua>Boat Race <gray>(Time Trial)"
+    mode: time-trial
+    min-players: 1
+    laps: 1
+    hud:
+      sidebar:
+        racing:
+          - ""
+          - "<gray>Time: <yellow>%time%"
+          - "<gray>Checkpoint: %checkpoint%"
+          - "<gray>Place: %place%"

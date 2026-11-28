@@ -37,6 +37,14 @@ final class Boats {
         return !released && vehicle.equals(boats.get(player.getUniqueId()));
     }
 
+    /** Takes the racer's boat away, letting them out, such as when they are out of the race. */
+    void free(Player player) {
+        var boat = boats.remove(player.getUniqueId());
+        if (boat != null) {
+            boat.remove();
+        }
+    }
+
     /** Takes every boat away, letting the racers out. */
     void release() {
         released = true;

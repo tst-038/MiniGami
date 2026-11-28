@@ -1,15 +1,12 @@
 package io.github.tst_038.minigami.race;
 
 import io.github.tst_038.minigami.core.result.MatchResult;
-import io.github.tst_038.minigami.core.result.Placement;
 import io.github.tst_038.minigami.core.roster.MatchTeam;
 import io.github.tst_038.minigami.core.roster.Roster;
 import io.github.tst_038.minigami.core.score.Scores;
 import io.github.tst_038.minigami.core.win.WinCondition;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,7 +27,7 @@ final class FinishOrder implements WinCondition {
     /** Further along first: more points, and of those with as many, who got them first. */
     private static final Comparator<Standing> AHEAD_FIRST = Comparator.comparingInt(Standing::points).reversed().thenComparingLong(Standing::reachedAt);
 
-    private record Standing(MatchTeam team, int points, long reachedAt) {
+    private record Standing(int points, long reachedAt) {
     }
 
     private final Map<UUID, Integer> points = new HashMap<>();
@@ -46,10 +43,7 @@ final class FinishOrder implements WinCondition {
     @Override
     public MatchResult finalResult(Roster roster, Scores scores) {
         record(roster, scores);
-        var placements = new ArrayList<Placement>();
-        int placed = place(roster.teamsLeft(), placements, 0);
-        place(roster.teamsOut(), placements, placed);
-        return new MatchResult(placements);
+        return Placings.of(roster, Comparator.comparing(this::best, AHEAD_FIRST));
     }
 
     /** Notes who has new points since the last time; every score change is checked right away, so no two are noted together. */
@@ -65,31 +59,11 @@ final class FinishOrder implements WinCondition {
         }
     }
 
-    /**
-     * Places the teams after the {@code placed} teams before them, those as far along sharing a place and the places after
-     * skipping ahead (1, 1, 3).
-     *
-     * @return how many teams are placed after these
-     */
-    private int place(List<MatchTeam> teams, List<Placement> placements, int placed) {
-        var standings = teams.stream().map(this::best).sorted(AHEAD_FIRST).toList();
-        for (int i = 0; i < standings.size(); i++) {
-            var standing = standings.get(i);
-            if (i > 0 && AHEAD_FIRST.compare(standings.get(i - 1), standing) == 0) {
-                var shared = placements.removeLast();
-                var members = new ArrayList<>(shared.participants());
-                members.addAll(standing.team().ids());
-                placements.add(new Placement(shared.place(), members));
-            } else {
-                placements.add(new Placement(placed + i + 1, standing.team().ids()));
-            }
-        }
-        return placed + standings.size();
-    }
+
 
     /** A team as far as its best racer got. */
     private Standing best(MatchTeam team) {
-        return team.ids().stream().map(id -> new Standing(team, points.getOrDefault(id, 0), reachedAt.getOrDefault(id, NEVER)))
+        return team.ids().stream().map(id -> new Standing(points.getOrDefault(id, 0), reachedAt.getOrDefault(id, NEVER)))
                 .min(AHEAD_FIRST).orElseThrow();
     }
 }

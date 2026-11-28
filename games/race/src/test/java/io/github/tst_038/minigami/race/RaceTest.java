@@ -1,8 +1,10 @@
 package io.github.tst_038.minigami.race;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 
 import io.github.tst_038.minigami.api.config.ConfigReader;
+import io.github.tst_038.minigami.api.game.GameType;
 import java.util.List;
 import java.util.Set;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -21,7 +23,31 @@ class RaceTest {
         assertEquals(List.of("finish"), game.regions());
         assertEquals(List.of("checkpoint"), game.regionGroups());
         assertEquals(120 * 20L, game.phases().get(1).durationTicks());
-        assertEquals(4, game.features().get(Race.RACING).size());
+        assertEquals(5, game.features().get(Race.RACING).size());
+    }
+
+    @Test
+    void eachModeDecidesTheWinnerItsOwnWayAndATimeTrialNeedsNoFinishLine() throws Exception {
+        assertEquals(FinishOrder.class, mode("race").winCondition().getClass());
+        assertEquals(FinishOrder.class, mode("elimination\nlaps: 3").winCondition().getClass());
+        assertEquals(FastestRuns.class, mode("time-trial").winCondition().getClass());
+        assertEquals(4, mode("time-trial").features().get(Race.RACING).size());
+    }
+
+    @Test
+    void theFeaturesAndWinConditionOfAMatchAreMadeTogetherAndFreshForEveryMatch() throws Exception {
+        var game = mode("time-trial");
+
+        assertNotSame(game.rules().winCondition(), game.rules().winCondition());
+    }
+
+    private static GameType mode(String mode) throws Exception {
+        var yaml = new YamlConfiguration();
+        yaml.loadFromString("mode: " + mode + "\n");
+        var config = ConfigReader.of("race.yml", yaml);
+        var game = new Race().configure(config);
+        config.check();
+        return game;
     }
 
     @Test

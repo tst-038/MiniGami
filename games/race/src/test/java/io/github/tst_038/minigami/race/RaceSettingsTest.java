@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 class RaceSettingsTest {
 
-    private static final Set<String> KEYS = Set.of("laps", "play-seconds", "finish-seconds", "vehicle", "missed-checkpoints", "reset-drop",
+    private static final Set<String> KEYS = Set.of("mode", "laps", "play-seconds", "finish-seconds", "vehicle", "missed-checkpoints", "reset-drop",
             "reset-on-landing", "reset-item");
 
     private static ConfigReader strict(String text) throws Exception {
@@ -32,6 +32,7 @@ class RaceSettingsTest {
     @Test
     void readsAFullConfigStrictly() throws Exception {
         var config = strict("""
+                mode: time-trial
                 laps: 3
                 play-seconds: 900
                 finish-seconds: 0
@@ -44,7 +45,7 @@ class RaceSettingsTest {
         var settings = RaceSettings.read(config);
         config.check();
 
-        assertEquals(new RaceSettings(3, 900, 0, RaceSettings.Vehicle.BOAT, 2, Optional.of(12), true, Optional.of(Material.RED_DYE)), settings);
+        assertEquals(new RaceSettings(RaceSettings.Mode.TIME_TRIAL, 3, 900, 0, RaceSettings.Vehicle.BOAT, 2, Optional.of(12), true, Optional.of(Material.RED_DYE)), settings);
     }
 
     @Test
@@ -54,7 +55,23 @@ class RaceSettingsTest {
         config.check();
 
         assertEquals(RaceSettings.defaults(), settings);
-        assertEquals(new RaceSettings(1, 600, 60, RaceSettings.Vehicle.NONE, 1, Optional.empty(), false, Optional.empty()), settings);
+        assertEquals(new RaceSettings(RaceSettings.Mode.RACE, 1, 600, 60, RaceSettings.Vehicle.NONE, 1, Optional.empty(), false, Optional.empty()), settings);
+    }
+
+    @Test
+    void anEliminationRaceOfOneLapIsAConfigProblemAsNobodyWouldBeOut() throws Exception {
+        var config = strict("mode: elimination\nlaps: 1\n");
+        RaceSettings.read(config);
+
+        assertThrows(InvalidConfigException.class, config::check);
+    }
+
+    @Test
+    void anEliminationRaceOfTwoLapsIsFine() throws Exception {
+        var config = strict("mode: elimination\nlaps: 2\n");
+        RaceSettings.read(config);
+
+        config.check();
     }
 
     @Test
