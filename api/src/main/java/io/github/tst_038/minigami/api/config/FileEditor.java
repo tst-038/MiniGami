@@ -33,7 +33,9 @@ import org.bukkit.entity.Player;
  *
  * <p>The plugin's {@code messages} need these keys: {@code edit.invalid} ({@code %file%}, then one {@code edit.problem}
  * ({@code %problem%}) per problem), {@code edit.save-failed} ({@code %file%}), {@code edit.here-needs-player},
- * {@code edit.bad-value} ({@code %value%}), {@code edit.set} and {@code edit.unset} ({@code %key%}, {@code %file%}), and for
+ * {@code edit.bad-value} ({@code %value%}), {@code edit.set} and {@code edit.unset} ({@code %key%}, {@code %file%}),
+ * {@code edit.added} and {@code edit.removed} ({@code %key%}, {@code %value%}, {@code %file%}), {@code edit.not-a-list} ({@code %key%}),
+ * {@code edit.not-in-list} ({@code %key%}, {@code %value%}), and for
  * {@link #info} {@code info.config} ({@code %file%}), {@code info.value} and {@code info.value-inherited} ({@code %key%},
  * {@code %value%}, {@code <set>}).
  */
@@ -164,21 +166,51 @@ public final class FileEditor {
      * text is no value or {@value ConfigValues#HERE} was typed by something other than a player. Call it on the server thread.
      */
     public Optional<Consumer<YamlConfiguration>> setter(Audience sender, String key, String text, Function<YamlConfiguration, List<ConfigProblem>> check) {
+        var checked = onServerThread(check);
+        return value(sender, text).map(value -> config -> config.set(key, ConfigValues.forKey(config, key, value.apply(config), checked)));
+    }
+
+    /** Puts a typed value at the end of a key's list, as {@code add <key> <value>} does; see {@link ConfigLists#added}. */
+    public void add(Audience sender, String file, String key, String text, Function<YamlConfiguration, List<ConfigProblem>> check) {
+        adder(sender, key, text).ifPresent(change -> editAndReload(sender, file, change, check, "edit.added", listTags(key, text)));
+    }
+
+    /** Takes a typed entry off a key's list, as {@code remove <key> <value>} does; see {@link ConfigLists#removed}. */
+    public void remove(Audience sender, String file, String key, String text, Function<YamlConfiguration, List<ConfigProblem>> check) {
+        editAndReload(sender, file, remover(key, text), check, "edit.removed", listTags(key, text));
+    }
+
+    /** The change {@link #add} makes, read like {@link #setter}'s value; empty, having told the sender why. Call it on the server thread. */
+    public Optional<Consumer<YamlConfiguration>> adder(Audience sender, String key, String text) {
+        return value(sender, text).map(value -> config -> config.set(key, ConfigLists.added(config, key, value.apply(config))));
+    }
+
+    /** The change {@link #remove} makes. */
+    public static Consumer<YamlConfiguration> remover(String key, String text) {
+        return config -> config.set(key, ConfigLists.removed(config, key, text));
+    }
+
+    /** What {@code edit.added} and {@code edit.removed} name: {@code %key%} and {@code %value%}. */
+    public static TagResolver[] listTags(String key, String text) {
+        return new TagResolver[] {Placeholder.unparsed("key", key), Placeholder.unparsed("value", text.strip())};
+    }
+
+    /** The typed value, made from the file it goes into, since {@value ConfigValues#HERE} depends on its world. */
+    private Optional<Function<YamlConfiguration, Object>> value(Audience sender, String text) {
         if (text.equals(ConfigValues.HERE)) {
             if (!(sender instanceof Player player)) {
                 messages.send(sender, "edit.here-needs-player");
                 return Optional.empty();
             }
             var location = player.getLocation();
-            return Optional.of(config -> config.set(key, ConfigValues.location(config, location)));
+            return Optional.of(config -> ConfigValues.location(config, location));
         }
         var value = ConfigValues.parse(text);
         if (value.isEmpty()) {
             messages.send(sender, "edit.bad-value", Placeholder.unparsed("value", text));
             return Optional.empty();
         }
-        var checked = onServerThread(check);
-        return Optional.of(config -> config.set(key, ConfigValues.forKey(config, key, value.get(), checked)));
+        return Optional.of(config -> value.get());
     }
 
     /** The change {@link #unset} makes: refused when the file has no such key. */
