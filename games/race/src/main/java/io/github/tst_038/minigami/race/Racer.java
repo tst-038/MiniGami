@@ -11,6 +11,7 @@ final class Racer {
     private Location checkpoint;
     private Optional<Point> last = Optional.empty();
     private boolean flown;
+    private int glideTries;
 
     /** @param start where they started, which is where they go back to until they pass a checkpoint */
     Racer(Progress progress, Location start) {
@@ -49,14 +50,31 @@ final class Racer {
         return flown;
     }
 
-    void flew() {
-        flown = true;
-    }
-
     /** They were put somewhere rather than moved there, so neither the way there nor its speed counts. */
     void interrupt() {
         last = Optional.empty();
         speed.interrupt();
         flown = false;
+        glideTries = 0;
+    }
+
+    /** They should glide again, for at most this many ticks of trying. */
+    void glideAgain(int ticks) {
+        glideTries = ticks;
+    }
+
+    /** Whether they should be gliding again but aren't yet; each call uses up a tick of trying. */
+    boolean wantsToGlide() {
+        if (glideTries == 0) {
+            return false;
+        }
+        glideTries--;
+        return true;
+    }
+
+    /** They are gliding: flying with an elytra. */
+    void glides() {
+        glideTries = 0;
+        flown = true;
     }
 }

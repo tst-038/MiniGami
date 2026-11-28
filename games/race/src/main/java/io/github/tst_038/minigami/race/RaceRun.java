@@ -17,6 +17,9 @@ import org.bukkit.util.Vector;
  */
 final class RaceRun {
 
+    /** How long to keep trying to make a racer glide again after being sent back: a second, for the client to catch up. */
+    private static final int GLIDE_TRIES = 20;
+
     private final RaceSettings settings;
     private final Map<UUID, Racer> racers = new HashMap<>();
     private final Optional<Boats> boats;
@@ -79,20 +82,31 @@ final class RaceRun {
     }
 
     /**
-     * Puts a racer back where they last passed a gate that counted, in their boat if they race in one, gliding again if
-     * they were flying, and still.
+     * Puts a racer back where they last passed a gate that counted, in their boat if they race in one, and still. One who
+     * was flying glides again once the client has them there: until then the server still has them where they were, which
+     * may be on the ground, and stops a glide begun now on the next tick.
      */
     void sendBack(Player player) {
         racer(player.getUniqueId()).ifPresent(racer -> {
+            boolean wasFlying = racer.hasFlown() && wearsElytra(player);
             var to = racer.checkpoint();
             boats.ifPresentOrElse(all -> all.seat(player, to), () -> player.teleport(to));
             player.setVelocity(new Vector());
             player.setFallDistance(0);
-            if (racer.hasFlown() && wearsElytra(player)) {
-                player.setGliding(true);
-            }
             racer.interrupt();
+            if (wasFlying) {
+                racer.glideAgain(GLIDE_TRIES);
+            }
         });
+    }
+
+    /** Starts the glide of a racer who should glide again; called every tick. */
+    void resumeGliding(Player player, Racer racer) {
+        if (player.isGliding()) {
+            racer.glides();
+        } else if (racer.wantsToGlide() && wearsElytra(player)) {
+            player.setGliding(true);
+        }
     }
 
     /** Where a racer is, as the spot to send them back to: their boat's place if they sit in one, facing where they look. */

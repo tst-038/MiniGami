@@ -64,9 +64,7 @@ final class SendBack implements Feature {
 
     private void watch(MatchContext context, Player player) {
         run.racing(player.getUniqueId()).ifPresent(racer -> {
-            if (player.isGliding()) {
-                racer.flew();
-            }
+            run.resumeGliding(player, racer);
             var settings = run.settings();
             boolean landed = settings.resetOnLanding() && racer.hasFlown() && !player.isGliding() && standsOnABlock(player);
             boolean dropped = settings.resetDrop().filter(drop -> player.getY() < racer.checkpoint().getY() - drop).isPresent();
