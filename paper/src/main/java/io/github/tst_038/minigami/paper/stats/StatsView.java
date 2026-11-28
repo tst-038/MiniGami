@@ -23,7 +23,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 /**
- * Shows a player's stats, per game or for one game and its variants, and the leaderboards. A player online comes
+ * Shows a player's stats, per game, for one game and its variants, or for one game on an arena, and the leaderboards, also per arena. A player online comes
  * from the profile cache; anyone else is looked up by name in the background. A stat's display
  * name is the message {@code stats.name.<stat>}.
  *
@@ -95,35 +95,25 @@ public final class StatsView {
         return games.get().find(gameId).map(game -> game.variants().keySet()).orElse(Set.of());
     }
 
-    /** @param gameId empty for the totals of every game they played */
-    public void show(CommandSender sender, Player target, Optional<String> gameId) {
-        show(sender, target, gameId, Optional.empty());
+    /** The arenas the game has stats on, for any player: an arena counts once a match on it was stored. */
+    public Set<String> arenaIds(String gameId) {
+        return leaderboards.arenas(gameId);
     }
 
-    /** @param stat empty for all of them; only with a game */
-    public void show(CommandSender sender, Player target, Optional<String> gameId, Optional<String> stat) {
+    public void show(CommandSender sender, Player target, StatsFocus focus) {
         profiles.of(target.getUniqueId()).ifPresentOrElse(
-                profile -> show(sender, target.getName(), profile, gameId, stat),
+                profile -> show(sender, target.getName(), profile, focus),
                 () -> messages.send(sender, "stats.loading", Placeholder.unparsed("player", target.getName())));
     }
 
     /** @param name of a player online or not, in any case */
-    public void show(CommandSender sender, String name, Optional<String> gameId) {
-        show(sender, name, gameId, Optional.empty());
-    }
-
-    /** @param stat empty for all of them; only with a game */
-    public void show(CommandSender sender, String name, Optional<String> gameId, Optional<String> stat) {
-        if (gameId.isPresent() && !knownGame(sender, gameId.get())) {
-            return;
-        }
-        if (stat.isPresent() && !boardStats(gameId.orElseThrow()).contains(stat.get())) {
-            messages.send(sender, "stats.unknown-stat", gameName(gameId.get()), Placeholder.unparsed("stat", stat.get()));
+    public void show(CommandSender sender, String name, StatsFocus focus) {
+        if (!known(sender, focus)) {
             return;
         }
         var online = server.getPlayerExact(name);
         if (online != null && profiles.of(online.getUniqueId()).isPresent()) {
-            show(sender, online, gameId, stat);
+            show(sender, online, focus);
             return;
         }
         profiles.find(name).whenComplete((found, failure) -> {
@@ -133,14 +123,33 @@ public final class StatsView {
             } else if (found.isEmpty()) {
                 messages.send(sender, "stats.unknown-player", Placeholder.unparsed("player", name));
             } else {
-                show(sender, found.get().name(), found.get().profile(), gameId, stat);
+                show(sender, found.get().name(), found.get().profile(), focus);
             }
         });
     }
 
-    /** @param variantId empty for the whole game, its variants added up */
-    public void top(CommandSender sender, String gameId, String stat, Optional<String> variantId) {
-        if (!knownGame(sender, gameId)) {
+    /** Whether the game, its arena and its stat are known; tells the sender if not. */
+    private boolean known(CommandSender sender, StatsFocus focus) {
+        if (focus.game().isEmpty()) {
+            return true;
+        }
+        var gameId = focus.game().get();
+        if (!knownGame(sender, gameId) || focus.arena().isPresent() && !knownArena(sender, gameId, focus.arena().get())) {
+            return false;
+        }
+        if (focus.stat().isPresent() && !boardStats(gameId).contains(focus.stat().get())) {
+            messages.send(sender, "stats.unknown-stat", gameName(gameId), Placeholder.unparsed("stat", focus.stat().get()));
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * @param variantId empty for the whole game, its variants added up
+     * @param arena empty for every arena together
+     */
+    public void top(CommandSender sender, String gameId, String stat, Optional<String> variantId, Optional<String> arena) {
+        if (!knownGame(sender, gameId) || arena.isPresent() && !knownArena(sender, gameId, arena.get())) {
             return;
         }
         var variant = games.get().find(gameId).flatMap(loaded -> loaded.variant(variantId));
@@ -155,9 +164,14 @@ public final class StatsView {
             messages.send(sender, "stats.unknown-stat", gameName, Placeholder.unparsed("stat", stat));
             return;
         }
-        messages.send(sender, "stats.top-header", gameName, Placeholder.component("stat", statName(stat)));
+        if (arena.isPresent()) {
+            messages.send(sender, "stats.arena-top-header", gameName, Placeholder.component("stat", statName(stat)),
+                    Placeholder.unparsed("arena", arena.get()));
+        } else {
+            messages.send(sender, "stats.top-header", gameName, Placeholder.component("stat", statName(stat)));
+        }
         var kept = stat(gameId, stat);
-        var entries = leaderboards.top(gameId, variantId, stat);
+        var entries = arena.map(on -> leaderboards.arenaTop(gameId, variantId, on, stat)).orElseGet(() -> leaderboards.top(gameId, variantId, stat));
         if (entries.isEmpty()) {
             messages.send(sender, "stats.top-none");
         }
@@ -170,14 +184,26 @@ public final class StatsView {
         }
     }
 
-    private void show(CommandSender sender, String name, Profile profile, Optional<String> gameId, Optional<String> only) {
+    private void show(CommandSender sender, String name, Profile profile, StatsFocus focus) {
         var player = Placeholder.unparsed("player", name);
         // Checked here, after a lookup, since a reload may have removed the game in the meantime.
-        if (gameId.isPresent() && !knownGame(sender, gameId.get())) {
+        if (focus.game().isPresent() && !knownGame(sender, focus.game().get())) {
             return;
         }
-        if (gameId.isPresent()) {
-            var id = gameId.get();
+        var only = focus.stat();
+        if (focus.game().isPresent() && focus.arena().isPresent()) {
+            var id = focus.game().get();
+            var arena = focus.arena().get();
+            var totals = profile.arena(id, arena);
+            messages.send(sender, "stats.arena-header", player, gameName(id), Placeholder.unparsed("arena", arena));
+            if (only.isEmpty()) {
+                messages.send(sender, "stats.arena-record", totals(totals));
+            }
+            sendStats(sender, id, totals, only);
+            return;
+        }
+        if (focus.game().isPresent()) {
+            var id = focus.game().get();
             var game = games.get().find(id);
             var totals = profile.game(id);
             messages.send(sender, "stats.game-header", player, gameName(id));
@@ -185,14 +211,7 @@ public final class StatsView {
             if (only.isEmpty() && (game.isPresent() || totals.played() > 0)) {
                 sendRecord(sender, totals, true);
             }
-            var stats = game.map(StatsView::statIds).orElseGet(TreeSet::new);
-            totals.stats().keySet().forEach(stat -> stats.add(stat.id()));
-            only.ifPresent(stat -> {
-                stats.clear();
-                stats.add(stat);
-            });
-            stats.forEach(stat -> messages.send(sender, "stats.stat",
-                    Placeholder.component("stat", statName(stat)), StatText.amount("amount", stat(id, stat), amount(totals, stat))));
+            sendStats(sender, id, totals, only);
             if (only.isEmpty() && game.isPresent() && !game.get().variants().isEmpty()) {
                 // shortcut: a variant since removed from the game's file isn't listed, though it still counts in the totals above.
                 game.get().all().forEach(variant -> {
@@ -219,6 +238,18 @@ public final class StatsView {
                 messages.send(sender, "stats.game-stats", Placeholder.component("stats", Component.join(JoinConfiguration.separator(messages.render("stats.separator")), kept)));
             }
         });
+    }
+
+    /** A line per stat the game keeps or the totals have, or for the one stat only. */
+    private void sendStats(CommandSender sender, String gameId, Totals totals, Optional<String> only) {
+        var stats = games.get().find(gameId).map(StatsView::statIds).orElseGet(TreeSet::new);
+        totals.stats().keySet().forEach(stat -> stats.add(stat.id()));
+        only.ifPresent(stat -> {
+            stats.clear();
+            stats.add(stat);
+        });
+        stats.forEach(stat -> messages.send(sender, "stats.stat",
+                Placeholder.component("stat", statName(stat)), StatText.amount("amount", stat(gameId, stat), amount(totals, stat))));
     }
 
     private void sendRecord(CommandSender sender, Totals totals, boolean withLeft) {
@@ -251,6 +282,16 @@ public final class StatsView {
         var known = gameIds().contains(gameId);
         if (!known) {
             messages.send(sender, "stats.unknown-game", Placeholder.unparsed("game", gameId));
+        }
+        return known;
+    }
+
+    private boolean knownArena(CommandSender sender, String gameId, String arena) {
+        var arenas = arenaIds(gameId);
+        var known = arenas.contains(arena);
+        if (!known) {
+            messages.send(sender, "stats.unknown-arena", gameName(gameId), Placeholder.unparsed("arena", arena),
+                    Placeholder.unparsed("arenas", arenas.isEmpty() ? "-" : String.join(", ", arenas)));
         }
         return known;
     }

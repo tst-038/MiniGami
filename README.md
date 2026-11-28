@@ -174,7 +174,9 @@ such as `@a[distance=..10]`; the sender hears one summary for all of them.
 | `/mg join <game> [variant]` | Join a game |
 | `/mg leave` | Leave your match or queue |
 | `/mg stats [player] [game] [stat]` | Stats |
+| `/mg stats <player> <game> arena <arena>` | Stats on one arena |
 | `/mg leaderboard <game> [stat] [variant]` | Leaderboard |
+| `/mg leaderboard <game> <stat> arena <arena> [variant]` | Leaderboard of one arena |
 | `/mg party invite\|accept\|leave\|kick\|disband\|list` | Parties |
 | `/mg night join\|leave\|standings` | Game nights |
 | `/mg schedule join` | Join the game a schedule just opened |
@@ -339,6 +341,7 @@ Any waiting match, scheduled or not, also starts with `/mg match <match> start` 
 MiniGami keeps `wins`, `played`, `kills` and `deaths` per game and per variant, and games keep their own, such as a race's
 fastest lap. Check them with `/mg stats` and `/mg leaderboard`. A stat that keeps a best, such as a time or a top speed,
 keeps the best ever rather than adding up, and its leaderboard ranks it the right way round (the lowest time first).
+Every stat is kept per arena too, since a time only compares on the same map: add `arena <arena>` to either command.
 
 With PlaceholderAPI installed:
 
@@ -349,6 +352,7 @@ With PlaceholderAPI installed:
 | `%mg_top_<game>[_<variant>]_<stat>_<place>_name%` / `…_value%` | A place on the leaderboard |
 | `%mg_weekly_top_<game>[_<variant>]_<stat>_<place>_name%` / `…_value%` | A place on the leaderboard of this week (from Monday), in the server's time |
 | `%mg_monthly_top_<game>[_<variant>]_<stat>_<place>_name%` / `…_value%` | A place on the leaderboard of this month |
+| `%mg_arena_<arena>_stat_…%` / `%mg_arena_<arena>_top_…%` | As above, on that arena only, of all time |
 | `%mg_match_<value>%` | A value of the viewer's match, such as `%mg_match_time%` |
 | `%mg_match_<role>%` / `%mg_match_<role>-out%` | Members of a role of the game who are alive / out, such as `%mg_match_hider%` and `%mg_match_hider-out%` |
 | `%mg_night_<value>%` | A value of the running game night, such as `%mg_night_place%` |

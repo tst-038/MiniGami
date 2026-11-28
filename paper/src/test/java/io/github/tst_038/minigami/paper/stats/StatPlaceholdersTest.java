@@ -113,6 +113,17 @@ class StatPlaceholdersTest {
     }
 
     @Test
+    void theArenaOnlyCountsWhatWasPlayedOnIt() {
+        assertEquals("Alice", placeholders.resolve(Optional.empty(), "arena_arena-1_top_spleef_kills_1_name"));
+        assertEquals("5", placeholders.resolve(Optional.empty(), "arena_arena-1_top_spleef_kills_1_value"));
+        assertEquals("Bob", placeholders.resolve(Optional.empty(), "arena_arena-1_top_spleef_duos_kills_1_name"));
+        assertEquals("", placeholders.resolve(Optional.empty(), "arena_arena-2_top_spleef_kills_1_name"), "nobody played there");
+        assertEquals("5", placeholders.resolve(Optional.of(alice), "arena_arena-1_stat_spleef_kills"));
+        assertEquals("1", placeholders.resolve(Optional.of(alice), "arena_arena-1_stat_spleef_duos_wins"));
+        assertEquals("0", placeholders.resolve(Optional.of(alice), "arena_arena-2_stat_spleef_kills"));
+    }
+
+    @Test
     void whatIsNotOursStaysAsTyped() {
         assertNull(placeholders.resolve(Optional.empty(), "top_spleef_kills_first_name"));
         assertNull(placeholders.resolve(Optional.empty(), "top_spleef_kills_0_name"));
@@ -124,5 +135,7 @@ class StatPlaceholdersTest {
         assertNull(placeholders.resolve(Optional.of(alice), "weekly_stat_spleef"));
         assertNull(placeholders.resolve(Optional.of(alice), "yearly_stat_spleef_kills"));
         assertNull(placeholders.resolve(Optional.empty(), "weekly_weekly_top_spleef_kills_1_name"));
+        assertNull(placeholders.resolve(Optional.empty(), "arena_arena-1"));
+        assertNull(placeholders.resolve(Optional.empty(), "arena_arena-1_weekly_top_spleef_kills_1_name"));
     }
 }
