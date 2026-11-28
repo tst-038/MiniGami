@@ -5,7 +5,9 @@ import io.github.tst_038.minigami.core.stat.Stat.Aggregate;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * The rows that stats are kept in. Each row is updated, or inserted the first time: plain SQL every
@@ -13,6 +15,9 @@ import java.util.UUID;
  * how they show, so what reads them needs no game to know it.
  */
 final class StatRows {
+
+    /** The tables that keep players' totals, each with a player, game and variant column: what a reset or a game's rename reaches. */
+    static final List<String> TOTALS = List.of("player_totals", "player_stat_totals", "player_daily_stats", "player_arena_stats");
 
     /**
      * The amount of a group of stat rows, made one the way their {@code aggregate} column says; for a query that groups by it.
@@ -83,28 +88,8 @@ final class StatRows {
      * the variant is '' for the game itself.
      */
     static void addTotal(Connection connection, UUID player, String game, String variant, Stat stat, long amount) throws SQLException {
-        try (var update = connection.prepareStatement("UPDATE player_stat_totals SET amount = " + combined(stat.aggregate())
-                + ", aggregate = ?, unit = ? WHERE player = ? AND game = ? AND variant = ? AND stat = ?")) {
-            var next = bindCombined(update, 1, stat.aggregate(), amount);
-            next = bindStat(update, next, stat);
-            update.setString(next, player.toString());
-            update.setString(next + 1, game);
-            update.setString(next + 2, variant);
-            update.setString(next + 3, stat.id());
-            if (update.executeUpdate() > 0) {
-                return;
-            }
-        }
-        try (var insert = connection.prepareStatement(
-                "INSERT INTO player_stat_totals (player, game, variant, stat, amount, aggregate, unit) VALUES (?, ?, ?, ?, ?, ?, ?)")) {
-            insert.setString(1, player.toString());
-            insert.setString(2, game);
-            insert.setString(3, variant);
-            insert.setString(4, stat.id());
-            insert.setLong(5, amount);
-            bindStat(insert, 6, stat);
-            insert.executeUpdate();
-        }
+        keep(connection, "player_stat_totals", List.of(new Key("player", player.toString()), new Key("game", game), new Key("variant", variant)),
+                stat, amount);
     }
 
     /**
@@ -129,28 +114,47 @@ final class StatRows {
 
     /** Raises what the stat counted on one day, the epoch day in the server's time zone, or keeps the better amount as {@link #addTotal} does. */
     static void addDay(Connection connection, UUID player, String game, String variant, Stat stat, long day, long amount) throws SQLException {
-        try (var update = connection.prepareStatement("UPDATE player_daily_stats SET amount = " + combined(stat.aggregate())
-                + ", aggregate = ?, unit = ? WHERE player = ? AND game = ? AND variant = ? AND stat = ? AND day = ?")) {
+        keep(connection, "player_daily_stats", List.of(new Key("player", player.toString()), new Key("game", game), new Key("variant", variant),
+                new Key("day", day)), stat, amount);
+    }
+
+    /** Raises what the stat counted on an arena, of all time, or keeps the better amount as {@link #addTotal} does. */
+    static void addArena(Connection connection, UUID player, String game, String variant, String arena, Stat stat, long amount)
+            throws SQLException {
+        keep(connection, "player_arena_stats", List.of(new Key("player", player.toString()), new Key("game", game), new Key("variant", variant),
+                new Key("arena", arena)), stat, amount);
+    }
+
+    /** A column that, with the stat, picks out a row; the names are ours, never a player's input. */
+    private record Key(String column, Object value) {
+    }
+
+    /** Makes the amount into the stat's row of the table that the keys pick out, the way the stat combines, or adds the row. */
+    private static void keep(Connection connection, String table, List<Key> keys, Stat stat, long amount) throws SQLException {
+        var where = keys.stream().map(key -> key.column() + " = ?").collect(Collectors.joining(" AND "));
+        try (var update = connection.prepareStatement("UPDATE " + table + " SET amount = " + combined(stat.aggregate())
+                + ", aggregate = ?, unit = ? WHERE " + where + " AND stat = ?")) {
             var next = bindCombined(update, 1, stat.aggregate(), amount);
             next = bindStat(update, next, stat);
-            update.setString(next, player.toString());
-            update.setString(next + 1, game);
-            update.setString(next + 2, variant);
-            update.setString(next + 3, stat.id());
-            update.setLong(next + 4, day);
+            for (var key : keys) {
+                update.setObject(next++, key.value());
+            }
+            update.setString(next, stat.id());
             if (update.executeUpdate() > 0) {
                 return;
             }
         }
+        var columns = keys.stream().map(Key::column).collect(Collectors.joining(", "));
+        var slots = "?, ".repeat(keys.size());
         try (var insert = connection.prepareStatement(
-                "INSERT INTO player_daily_stats (player, game, variant, stat, day, amount, aggregate, unit) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
-            insert.setString(1, player.toString());
-            insert.setString(2, game);
-            insert.setString(3, variant);
-            insert.setString(4, stat.id());
-            insert.setLong(5, day);
-            insert.setLong(6, amount);
-            bindStat(insert, 7, stat);
+                "INSERT INTO " + table + " (" + columns + ", stat, amount, aggregate, unit) VALUES (" + slots + "?, ?, ?, ?)")) {
+            var next = 1;
+            for (var key : keys) {
+                insert.setObject(next++, key.value());
+            }
+            insert.setString(next, stat.id());
+            insert.setLong(next + 1, amount);
+            bindStat(insert, next + 2, stat);
             insert.executeUpdate();
         }
     }

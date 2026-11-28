@@ -176,6 +176,42 @@ class StatsRecorderTest {
     }
 
     @Test
+    void statsPlayedAndWinsAreKeptPerArenaTheWayEachStatCombines() {
+        var lap = Stat.lowest("fastest-lap", Stat.Unit.MILLIS);
+        for (var arena : List.of("short", "long", "long")) {
+            recorder.record(new MatchRecord("race", "boat-race", Optional.empty(), arena, START, START.plusSeconds(90),
+                    new MatchResult(List.of(new Placement(1, List.of(alice)))),
+                    List.of(new Entry(alice, Optional.empty(), false, Map.of(lap, arena.equals("short") ? 20_000L : 60_000L, KILLS, 1L))))).join();
+        }
+
+        assertEquals(List.of("alice long fastest-lap 60000 lowest", "alice long kills 2 sum", "alice long played 2 sum", "alice long wins 2 sum",
+                        "alice short fastest-lap 20000 lowest", "alice short kills 1 sum", "alice short played 1 sum", "alice short wins 1 sum"),
+                withNames(rows("SELECT player, arena, stat, amount, aggregate FROM player_arena_stats ORDER BY arena, stat")));
+    }
+
+    @Test
+    void matchesAlreadyPlayedAreCountedPerArenaWhenTheTableIsAdded() {
+        storage.close();
+        oldDatabase(folder.resolve("old.db"), 8, """
+                INSERT INTO matches (id, gametype, game, variant, arena, started_at, ended_at) VALUES (1, 'race', 'boat-race', '', 'track', 1, 2);
+                INSERT INTO matches (id, gametype, game, variant, arena, started_at, ended_at) VALUES (2, 'race', 'boat-race', '', 'track', 1, 2);
+                INSERT INTO match_players (match_id, player, team, place, left_match) VALUES (1, 'alice', NULL, 1, 0);
+                INSERT INTO match_players (match_id, player, team, place, left_match) VALUES (2, 'alice', NULL, 2, 0);
+                INSERT INTO match_stats (match_id, player, stat, amount) VALUES (1, 'alice', 'fastest-lap', 41000);
+                INSERT INTO match_stats (match_id, player, stat, amount) VALUES (2, 'alice', 'fastest-lap', 39000);
+                INSERT INTO match_stats (match_id, player, stat, amount) VALUES (1, 'alice', 'laps', 3);
+                INSERT INTO match_stats (match_id, player, stat, amount) VALUES (2, 'alice', 'laps', 3);
+                INSERT INTO player_stat_totals VALUES ('alice', 'boat-race', '', 'fastest-lap', 39000, 'lowest', 'millis')""");
+        storage = new SqliteStorage(folder.resolve("old.db"), new Migrations(getClass().getClassLoader(), "storage/sqlite"), "Test storage",
+                Logger.getLogger(getClass().getName()));
+
+        assertEquals(List.of("alice track fastest-lap 39000 lowest millis", "alice track laps 6 sum count", "alice track played 2 sum count",
+                        "alice track wins 1 sum count"),
+                rows("SELECT player, arena, stat, amount, aggregate, unit FROM player_arena_stats ORDER BY stat"),
+                "the lowest lap, as the totals say it combines; laps, without a totals row, added up");
+    }
+
+    @Test
     void aParticipantWithoutAPlaceIsPlayedButNotPlaced() {
         var record = new MatchRecord("build-battle", "build-battle", Optional.empty(), "build", START, START.plusSeconds(30),
                 new MatchResult(List.of(new Placement(1, List.of(alice)))),
