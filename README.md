@@ -323,7 +323,8 @@ darker than before. Teams 5 to 16 are new ids: `aqua`, `light_purple`, `gold`, `
 During a match MiniGami shows its own name above each player's head, in exactly the team colour (the vanilla tag only
 knows the 16 text colours). It looks like the vanilla one: a dark background, faint through walls, dimmed and only seen
 up close while the player sneaks. Who sees it follows the game's `name-tags:` setting (`everyone`, `teammates` or
-`nobody`, a role can set its own), and as in vanilla an invisible player's tag shows only to their team and to players in
+`nobody`, a role can set its own; as in vanilla, `teammates` hides a tag from the match's other teams, not from players
+outside the match), and as in vanilla an invisible player's tag shows only to their team and to players in
 spectator mode. Nobody sees their own. The tags are text displays riding the players, never saved with the world, so
 a crash or restart leaves none behind. The vanilla tag is hidden while a match runs and comes back after it.
 
@@ -336,8 +337,8 @@ player-colours:
 Turn it off when another plugin draws the names above heads. Things to know:
 
 - **TAB.** TAB's name tag feature (`scoreboard-teams` in TAB's `config.yml`) puts every player in TAB's own teams and keeps
-  other plugins' teams out, so the vanilla tag shows again next to ours and `teammates` no longer hides tags from other
-  teams. Turn it off for players in a match with its `disable-condition`, for example by the arena worlds, or by
+  other plugins' teams out, so the vanilla tag shows again next to ours and `teammates` no longer hides tags from the
+  match's other teams. Turn it off for players in a match with its `disable-condition`, for example by the arena worlds, or by
   MiniGami's `%mg_match_game%`, which is empty outside a match (TAB conditions take PlaceholderAPI placeholders, and
   `%placeholder%!=` means "not empty"):
 

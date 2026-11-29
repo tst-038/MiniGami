@@ -45,11 +45,11 @@ class TagVisibilityTest {
     }
 
     @Test
-    void teammatesShowsTheTagOnlyToTheOwnersTeamAndCountsOutsidersAsAnotherTeam() {
+    void teammatesHidesTheTagOnlyFromTheMatchsOtherTeamsNotFromOutsiders() {
         assertTrue(TagVisibility.sees(on("red"), owner(NameTags.TEAMMATES)));
         assertFalse(TagVisibility.sees(on("blue"), owner(NameTags.TEAMMATES)));
-        assertFalse(TagVisibility.sees(OUTSIDER, owner(NameTags.TEAMMATES)));
-        assertFalse(TagVisibility.sees(SPECTATOR, owner(NameTags.TEAMMATES)));
+        assertTrue(TagVisibility.sees(OUTSIDER, owner(NameTags.TEAMMATES)));
+        assertTrue(TagVisibility.sees(SPECTATOR, owner(NameTags.TEAMMATES)));
     }
 
     @Test
@@ -68,9 +68,11 @@ class TagVisibilityTest {
     }
 
     @Test
-    void invisibilityHidesNothingTheRuleShowsOnlyToTeammatesAnyway() {
+    void withTeammatesAnInvisibleOwnersTagShowsToTheirTeamAndToOutsidersOnlyInSpectatorMode() {
         assertTrue(TagVisibility.sees(on("red"), invisible(NameTags.TEAMMATES)));
-        assertFalse(TagVisibility.sees(SPECTATOR, invisible(NameTags.TEAMMATES)));
+        assertFalse(TagVisibility.sees(on("blue"), invisible(NameTags.TEAMMATES)));
+        assertFalse(TagVisibility.sees(OUTSIDER, invisible(NameTags.TEAMMATES)));
+        assertTrue(TagVisibility.sees(SPECTATOR, invisible(NameTags.TEAMMATES)));
     }
 
     @Test

@@ -42,16 +42,21 @@ public final class TagVisibility {
     private TagVisibility() {
     }
 
-    /** Teammates see each other's tags even when invisible, as the match's teams let them see friendly invisibles. */
+    /**
+     * Teammates see each other's tags even when invisible, as the match's teams let them see friendly invisibles. As with
+     * vanilla's hide-for-other-teams, {@code teammates} hides a tag only from the match's other teams: a viewer outside the
+     * match sees it as with {@code everyone}.
+     */
     public static boolean sees(Viewer viewer, Owner owner) {
         if (viewer.id().equals(owner.id())) {
             return false;
         }
         var teammate = viewer.team().equals(Optional.of(owner.team()));
+        var visible = !owner.invisible() || teammate || viewer.spectator();
         return switch (owner.rule()) {
             case NOBODY -> false;
-            case TEAMMATES -> teammate;
-            case EVERYONE -> !owner.invisible() || teammate || viewer.spectator();
+            case TEAMMATES -> teammate || viewer.team().isEmpty() && visible;
+            case EVERYONE -> visible;
         };
     }
 
