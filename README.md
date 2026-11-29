@@ -383,7 +383,7 @@ Turn a part off when another plugin owns it. Things to know:
   [Tablist name formatting](https://github.com/NEZNAMY/TAB/wiki/Feature-guide:-Tablist-name-formatting).
 - **Chat plugins.** MiniGami sets the player's display name; a chat plugin shows it if its format uses it, such as
   `{DISPLAYNAME}` in EssentialsChat's `format` in its `config.yml`. A format that uses the real name (`{USERNAME}`, `%player_name%`)
-  ignores it: use the display name there, or `%mg_match_team_colour%` (below) in front of the name, or set `chat: false`.
+  ignores it: use the display name there, or `%mg_match_team-colour%` (below) in front of the name, or set `chat: false`.
 - **Essentials nicknames.** Essentials sets the display name and tab list name on join and `/nick`. Both are given back to
   what they were when the match ends; a `/nick` during the match is kept.
 - Vanilla death messages, the glow outline and the vanilla name above the head (with `name-tag: false`) are built from the
@@ -470,7 +470,7 @@ With PlaceholderAPI installed:
 | `%mg_weekly_top_<game>[_<variant>]_<stat>_<place>_name%` / `…_value%` | A place on the leaderboard of this week (from Monday), in the server's time |
 | `%mg_monthly_top_<game>[_<variant>]_<stat>_<place>_name%` / `…_value%` | A place on the leaderboard of this month |
 | `%mg_match_<value>%` | A value of the viewer's match, such as `%mg_match_time%` |
-| `%mg_match_team_colour%` | The colour of the viewer's team as `#rrggbb`, empty outside a team, for plugins that colour text themselves |
+| `%mg_match_team-colour%` | The colour of the viewer's team as `#rrggbb`, empty outside a team, for plugins that colour text themselves |
 | `%mg_match_<role>%` / `%mg_match_<role>-out%` | Members of a role of the game who are alive / out, such as `%mg_match_hider%` and `%mg_match_hider-out%` |
 | `%mg_night_<value>%` | A value of the running game night, such as `%mg_night_place%` |
 

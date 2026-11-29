@@ -63,7 +63,7 @@ public final class MatchHud {
 
     /** The match's values every HUD text can use, next to each stat the match keeps. */
     /** Not a HUD value: the team's colour as {@code #rrggbb}, for plugins that colour text themselves; empty outside a team. */
-    static final String TEAM_COLOUR = "team_colour";
+    static final String TEAM_COLOUR = "team-colour";
     static final List<String> VALUES = List.of("game", "arena", "players", "max", "alive", "time", "team", "lives", "points", "level", "levels", "on-level", "rank");
 
     private static final long REFRESH_TICKS = 5;
