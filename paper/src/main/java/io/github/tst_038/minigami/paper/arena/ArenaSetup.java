@@ -7,7 +7,7 @@ import io.github.tst_038.minigami.api.setup.MiniGamiSetup;
 import io.github.tst_038.minigami.api.registry.IdRegistry;
 import io.github.tst_038.minigami.paper.edit.ConfigEditor;
 import io.github.tst_038.minigami.paper.edit.ConfigEditor.Kind;
-import io.github.tst_038.minigami.paper.game.TeamSetup;
+import io.github.tst_038.minigami.paper.game.TeamPalette;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -36,13 +36,16 @@ public final class ArenaSetup {
     private final Predicate<String> inUse;
     private final Messages messages;
     private final MiniGamiSetup setup;
+    private final Supplier<TeamPalette> palette;
 
     /**
      * @param arenas the arenas currently loaded
      * @param inUse whether a match is running in the arena with this id
+     * @param palette the teams games hand out, as currently loaded
      */
     public ArenaSetup(Supplier<IdRegistry<Arena>> arenas, ConfigEditor editor, ArenaMaps maps, Predicate<String> inUse, Messages messages,
-            MiniGamiSetup setup) {
+            MiniGamiSetup setup, Supplier<TeamPalette> palette) {
+        this.palette = palette;
         this.arenas = arenas;
         this.editor = editor;
         this.maps = maps;
@@ -177,9 +180,9 @@ public final class ArenaSetup {
      * @param team the only team or role that starts there, or empty for everyone
      */
     public void addSpawn(Player player, String id, Optional<String> team) {
-        if (team.isPresent() && !TeamSetup.IDS.contains(team.get()) && !IdRegistry.isValid(team.get())) {
+        if (team.isPresent() && !TeamPalette.isValidId(team.get())) {
             messages.send(player, "arena.unknown-team", Placeholder.unparsed("team", team.get()),
-                    Placeholder.unparsed("teams", String.join(", ", TeamSetup.IDS)));
+                    Placeholder.unparsed("teams", String.join(", ", teams())));
             return;
         }
         var here = player.getLocation();
@@ -229,6 +232,11 @@ public final class ArenaSetup {
         });
     }
 
+    /** The teams a spawn can be tagged for, as offered for completion; a role's id works too. */
+    public List<String> teams() {
+        return palette.get().ids();
+    }
+
     /** Lists the arena's spawns by number, as {@link #removeSpawn} takes them. */
     public void spawns(CommandSender sender, String id) {
         find(sender, id).ifPresent(arena -> {
@@ -243,8 +251,8 @@ public final class ArenaSetup {
         var spawns = arena.spawns();
         for (int i = 0; i < spawns.size(); i++) {
             var team = spawns.get(i).team()
-                    .map(id -> messages.render("arena.spawn-team", Placeholder.component("team",
-                            TeamSetup.IDS.contains(id) ? messages.render("team." + id) : Component.text(id))))
+                    .map(id -> messages.render("arena.spawn-team", Placeholder.component("team", palette.get().colour(id)
+                            .map(colour -> messages.render("team." + id).colorIfAbsent(colour)).orElseGet(() -> Component.text(id)))))
                     .orElse(Component.empty());
             messages.send(sender, "arena.info-spawn", point(spawns.get(i).location(), Formatter.number("number", i + 1),
                     Placeholder.component("team", team)));

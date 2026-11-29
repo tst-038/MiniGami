@@ -162,24 +162,25 @@ match:
     added-several: "%prefix%<green>Added <white>%count%</white> of %total% players to <white>%match%</white>."
     kicked-several: "%prefix%<green>Kicked <white>%count%</white> of %total% players from <white>%match%</white>."
 
-# Team names by id; teams are handed out in this order, and the id is also the team's colour.
+# Team names by id, one for each team of team-palette in config.yml. Leave the colour out, so each name shows in
+# its team's colour from the palette.
 team:
-  red: "<red>Red"
-  blue: "<blue>Blue"
-  green: "<green>Green"
-  yellow: "<yellow>Yellow"
-  aqua: "<aqua>Aqua"
-  light_purple: "<light_purple>Pink"
-  gold: "<gold>Orange"
-  white: "<white>White"
-  dark_green: "<dark_green>Dark Green"
-  dark_blue: "<dark_blue>Dark Blue"
-  dark_aqua: "<dark_aqua>Teal"
-  dark_purple: "<dark_purple>Purple"
-  gray: "<gray>Gray"
-  dark_gray: "<dark_gray>Dark Gray"
-  black: "<black>Black"
-  dark_red: "<dark_red>Dark Red"
+  red: "Red"
+  blue: "Blue"
+  green: "Green"
+  yellow: "Yellow"
+  white: "White"
+  light_blue: "Light Blue"
+  magenta: "Magenta"
+  orange: "Orange"
+  light_gray: "Light Gray"
+  lime: "Lime"
+  pink: "Pink"
+  gray: "Gray"
+  cyan: "Cyan"
+  purple: "Purple"
+  brown: "Brown"
+  black: "Black"
 
 hide-and-seek:
   # When the hunted get their head start; worded for any roles, such as infection's. %seconds%: how long it lasts
@@ -399,8 +400,8 @@ arena:
   info-spawn: "<gray> - <teleport><hover:show_text:'Teleport'><white>spawn %number%</white>%team%: %x%, %y%, %z%</hover></teleport>"
   # %team%: the team's name; shown after a spawn that only that team uses
   spawn-team: " <gray>(%team%<gray>)"
-  # %team%: what was typed, %teams%: the team colours; a role's id works too
-  unknown-team: "%prefix%<red><white>%team%</white> is neither a team (<white>%teams%</white>) nor a role id in lower case letters, digits and dashes."
+  # %team%: what was typed, %teams%: the teams of team-palette in config.yml; a role's id works too
+  unknown-team: "%prefix%<red><white>%team%</white> can't name a team (<white>%teams%</white>) or a role: use lower case letters, digits, dashes and underscores."
   info-waiting-spot: "<gray> - <teleport><hover:show_text:'Teleport'><white>waiting spot</white>: %x%, %y%, %z%</hover></teleport>"
   no-spawns: "%prefix%<gray><white>%arena%</white> has no spawns yet; add one with <white>/mga arena %arena% spawn add</white>."
   info-spectator-spot: "<gray> - <teleport><hover:show_text:'Teleport'><white>spectator spot</white>: %x%, %y%, %z%</hover></teleport>"

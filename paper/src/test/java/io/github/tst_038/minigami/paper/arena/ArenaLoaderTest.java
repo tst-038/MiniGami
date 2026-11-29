@@ -1,5 +1,6 @@
 package io.github.tst_038.minigami.paper.arena;
 
+import io.github.tst_038.minigami.paper.config.Settings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -30,7 +31,7 @@ class ArenaLoaderTest {
         var config = new YamlConfiguration();
         config.loadFromString(yaml);
         var files = new YamlFiles("arenas", ArenaLoader.LAYOUT, Map.of(id, config), List.of());
-        return ArenaLoader.load(files, name -> name.equals("world") ? world : null);
+        return ArenaLoader.load(files, name -> name.equals("world") ? world : null, Settings.DEFAULTS.teamPalette());
     }
 
     private static List<String> problems(YamlFiles.Loaded<Arena> loaded) {
@@ -172,7 +173,16 @@ class ArenaLoaderTest {
 
         assertEquals(List.of(), problems(role));
         assertEquals(List.of(new Location(world, 1, 64, 1)), role.entries().find("winter").orElseThrow().spawnsFor(Optional.of("seeker")));
-        assertEquals(List.of("arenas/winter/arena.yml: spawns[0].team: 'Seeker' is neither a team (red, blue, green, yellow, aqua, light_purple, gold, white, dark_green, dark_blue, dark_aqua, dark_purple, gray, dark_gray, black, dark_red)"
-                + " nor a role id in lower case letters, digits and dashes"), problems(invalid));
+        assertEquals(List.of("arenas/winter/arena.yml: spawns[0].team: 'Seeker' can't name a team (" + String.join(", ", Settings.DEFAULTS.teamPalette().ids())
+                + ") or a role: use lower case letters, digits, dashes and underscores"), problems(invalid));
+    }
+
+    @Test
+    void aSpawnTaggedForATeamThePaletteNoLongerHasStillLoads() throws Exception {
+        var old = load("winter", "world: world\nspawns: [{ x: 1, y: 64, z: 1, team: dark_blue }, { x: 2, y: 64, z: 2, team: light_blue }]");
+
+        assertEquals(List.of(), problems(old));
+        assertEquals(List.of(Optional.of("dark_blue"), Optional.of("light_blue")),
+                old.entries().find("winter").orElseThrow().spawns().stream().map(Arena.Spawn::team).toList());
     }
 }

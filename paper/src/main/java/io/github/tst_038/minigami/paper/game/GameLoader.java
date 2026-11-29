@@ -31,8 +31,6 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.GameMode;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -143,9 +141,10 @@ public final class GameLoader {
      * @param hud the HUD every game has unless it sets its own under {@code hud}
      * @param start how matches start, for every game that doesn't set its own under {@code start}
      * @param knownMessage whether a message key exists, so a game's own wording for a mistyped key is caught
+     * @param palette the teams games hand out, in order
      */
     public YamlFiles.Loaded<Game> load(YamlFiles files, IdRegistry<Arena> arenas, boolean hasLobby, ConfigurationSection hud,
-            Start start, Predicate<String> knownMessage) {
+            Start start, Predicate<String> knownMessage, TeamPalette palette) {
         var withHud = new TreeMap<String, YamlConfiguration>();
         // enabled: false keeps a file (documentation, work in progress) out of the games without deleting it.
         files.files().forEach((id, own) -> {
@@ -154,7 +153,7 @@ public final class GameLoader {
             }
         });
         return new YamlFiles(files.folder(), withHud, files.problems())
-                .parse(Game::id, this::reader, (id, config) -> parseGame(id, config, files.fileName(id), files.files().get(id), arenas, hasLobby, hud, start, knownMessage));
+                .parse(Game::id, this::reader, (id, config) -> parseGame(id, config, files.fileName(id), files.files().get(id), arenas, hasLobby, hud, start, knownMessage, palette));
     }
 
     /** The HUD defaults, the game's own settings over them, and the variant's over those if one is given. */
@@ -173,9 +172,9 @@ public final class GameLoader {
     }
 
     private Game parseGame(String id, ConfigReader config, String file, YamlConfiguration own, IdRegistry<Arena> arenas, boolean hasLobby,
-            ConfigurationSection hud, Start start, Predicate<String> knownMessage) {
+            ConfigurationSection hud, Start start, Predicate<String> knownMessage, TeamPalette palette) {
         config.refuse("extends", "games don't extend each other; put what differs under variants, or copy the other game's file");
-        var base = parse(id, Optional.empty(), config, arenas, hasLobby, start, knownMessage);
+        var base = parse(id, Optional.empty(), config, arenas, hasLobby, start, knownMessage, palette);
         // Each variant is checked on its own below; here they only count as read.
         var section = config.has(VARIANTS) ? Optional.of(config.section(VARIANTS)) : Optional.<ConfigReader>empty();
         var ids = section.map(ConfigReader::keys).orElse(Set.of());
@@ -208,7 +207,7 @@ public final class GameLoader {
                 continue;
             }
             var reader = reader(file, withHud(hud, own, settings));
-            variants.put(variant, parse(id, Optional.of(variant), reader, arenas, hasLobby, start, knownMessage));
+            variants.put(variant, parse(id, Optional.of(variant), reader, arenas, hasLobby, start, knownMessage, palette));
             try {
                 reader.check();
             } catch (InvalidConfigException e) {
@@ -220,7 +219,7 @@ public final class GameLoader {
 
     /** @param variant empty for the game itself */
     private Variant parse(String id, Optional<String> variant, ConfigReader config, IdRegistry<Arena> arenas, boolean hasLobby,
-            Start defaultStart, Predicate<String> knownMessage) {
+            Start defaultStart, Predicate<String> knownMessage, TeamPalette palette) {
         var gametypeId = config.read(settings.gametype());
         var game = gametypes.find(gametypeId).orElse(null);
         if (!gametypeId.isEmpty() && game == null) {
@@ -246,19 +245,19 @@ public final class GameLoader {
         var messages = config.read(messagesSetting);
         messages.keySet().stream().filter(knownMessage.negate())
                 .forEach(key -> config.problem(messagesSetting.key() + "." + key, "unknown message"));
-        var teams = teams(config, minPlayers, maxPlayers);
+        var teams = teams(config, minPlayers, palette);
         var spawns = Optional.of(GameSettings.SPAWNS.key()).filter(config::has).map(config::section);
         var teamSpawns = spawns.map(section -> section.read(GameSettings.TEAM_SPAWNS)).orElse(TeamSpawns.TOGETHER);
         var spawnMode = spawns.flatMap(section -> section.read(GameSettings.SPAWN_MODE));
         var forcedRandom = spawnMode.filter(mode -> mode == SpawnMode.RANDOM).isPresent();
         var randomSpawns = spawnMode.map(mode -> mode == SpawnMode.RANDOM).orElse(type.map(GameType::spawnsAnywhere).orElse(false));
-        var roles = roles(config, minPlayers, game, teams);
+        var roles = roles(config, minPlayers, game, teams, palette);
         // The roles take their players first; only the rest form teams.
         teams.filter(setup -> setup.size() > 0).ifPresent(setup -> {
             var runners = maxPlayers - roles.stream().mapToInt(role -> role.share().wanted(maxPlayers)).sum();
-            if (setup.teamsFor(runners) > TeamSetup.IDS.size()) {
+            if (setup.teamsFor(runners) > palette.size()) {
                 config.problem("teams.size", "max-players " + (runners == maxPlayers ? "" : "leaves " + runners + " players for teams, which ")
-                        + "makes " + setup.teamsFor(runners) + " teams; at most " + TeamSetup.IDS.size() + " are possible");
+                        + "makes " + setup.teamsFor(runners) + " teams; the team-palette in config.yml has " + palette.size());
             }
         });
         requiredTeams(config, game, teams, roles);
@@ -298,7 +297,7 @@ public final class GameLoader {
             findings.addAll(diagnosis.findings());
         }
         var hud = Hud.read(config, game == null ? List.of() : game.phases().stream().map(Phase::id).toList(), knownStats());
-        return new Variant(id, variant, game, name, minPlayers, maxPlayers, waiting, lives, nameTags, messages, teams, teamSpawns, randomSpawns, respawn, respawnSeconds, start, endingSeconds, roles, ranks, quit, playable, findings,
+        return new Variant(id, variant, game, name, minPlayers, maxPlayers, waiting, lives, nameTags, messages, teams, palette, teamSpawns, randomSpawns, respawn, respawnSeconds, start, endingSeconds, roles, ranks, quit, playable, findings,
                 features, stats, hud, config.read(GameSettings.ADVANCEMENTS));
     }
 
@@ -329,7 +328,7 @@ public final class GameLoader {
         return new Quit(then, seconds);
     }
 
-    private static Optional<TeamSetup> teams(ConfigReader config, int minPlayers, int maxPlayers) {
+    private static Optional<TeamSetup> teams(ConfigReader config, int minPlayers, TeamPalette palette) {
         if (!config.has(GameSettings.TEAMS.key())) {
             return Optional.empty();
         }
@@ -343,7 +342,10 @@ public final class GameLoader {
         var roles = config.has(GameSettings.ROLES);
         if (teams.has(countKey)) {
             // Beside roles one team is a match: the roles are the other side, so the least count depends on them.
-            var count = teams.integer(countKey, roles ? 1 : 2, TeamSetup.IDS.size());
+            var count = teams.integer(countKey, roles ? 1 : 2, TeamPalette.MAX);
+            if (count > palette.size()) {
+                teams.problem(countKey, "is more than the " + palette.size() + " teams of the team-palette in config.yml");
+            }
             if (minPlayers < count) {
                 config.problem(GameSettings.MIN_PLAYERS.key(), "must be at least the number of teams (" + count + ")");
             }
@@ -357,7 +359,7 @@ public final class GameLoader {
         return Optional.of(TeamSetup.ofSize(size));
     }
 
-    private List<Role> roles(ConfigReader config, int minPlayers, GameType game, Optional<TeamSetup> teams) {
+    private List<Role> roles(ConfigReader config, int minPlayers, GameType game, Optional<TeamSetup> teams, TeamPalette palette) {
         var needed = game == null ? List.<String>of() : game.roles();
         if (!config.has(GameSettings.ROLES)) {
             if (!needed.isEmpty()) {
@@ -373,8 +375,7 @@ public final class GameLoader {
             }
             var role = section.section(id);
             var name = role.read(RoleSettings.NAME).orElse(id);
-            TextColor fallback = NamedTextColor.NAMES.valueOrThrow(TeamSetup.IDS.get(roles.size() % TeamSetup.IDS.size()));
-            var color = role.read(RoleSettings.COLOR).orElse(fallback);
+            var color = role.read(RoleSettings.COLOR).orElse(palette.colour(roles.size() % palette.size()));
             var share = RoleSettings.share(role);
             var lives = role.read(RoleSettings.LIVES).map(OptionalInt::of).orElse(OptionalInt.empty());
             var onOut = role.read(RoleSettings.ON_OUT);

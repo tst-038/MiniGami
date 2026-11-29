@@ -39,7 +39,7 @@ final class GameSettings {
             "lives per player; left out, the game type's").orElse(Optional.empty());
     static final Setting<NameTags> NAME_TAGS = Setting.of("name-tags", Kind.choice(NameTags.class), "who sees a player's name tag")
             .orElse(NameTags.EVERYONE);
-    static final Setting<Integer> TEAM_COUNT = Setting.of("count", Kind.integer(1, TeamSetup.IDS.size()), "the number of teams; instead of size");
+    static final Setting<Integer> TEAM_COUNT = Setting.of("count", Kind.integer(1, TeamPalette.MAX), "the number of teams; instead of size");
     static final Setting<Integer> TEAM_SIZE = Setting.of("size", Kind.integer(1, Integer.MAX_VALUE), "players per team; instead of count");
     static final Setting<ConfigReader> TEAMS = Setting.of("teams", Kind.section(List.of(TEAM_COUNT, TEAM_SIZE)),
             "splits the players into teams, by count or by size");

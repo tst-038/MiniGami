@@ -1,5 +1,6 @@
 package io.github.tst_038.minigami.paper.game;
 
+import io.github.tst_038.minigami.paper.config.Settings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -206,6 +207,9 @@ class GameLoaderTest {
         arenas.register(new Arena("empty", null, List.of(), Optional.empty(), Optional.empty(), Map.of(), Optional.empty()));
     }
 
+    /** The teams games hand out; the bundled palette unless a test sets its own. */
+    private TeamPalette palette = Settings.DEFAULTS.teamPalette();
+
     private YamlFiles.Loaded<Game> load(String yaml) throws Exception {
         return load(yaml, true);
     }
@@ -213,7 +217,7 @@ class GameLoaderTest {
     private YamlFiles.Loaded<Game> load(String yaml, boolean hasLobby) throws Exception {
         var config = new YamlConfiguration();
         config.loadFromString(yaml);
-        return new GameLoader(games, features, statGroups, Hosting.checks(true, () -> io.github.tst_038.minigami.api.loot.LootTables.NONE), Set::of).load(new YamlFiles("games", Map.of("fall", config), List.of()), arenas, hasLobby, hud, CONFIG_START, Set.of("match.joined", "match.left")::contains);
+        return new GameLoader(games, features, statGroups, Hosting.checks(true, () -> io.github.tst_038.minigami.api.loot.LootTables.NONE), Set::of).load(new YamlFiles("games", Map.of("fall", config), List.of()), arenas, hasLobby, hud, CONFIG_START, Set.of("match.joined", "match.left")::contains, palette);
     }
 
     private YamlFiles.Loaded<Game> loadAll(Map<String, String> yamlById) throws Exception {
@@ -223,7 +227,7 @@ class GameLoaderTest {
             config.loadFromString(entry.getValue());
             files.put(entry.getKey(), config);
         }
-        return new GameLoader(games, features, statGroups, Hosting.checks(true, () -> io.github.tst_038.minigami.api.loot.LootTables.NONE), Set::of).load(new YamlFiles("games", files, List.of()), arenas, true, hud, CONFIG_START, Set.of("match.joined", "match.left")::contains);
+        return new GameLoader(games, features, statGroups, Hosting.checks(true, () -> io.github.tst_038.minigami.api.loot.LootTables.NONE), Set::of).load(new YamlFiles("games", files, List.of()), arenas, true, hud, CONFIG_START, Set.of("match.joined", "match.left")::contains, palette);
     }
 
     @Test
@@ -635,7 +639,7 @@ class GameLoaderTest {
                 problems(load("{" + variant + "min-players: 2, max-players: 8, teams: {count: 3}}")));
         assertEquals(List.of("games/fall.yml: teams.count: must be between 2 and 16"),
                 problems(load("{" + variant + "min-players: 2, max-players: 8, teams: {count: 17}}")));
-        assertEquals(List.of("games/fall.yml: teams.size: max-players makes 20 teams; at most 16 are possible"),
+        assertEquals(List.of("games/fall.yml: teams.size: max-players makes 20 teams; the team-palette in config.yml has 16"),
                 problems(load("{" + variant + "min-players: 3, max-players: 40, teams: {size: 2}}")));
         assertEquals(List.of("games/fall.yml: min-players: must be more than the team size (2), so there are at least two teams"),
                 problems(load("{" + variant + "min-players: 2, max-players: 8, teams: {size: 2}}")));
@@ -647,7 +651,7 @@ class GameLoaderTest {
 
         assertEquals(List.of(), problems(load(game + "min-players: 2, max-players: 10, teams: {size: 1}}")));
         assertEquals(List.of(), problems(load(game + "min-players: 2, max-players: 10, teams: {size: 2}}")));
-        assertEquals(List.of("games/fall.yml: teams.size: max-players leaves 18 players for teams, which makes 18 teams; at most 16 are possible"),
+        assertEquals(List.of("games/fall.yml: teams.size: max-players leaves 18 players for teams, which makes 18 teams; the team-palette in config.yml has 16"),
                 problems(load(game + "min-players: 2, max-players: 22, teams: {size: 1}}")));
     }
 
@@ -656,8 +660,21 @@ class GameLoaderTest {
         var game = "{gametype: test, min-players: 5, waiting: arena, arenas: [demo], roles: {seeker: {per: 5}}, teams: {size: 3}, ";
 
         assertEquals(List.of(), problems(load(game + "max-players: 27}")));
-        assertEquals(List.of("games/fall.yml: teams.size: max-players leaves 60 players for teams, which makes 20 teams; at most 16 are possible"),
+        assertEquals(List.of("games/fall.yml: teams.size: max-players leaves 60 players for teams, which makes 20 teams; the team-palette in config.yml has 16"),
                 problems(load(game + "max-players: 75}")));
+    }
+
+    @Test
+    void theTeamPaletteLimitsHowManyTeamsAGameMakes() throws Exception {
+        palette = new TeamPalette(new java.util.LinkedHashMap<>(Map.of("red", NamedTextColor.RED, "blue", NamedTextColor.BLUE)));
+        var variant = "gametype: test, waiting: arena, arenas: [demo], ";
+
+        assertEquals(List.of(), problems(load("{" + variant + "min-players: 2, max-players: 8, teams: {count: 2}}")));
+        assertEquals(List.of("games/fall.yml: teams.count: is more than the 2 teams of the team-palette in config.yml"),
+                problems(load("{" + variant + "min-players: 3, max-players: 8, teams: {count: 3}}")));
+        assertEquals(List.of("games/fall.yml: teams.size: max-players makes 3 teams; the team-palette in config.yml has 2"),
+                problems(load("{" + variant + "min-players: 3, max-players: 6, teams: {size: 2}}")));
+        assertEquals(palette, load("{" + variant + "min-players: 2, max-players: 8, teams: {count: 2}}").entries().find("fall").orElseThrow().base().palette());
     }
 
     @Test
@@ -669,8 +686,9 @@ class GameLoaderTest {
         var variant = loaded.entries().find("fall").orElseThrow().base();
         assertEquals(List.of(
                 new Role("seeker", "Seekers", NamedTextColor.DARK_RED, RoleShare.of(1), OptionalInt.of(0), Optional.empty(), Optional.empty(), Map.of()),
-                new Role("hider", "hider", NamedTextColor.BLUE, RoleShare.rest(), OptionalInt.empty(), Optional.empty(), Optional.empty(), Map.of()),
-                new Role("guard", "guard", NamedTextColor.GREEN, RoleShare.onePer(4), OptionalInt.empty(), Optional.empty(), Optional.empty(), Map.of())), variant.roles());
+                new Role("hider", "hider", palette.colour(1), RoleShare.rest(), OptionalInt.empty(), Optional.empty(), Optional.empty(), Map.of()),
+                new Role("guard", "guard", palette.colour(2), RoleShare.onePer(4), OptionalInt.empty(), Optional.empty(), Optional.empty(), Map.of())), variant.roles());
+        assertEquals(ColourNames.parse("green_dye").orElseThrow(), variant.role("guard").orElseThrow().color(), "a role without a colour takes the palette's by its place");
         assertEquals(Optional.of("Seekers"), variant.role("seeker").map(Role::name));
     }
 

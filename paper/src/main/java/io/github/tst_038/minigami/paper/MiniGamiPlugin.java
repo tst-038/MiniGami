@@ -228,7 +228,7 @@ public final class MiniGamiPlugin extends JavaPlugin {
         var running = new RunningMatches(this, () -> settings.lobby(), sessions, messages, matches, maps, matchValues, boards, bans);
         getServer().getPluginManager().registerEvents(running, this);
         var publicMatches = new PublicMatches(this, () -> games, messages, running, parties, bans, doctor);
-        var nightReport = new NightReport(getServer(), messages);
+        var nightReport = new NightReport(getServer(), messages, () -> settings.teamPalette());
         nights = new Nights(this, messages, () -> nightTemplates, () -> games, running, () -> settings.lobby(), sessions, parties, new NightStore(storage, getLogger()), nightReport,
                 new NightSidebar(this, messages, nightReport, boards), nightValues, Clock.systemUTC(), RandomGenerator.getDefault(), doctor, bans);
         getServer().getPluginManager().registerEvents(nights, this);
@@ -243,7 +243,7 @@ public final class MiniGamiPlugin extends JavaPlugin {
         var fileEditor = new FileEditor(getDataPath(), messages, task -> getServer().getAsyncScheduler().runNow(this, ignored -> task.run()), serverThread,
                 this::loadAfterEdit, getLogger());
         editor = new ConfigEditor(this, fileEditor, messages, gametypes, gameLoader, () -> arenas, () -> games, () -> settings, rewardReader, running::isArenaInUse, this::loadAfterEdit);
-        var arenaSetup = new ArenaSetup(() -> arenas, editor, maps, running::isArenaInUse, messages, setup);
+        var arenaSetup = new ArenaSetup(() -> arenas, editor, maps, running::isArenaInUse, messages, setup, () -> settings.teamPalette());
         var lootSetup = new LootSetup(() -> arenas, () -> lootTables, editor, maps, messages, this);
         getServer().getPluginManager().registerEvents(lootSetup, this);
         var terrainSetup = new TerrainSetup(() -> arenas, () -> terrainStyles, maps, running::isArenaInUse,
@@ -319,7 +319,7 @@ public final class MiniGamiPlugin extends JavaPlugin {
                     return;
                 }
                 var loadedSettings = SettingsLoader.load(settingsText, getServer()::getWorld);
-                var loadedArenas = ArenaLoader.load(arenaFiles, getServer()::getWorld);
+                var loadedArenas = ArenaLoader.load(arenaFiles, getServer()::getWorld, loadedSettings.settings().teamPalette());
                 // Before the loot tables, which check the saved items they name.
                 savedItems.replace(loadedItems);
                 var loadedLoot = LootTables.load(lootFiles, ItemCatalog.server(savedItems::has));
@@ -328,7 +328,7 @@ public final class MiniGamiPlugin extends JavaPlugin {
                 lootTables = loadedLoot.tables();
                 var loadedTerrain = TerrainStyles.load(terrainFiles, BlockCatalog.server());
                 terrainStyles = loadedTerrain.styles();
-                var loadedGames = gameLoader.load(gameFiles, loadedArenas.entries(), loadedSettings.settings().lobby().isPresent(), loadedSettings.settings().hud(), loadedSettings.settings().start(), messageTexts::isString);
+                var loadedGames = gameLoader.load(gameFiles, loadedArenas.entries(), loadedSettings.settings().lobby().isPresent(), loadedSettings.settings().hud(), loadedSettings.settings().start(), messageTexts::isString, loadedSettings.settings().teamPalette());
                 var loadedNights = NightTemplateLoader.load(nightFiles, loadedGames.entries());
                 var loadedSchedules = ScheduleLoader.load(scheduleFiles, loadedGames.entries(), rewardReader);
                 // Also for files with problems, so they can be fixed by command.

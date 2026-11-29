@@ -1,6 +1,8 @@
 package io.github.tst_038.minigami.shiftingmaze;
 
+import io.github.tst_038.minigami.api.colour.ColourNames;
 import io.github.tst_038.minigami.api.feature.MatchContext;
+import io.github.tst_038.minigami.api.region.DyedMaterials;
 import io.github.tst_038.minigami.api.region.Fill;
 import io.github.tst_038.minigami.api.region.Region;
 import io.github.tst_038.minigami.core.roster.Participant;
@@ -245,26 +247,10 @@ final class MazeRun {
         return context.roster().find(id).flatMap(Participant::team);
     }
 
-    /** The wool that marks what is a team's: the block underneath its keys. */
-    Material wool(String teamId) {
-        return switch (teamId) {
-            case "red" -> Material.RED_WOOL;
-            case "blue" -> Material.BLUE_WOOL;
-            case "green" -> Material.LIME_WOOL;
-            case "yellow" -> Material.YELLOW_WOOL;
-            case "aqua" -> Material.LIGHT_BLUE_WOOL;
-            case "light_purple" -> Material.PINK_WOOL;
-            case "gold" -> Material.ORANGE_WOOL;
-            case "dark_green" -> Material.GREEN_WOOL;
-            case "dark_blue" -> Material.PURPLE_WOOL;
-            case "dark_aqua" -> Material.CYAN_WOOL;
-            case "dark_purple" -> Material.MAGENTA_WOOL;
-            case "gray" -> Material.LIGHT_GRAY_WOOL;
-            case "dark_gray" -> Material.GRAY_WOOL;
-            case "black" -> Material.BLACK_WOOL;
-            case "dark_red" -> Material.BROWN_WOOL;
-            default -> Material.WHITE_WOOL;
-        };
+    /** The wool that marks what is a team's, the block underneath its keys: of the team's dye if its colour is one, else white. */
+    Material wool(MatchContext context, String teamId) {
+        return ColourNames.dyeOf(context.teamColour(teamId)).flatMap(dye -> DyedMaterials.recolour(Material.WHITE_WOOL, dye))
+                .orElse(Material.WHITE_WOOL);
     }
 
     /** Where the participant starts: their team's corner, or the lair of the minotaur they are. Empty for a runner without a team. */

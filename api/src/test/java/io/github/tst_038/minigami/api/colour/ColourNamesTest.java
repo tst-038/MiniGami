@@ -85,4 +85,12 @@ class ColourNamesTest {
         assertEquals(Set.copyOf(NamedTextColor.NAMES.values()), Set.copyOf(ColourNames.TEXT_COLOURS));
         assertEquals(16, ColourNames.TEXT_COLOURS.size());
     }
+
+    @Test
+    void aDyesOwnColourGivesBackThatDyeAndNoOtherColourDoes() {
+        assertEquals(Optional.of(DyeColor.GREEN), ColourNames.dyeOf(ColourNames.parse("green_dye").orElseThrow()));
+        assertEquals(Optional.of(DyeColor.LIGHT_BLUE), ColourNames.dyeOf(ColourNames.parse("light_blue").orElseThrow()));
+        assertEquals(Optional.empty(), ColourNames.dyeOf(NamedTextColor.GREEN), "the green text colour is no dye's colour");
+        assertEquals(Optional.empty(), ColourNames.dyeOf(ColourNames.parse("#5e7c17").orElseThrow()));
+    }
 }

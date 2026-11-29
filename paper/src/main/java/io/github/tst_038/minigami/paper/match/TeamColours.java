@@ -21,9 +21,14 @@ final class TeamColours {
 
     private final Map<String, TextColor> colours = new HashMap<>();
     private final Map<String, NamedTextColor> legacy = new HashMap<>();
+    private final Map<String, TextColor> palette;
 
-    /** @param colours the teams the match is known to have, by id, in the order teams are handed out */
-    TeamColours(SequencedMap<String, TextColor> colours) {
+    /**
+     * @param colours the teams the match is known to have, by id, in the order teams are handed out
+     * @param palette the colour of each team the match may hand out, by id, for a team that only forms later
+     */
+    TeamColours(SequencedMap<String, TextColor> colours, Map<String, TextColor> palette) {
+        this.palette = Map.copyOf(palette);
         this.colours.putAll(colours);
         var chosen = ColourMatch.assign(colours.values().stream().map(TextColor::value).toList(), values(LEGACY));
         var ids = List.copyOf(colours.keySet());
@@ -44,9 +49,9 @@ final class TeamColours {
 
     /**
      * A team not known at the start, such as one more formed after an admin added players past the
-     * maximum, gets its colours the first time it is asked for and keeps them: the colour it is named
-     * after, if any, and the nearest legacy colour still free. One not named after a colour takes the
-     * first free legacy colour as its colour too.
+     * maximum, gets its colours the first time it is asked for and keeps them: its palette colour, and
+     * the nearest legacy colour still free. One the palette doesn't have takes the first free legacy
+     * colour as its colour too.
      */
     private void add(String teamId) {
         if (legacy.containsKey(teamId)) {
@@ -54,9 +59,9 @@ final class TeamColours {
         }
         var free = LEGACY.stream().filter(candidate -> !legacy.containsValue(candidate)).toList();
         var pool = free.isEmpty() ? LEGACY : free;
-        var named = NamedTextColor.NAMES.value(teamId);
-        var chosen = named == null ? pool.getFirst() : pool.get(ColourMatch.assign(List.of(named.value()), values(pool)).getFirst());
-        colours.put(teamId, named == null ? chosen : named);
+        var own = palette.get(teamId);
+        var chosen = own == null ? pool.getFirst() : pool.get(ColourMatch.assign(List.of(own.value()), values(pool)).getFirst());
+        colours.put(teamId, own == null ? chosen : own);
         legacy.put(teamId, chosen);
     }
 

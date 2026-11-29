@@ -1,5 +1,6 @@
 package io.github.tst_038.minigami.paper;
 
+import io.github.tst_038.minigami.paper.config.Settings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.tst_038.minigami.api.config.ConfigReader;
@@ -86,7 +87,7 @@ class BundledGamesTest {
         var arenas = new IdRegistry<Arena>(Arena::id);
         arenas.register(new Arena("example", null, List.of(), Optional.empty(), Optional.empty(), Map.of(), Optional.empty()));
 
-        var loaded = loader.load(new YamlFiles("games", files, List.of()), arenas, false, resource("config.yml").getConfigurationSection("hud"), io.github.tst_038.minigami.paper.game.Start.DEFAULT, messages::isString);
+        var loaded = loader.load(new YamlFiles("games", files, List.of()), arenas, false, resource("config.yml").getConfigurationSection("hud"), io.github.tst_038.minigami.paper.game.Start.DEFAULT, messages::isString, Settings.DEFAULTS.teamPalette());
 
         assertEquals(List.of(), loaded.problems());
         assertEquals(MiniGamiPlugin.EXAMPLE_GAMES.size(), loaded.entries().ids().size());
@@ -97,7 +98,7 @@ class BundledGamesTest {
         var arenas = new IdRegistry<Arena>(Arena::id);
         arenas.register(new Arena("example", null, List.of(), Optional.empty(), Optional.empty(), Map.of(), Optional.empty()));
 
-        var loaded = loader.load(new YamlFiles("games", files, List.of()), arenas, false, resource("config.yml").getConfigurationSection("hud"), io.github.tst_038.minigami.paper.game.Start.DEFAULT, messages::isString);
+        var loaded = loader.load(new YamlFiles("games", files, List.of()), arenas, false, resource("config.yml").getConfigurationSection("hud"), io.github.tst_038.minigami.paper.game.Start.DEFAULT, messages::isString, Settings.DEFAULTS.teamPalette());
 
         var colours = new HashMap<String, TextColor>();
         for (var id : List.of("hide-and-seek", "infection", "shifting-maze")) {

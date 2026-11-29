@@ -49,6 +49,11 @@ public final class ColourNames {
         return dye(name.endsWith(DYE_SUFFIX) ? name.substring(0, name.length() - DYE_SUFFIX.length()) : name).map(ColourNames::of);
     }
 
+    /** The dye whose own colour this is exactly, such as the one a team of the default palette has; empty for any other colour. */
+    public static Optional<DyeColor> dyeOf(TextColor colour) {
+        return Arrays.stream(DyeColor.values()).filter(dye -> of(dye).equals(colour)).findFirst();
+    }
+
     /** The values worth offering for completion: every text colour, every {@code _dye} and a hex hint, in that order. */
     public static List<String> names() {
         var names = new ArrayList<>(textColourNames());

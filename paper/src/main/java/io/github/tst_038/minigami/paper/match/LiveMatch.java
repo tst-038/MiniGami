@@ -65,7 +65,6 @@ import java.util.logging.Level;
 import io.github.tst_038.minigami.paper.permission.PlayPermissions;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -418,13 +417,14 @@ public final class LiveMatch {
         return teamOf(player.getUniqueId()).map(teamId -> player.name().colorIfAbsent(teamColour(teamId))).orElse(player.name());
     }
 
-    /** The teams the match is known to have: its roles, then as many teams as its most players make, a role's colour or the colour a team is named after; any other team gets its colours when it forms. */
+    /** The teams the match is known to have: its roles, then as many palette teams as its most players make, each in its colour; any other team gets its colours when it forms. */
     private static TeamColours teamColours(Variant variant) {
         var colours = new LinkedHashMap<String, TextColor>();
         variant.roles().forEach(role -> colours.put(role.id(), role.color()));
-        variant.teams().ifPresent(setup -> TeamSetup.IDS.stream().limit(setup.teamsFor(variant.maxPlayers()))
-                .forEach(id -> colours.putIfAbsent(id, NamedTextColor.NAMES.valueOrThrow(id))));
-        return new TeamColours(colours);
+        var palette = variant.palette();
+        variant.teams().ifPresent(setup -> palette.ids().stream().limit(setup.teamsFor(variant.maxPlayers()))
+                .forEach(id -> colours.putIfAbsent(id, palette.colour(id).orElseThrow())));
+        return new TeamColours(colours, palette.colours());
     }
 
     public Audience audience() {
@@ -1011,14 +1011,14 @@ public final class LiveMatch {
         return players;
     }
 
-    /** Splits these players (those the roles left over, if any) as the opening says, handing out team ids in order, and tells each their team. */
+    /** Splits these players (those the roles left over, if any) as the opening says, handing out the palette's teams in order, and tells each their team. */
     private void formTeams(TeamSetup setup, List<UUID> players) {
-        var teams = opening.teams().form(players, setup.teamsFor(players.size()));
+        var teams = opening.teams().form(players, setup.teamsFor(players.size(), variant.palette().size()));
         for (int i = 0; i < teams.size(); i++) {
             if (teams.get(i).isEmpty()) {
                 continue;
             }
-            var teamId = TeamSetup.IDS.get(i);
+            var teamId = variant.palette().id(i);
             putInTeam(teams.get(i), teamId, "match.your-team");
         }
     }
