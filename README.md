@@ -358,6 +358,36 @@ Turn it off when another plugin draws the names above heads. Things to know:
 - **Teleports to another world.** A player with something riding them can't be teleported to another world. MiniGami
   takes the tag off first when it moves a player, but another plugin that sends a match player to another world during the
   match is refused. `MiniGamiPlayers.isInMatch` tells such a plugin who is in a match.
+
+### Tab list and chat names
+
+```yaml
+# config.yml
+player-colours:
+  tab-list: true   # the name in the tab list, in exactly the team colour; false: left alone
+  chat: true       # the display name, which chat plugins show, in exactly the team colour; false: left alone
+```
+
+During a match, a player in a team gets their tab list name and their display name in the team's exact colour. The text is
+their display name as it is when the match first changes it, so a nickname from another plugin carries over; the colours it
+had are removed and the rest of its styling (bold, italics) stays. The colour follows the team when it changes (a role
+switch, coming back after a quit, a team formed later), and stays while the player is out and watching, as the vanilla team
+colour does. When the player leaves, the match ends or the server stops the match, they get back exactly what they had. A
+name another plugin sets during the match, such as `/nick`, is left alone when the match ends.
+
+Turn a part off when another plugin owns it. Things to know:
+
+- **TAB.** TAB's `tablist-name-formatting` feature sets the tab list name itself and would replace ours. Turn it off for match
+  players with its `disable-condition` in TAB's `config.yml` (the default is `'%world%=disabledworld'`), for example
+  `'%mg_match_game%!='`, or set `player-colours.tab-list: false` and let TAB colour the tab list. See TAB's wiki,
+  [Tablist name formatting](https://github.com/NEZNAMY/TAB/wiki/Feature-guide:-Tablist-name-formatting).
+- **Chat plugins.** MiniGami sets the player's display name; a chat plugin shows it if its format uses it, such as
+  `{DISPLAYNAME}` in EssentialsChat's `format` in its `config.yml`. A format that uses the real name (`{USERNAME}`, `%player_name%`)
+  ignores it: use the display name there, or `%mg_match_team_colour%` (below) in front of the name, or set `chat: false`.
+- **Essentials nicknames.** Essentials sets the display name and tab list name on join and `/nick`. Both are given back to
+  what they were when the match ends; a `/nick` during the match is kept.
+- Vanilla death messages, the glow outline and the vanilla name above the head (with `name-tag: false`) are built from the
+  scoreboard team and keep the nearest of the 16 legacy colours.
 - **Other scoreboards.** The vanilla tag is hidden through the match's scoreboard teams, which MiniGami also puts on the
   boards it shows (its own sidebar and boards claimed through its API). A viewer that another plugin gave a scoreboard of
   its own sees the vanilla tag under ours.
@@ -440,6 +470,7 @@ With PlaceholderAPI installed:
 | `%mg_weekly_top_<game>[_<variant>]_<stat>_<place>_name%` / `…_value%` | A place on the leaderboard of this week (from Monday), in the server's time |
 | `%mg_monthly_top_<game>[_<variant>]_<stat>_<place>_name%` / `…_value%` | A place on the leaderboard of this month |
 | `%mg_match_<value>%` | A value of the viewer's match, such as `%mg_match_time%` |
+| `%mg_match_team_colour%` | The colour of the viewer's team as `#rrggbb`, empty outside a team, for plugins that colour text themselves |
 | `%mg_match_<role>%` / `%mg_match_<role>-out%` | Members of a role of the game who are alive / out, such as `%mg_match_hider%` and `%mg_match_hider-out%` |
 | `%mg_night_<value>%` | A value of the running game night, such as `%mg_night_place%` |
 
