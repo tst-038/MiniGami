@@ -10,19 +10,33 @@ import io.github.tst_038.minigami.api.config.setting.Kind;
 import io.github.tst_038.minigami.api.config.setting.Setting;
 import io.github.tst_038.minigami.paper.config.Settings.LeaderboardSettings;
 import io.github.tst_038.minigami.paper.game.Start;
+import io.github.tst_038.minigami.paper.game.TeamPalette;
 import java.io.IOException;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.function.Function;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.error.YAMLException;
+import org.yaml.snakeyaml.nodes.MappingNode;
+import org.yaml.snakeyaml.nodes.Node;
+import org.yaml.snakeyaml.nodes.NodeTuple;
+import org.yaml.snakeyaml.nodes.ScalarNode;
 
 /** Reads {@code config.yml}. An invalid file means the defaults are used, so the server still starts. */
 public final class SettingsLoader {
@@ -40,6 +54,8 @@ public final class SettingsLoader {
             "how often leaderboards are read again from storage").orElse(LeaderboardSettings.DEFAULT.refreshSeconds());
     private static final Setting<ConfigReader> LEADERBOARDS = Setting.of("leaderboards", Kind.section(List.of(LEADERBOARD_SIZE, LEADERBOARD_REFRESH_SECONDS)),
             "leaderboards");
+    private static final Setting<Map<String, TextColor>> TEAM_PALETTE = Setting.of("team-palette", Kind.each("team", List::of, Kind.colour()),
+            "the teams games hand out, in order: each an id and its colour");
 
     /**
      * The settings, and why the defaults were used instead if the file is invalid.
@@ -52,14 +68,91 @@ public final class SettingsLoader {
     private SettingsLoader() {
     }
 
-    /** The HUD of the plugin's own {@code config.yml}, under what the admin's file sets, so a file from before a HUD setting existed still gets it. */
-    static ConfigurationSection bundledHud() {
-        var bundled = new YamlConfiguration();
+    /** The team palette of the plugin's own {@code config.yml}: what a file without one gets. */
+    static TeamPalette bundledPalette() {
+        var only = new YamlConfiguration();
+        only.set(TEAM_PALETTE.key(), bundled().get(TEAM_PALETTE.key()));
+        var reader = ConfigReader.of(FILE, only);
+        var palette = palette(reader, bundledText());
+        try {
+            reader.check();
+        } catch (InvalidConfigException e) {
+            throw new IllegalStateException("The bundled " + FILE + " has an invalid " + TEAM_PALETTE.key() + ": " + e.problems());
+        }
+        return palette.orElseThrow(() -> new IllegalStateException("The bundled " + FILE + " has no " + TEAM_PALETTE.key()));
+    }
+
+    /**
+     * The palette the file sets, which replaces the bundled one as a whole, so it can also have fewer teams; empty when it
+     * sets none, or an invalid one, which is then a problem.
+     */
+    private static Optional<TeamPalette> palette(ConfigReader config, String yaml) {
+        var key = TEAM_PALETTE.key();
+        if (!config.has(key)) {
+            return Optional.empty();
+        }
+        var twice = writtenTwice(yaml);
+        twice.forEach(id -> config.problem(key + "." + id, "is in the palette twice; give each team its own id"));
+        var colours = config.read(TEAM_PALETTE);
+        var valid = new LinkedHashMap<String, TextColor>();
+        colours.forEach((id, colour) -> {
+            if (TeamPalette.isValidId(id)) {
+                valid.put(id, colour);
+            } else {
+                config.problem(key + "." + id, "can't be a team id: use lower case letters, digits, dashes and underscores");
+            }
+        });
+        if (colours.size() < TeamPalette.MIN || colours.size() > TeamPalette.MAX) {
+            config.problem(key, "has " + colours.size() + " teams; it needs " + TeamPalette.MIN + " to " + TeamPalette.MAX
+                    + ", as there are 16 dyes and 16 text colours for teams to differ by");
+            return Optional.empty();
+        }
+        return valid.size() == colours.size() && twice.isEmpty() ? Optional.of(new TeamPalette(valid)) : Optional.empty();
+    }
+
+    /** The team ids written twice in the palette, which reading the file would merge into one: the last colour, at the last place. */
+    private static Set<String> writtenTwice(String yaml) {
+        Node root;
+        try {
+            root = new Yaml().compose(new StringReader(yaml));
+        } catch (YAMLException e) {
+            return Set.of();
+        }
+        if (!(root instanceof MappingNode file)) {
+            return Set.of();
+        }
+        var seen = new HashSet<String>();
+        var twice = new LinkedHashSet<String>();
+        file.getValue().stream()
+                .filter(entry -> entry.getKeyNode() instanceof ScalarNode name && name.getValue().equals(TEAM_PALETTE.key()))
+                .map(NodeTuple::getValueNode).filter(MappingNode.class::isInstance).map(MappingNode.class::cast)
+                .flatMap(palette -> palette.getValue().stream()).map(NodeTuple::getKeyNode)
+                .filter(ScalarNode.class::isInstance).map(id -> ((ScalarNode) id).getValue())
+                .filter(id -> !seen.add(id)).forEach(twice::add);
+        return twice;
+    }
+
+    private static String bundledText() {
         try (var in = SettingsLoader.class.getResourceAsStream("/" + FILE)) {
-            bundled.loadFromString(new String(Objects.requireNonNull(in, "bundled " + FILE).readAllBytes(), StandardCharsets.UTF_8));
-        } catch (IOException | InvalidConfigurationException e) {
+            return new String(Objects.requireNonNull(in, "bundled " + FILE).readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
             throw new IllegalStateException("The bundled " + FILE + " can't be read", e);
         }
+    }
+
+    private static YamlConfiguration bundled() {
+        var bundled = new YamlConfiguration();
+        try {
+            bundled.loadFromString(bundledText());
+        } catch (InvalidConfigurationException e) {
+            throw new IllegalStateException("The bundled " + FILE + " can't be read", e);
+        }
+        return bundled;
+    }
+
+    /** The HUD of the plugin's own {@code config.yml}, under what the admin's file sets, so a file from before a HUD setting existed still gets it. */
+    static ConfigurationSection bundledHud() {
+        var bundled = bundled();
         var hud = new YamlConfiguration();
         Optional.ofNullable(bundled.getConfigurationSection("hud")).ifPresent(section -> YamlFiles.overlay(hud, section));
         return hud;
@@ -85,6 +178,7 @@ public final class SettingsLoader {
         int partyInviteSeconds = reader.read(PARTIES).read(PARTY_INVITE_SECONDS);
         var boards = reader.read(LEADERBOARDS);
         var leaderboards = new LeaderboardSettings(boards.read(LEADERBOARD_SIZE), boards.read(LEADERBOARD_REFRESH_SECONDS));
+        var palette = palette(reader, yaml).orElse(Settings.DEFAULTS.teamPalette());
         var hud = bundledHud();
         if (reader.has("hud")) {
             reader.section("hud").keys();
@@ -96,7 +190,7 @@ public final class SettingsLoader {
         var keys = YamlFiles.keys(config, reader);
         try {
             reader.check();
-            return new Loaded(new Settings(lobby, blocksPerTick, hud, start, partyInviteSeconds, leaderboards), List.of(), keys);
+            return new Loaded(new Settings(lobby, blocksPerTick, hud, start, partyInviteSeconds, leaderboards, palette), List.of(), keys);
         } catch (InvalidConfigException e) {
             return new Loaded(Settings.DEFAULTS, e.problems(), keys);
         }
