@@ -17,6 +17,7 @@ import io.github.tst_038.minigami.core.stat.Stat;
 import io.github.tst_038.minigami.core.stat.Tally;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -26,6 +27,8 @@ import java.util.function.LongSupplier;
 import java.util.random.RandomGenerator;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -242,6 +245,11 @@ public interface MatchContext {
     /** The name of a team or role of this match, in its colour, as players see it. */
     default Component teamName(String team) {
         return messages().render("team." + team);
+    }
+
+    /** The team's colour, exactly as its name and chat show it. */
+    default TextColor teamColour(String team) {
+        return Objects.requireNonNullElse(teamName(team).color(), NamedTextColor.WHITE);
     }
 
     /** Everyone currently in the match, eliminated players included, for messages to the whole match. */
