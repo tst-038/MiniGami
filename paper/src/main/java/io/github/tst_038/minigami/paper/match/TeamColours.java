@@ -32,20 +32,20 @@ final class TeamColours {
         }
     }
 
-    /** @throws IllegalArgumentException for a team the match can't have */
+    /**
+     * A team beyond those given, which only an admin adding players past the maximum makes, has the
+     * colour it is named after.
+     *
+     * @throws IllegalArgumentException for a team that is neither given nor named after a colour
+     */
     TextColor colour(String teamId) {
-        return known(colours.get(teamId), teamId);
+        var colour = colours.get(teamId);
+        return colour != null ? colour : NamedTextColor.NAMES.valueOrThrow(teamId);
     }
 
-    /** @throws IllegalArgumentException for a team the match can't have */
+    // shortcut: a team beyond those given may share a legacy colour; give it a free one if over-full matches become common.
     NamedTextColor legacy(String teamId) {
-        return known(legacy.get(teamId), teamId);
-    }
-
-    private static <T> T known(T value, String teamId) {
-        if (value == null) {
-            throw new IllegalArgumentException("no team " + teamId + " in this match");
-        }
-        return value;
+        var colour = legacy.get(teamId);
+        return colour != null ? colour : NamedTextColor.nearestTo(colour(teamId));
     }
 }

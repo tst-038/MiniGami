@@ -47,7 +47,11 @@ class TeamColoursTest {
     }
 
     @Test
-    void aTeamTheMatchCantHaveIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> of("red", NamedTextColor.RED).colour("blue"));
+    void aTeamBeyondThoseGivenHasTheColourItIsNamedAfter() {
+        var colours = of("red", NamedTextColor.RED);
+
+        assertEquals(NamedTextColor.BLUE, colours.colour("blue"));
+        assertEquals(NamedTextColor.BLUE, colours.legacy("blue"));
+        assertThrows(IllegalArgumentException.class, () -> colours.colour("navy"));
     }
 }
