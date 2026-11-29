@@ -102,9 +102,10 @@ final class NameTag {
         return state;
     }
 
-    /** Whether both displays still exist and ride the player. */
+    /** Whether both displays still exist and ride the player, in the player's world: a vanilla teleport can leave them behind. */
     boolean isOn(Player player) {
-        return veil.isValid() && face.isValid() && player.equals(veil.getVehicle()) && player.equals(face.getVehicle());
+        return veil.isValid() && face.isValid() && player.equals(veil.getVehicle()) && player.equals(face.getVehicle())
+                && veil.getWorld().equals(player.getWorld()) && face.getWorld().equals(player.getWorld());
     }
 
     /** Takes the new state; the text and the look are only sent when they change. */
