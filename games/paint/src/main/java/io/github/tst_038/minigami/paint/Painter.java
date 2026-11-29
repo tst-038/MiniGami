@@ -3,6 +3,7 @@ package io.github.tst_038.minigami.paint;
 import io.github.tst_038.minigami.api.feature.Feature;
 import io.github.tst_038.minigami.api.feature.MatchContext;
 import io.github.tst_038.minigami.api.footprint.Footprint;
+import io.github.tst_038.minigami.api.region.DyedMaterials;
 import io.github.tst_038.minigami.api.region.Region;
 import io.github.tst_038.minigami.core.roster.MatchTeam;
 import io.github.tst_038.minigami.core.roster.Participant;
@@ -16,13 +17,14 @@ import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.DyeColor;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 
 /**
  * Walking paints: the canvas blocks a player stands on, if paintable or already coloured, turn the
- * player's colour. Each block is a point for the painter and one less for whoever held it. Only
+ * player's colour: a team's own dye, so every dye of the families it paints in can be painted over. Each block is a point for the painter and one less for whoever held it. Only
  * blocks of the {@code canvas} regions count.
  */
 final class Painter implements Feature {
@@ -42,7 +44,18 @@ final class Painter implements Feature {
         this.colors = List.copyOf(colors);
         var canPaint = new HashSet<>(paintable);
         canPaint.addAll(colors);
+        // a team paints in its own dye of these families, which the other teams must be able to paint over
+        for (var color : colors) {
+            for (var dye : DyeColor.values()) {
+                DyedMaterials.recolour(color, dye).ifPresent(canPaint::add);
+            }
+        }
         this.canPaint = Set.copyOf(canPaint);
+    }
+
+    /** Whether a walk over this block paints it. */
+    boolean paints(Material material) {
+        return canPaint.contains(material);
     }
 
     @Override
@@ -81,7 +94,7 @@ final class Painter implements Feature {
         int painted = 0;
         int stolen = 0;
         for (var block : Footprint.under(player.getLocation())) {
-            if (!canPaint.contains(block.getType()) || !onCanvas(canvas, block)) {
+            if (!paints(block.getType()) || !onCanvas(canvas, block)) {
                 continue;
             }
             var previous = territory.paint(Territory.pack(block.getX(), block.getY(), block.getZ()), id);
@@ -116,12 +129,17 @@ final class Painter implements Feature {
                 && block.getZ() >= region.minZ() && block.getZ() <= region.maxZ());
     }
 
-    /** Every team, and every player without one, takes the next colour in turn. */
+    /**
+     * A team paints in its dye, in the block family of its turn's colour; a player without a team takes the
+     * next colour in turn.
+     */
     private Material colorOf(MatchContext context, UUID id) {
         var teams = context.roster().teams();
         for (int i = 0; i < teams.size(); i++) {
-            if (teams.get(i).ids().contains(id)) {
-                return colors.get(i % colors.size());
+            var team = teams.get(i);
+            if (team.ids().contains(id)) {
+                var turn = colors.get(i % colors.size());
+                return team.id().flatMap(name -> DyedMaterials.recolour(turn, context.teamDye(name))).orElse(turn);
             }
         }
         return colors.getFirst();

@@ -1,12 +1,15 @@
 package io.github.tst_038.minigami.paper.match;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.tst_038.minigami.paper.config.Settings;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.SequencedMap;
+import java.util.stream.IntStream;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.DyeColor;
@@ -89,5 +92,59 @@ class TeamColoursTest {
 
         assertEquals(16, NamedTextColor.NAMES.keys().stream().map(colours::legacy).distinct().count());
         assertEquals(NamedTextColor.BLACK, colours.legacy("seventeenth"));
+    }
+
+    private static TextColor rgb(DyeColor dye) {
+        return TextColor.color(dye.getColor().asRGB());
+    }
+
+    @Test
+    void aTeamWithADyesColourGetsThatDyeEvenIfAnotherTeamCameFirst() {
+        var colours = of("navy", TextColor.color(0x2020C0), "blue", rgb(DyeColor.BLUE), "red", rgb(DyeColor.RED));
+
+        assertEquals(DyeColor.BLUE, colours.dye("blue"));
+        assertEquals(DyeColor.RED, colours.dye("red"));
+        assertEquals(DyeColor.PURPLE, colours.dye("navy"), "the nearest dye still free");
+    }
+
+    @Test
+    void aHexColourGetsTheNearestDye() {
+        assertEquals(DyeColor.LIME, of("fresh", TextColor.color(0x70D010)).dye("fresh"));
+    }
+
+    @Test
+    void teamsOfTheSameColourGetDifferentDyes() {
+        var colours = of("a", rgb(DyeColor.RED), "b", rgb(DyeColor.RED));
+
+        assertEquals(DyeColor.RED, colours.dye("a"));
+        assertNotEquals(DyeColor.RED, colours.dye("b"));
+    }
+
+    @Test
+    void aTeamFormedLaterTakesTheNearestFreeDyeAndMovesNoOne() {
+        SequencedMap<String, TextColor> known = new LinkedHashMap<>(Map.of("seeker", rgb(DyeColor.RED)));
+        var colours = new TeamColours(known, Map.of("crimson", TextColor.color(0xFF0000)));
+
+        assertEquals(DyeColor.RED, colours.dye("seeker"));
+        assertNotEquals(DyeColor.RED, colours.dye("crimson"));
+        assertEquals(DyeColor.RED, colours.dye("seeker"));
+    }
+
+    @Test
+    void sixteenTeamsOfTheDefaultPaletteGetSixteenDifferentDyesEachItsOwnColour() {
+        var palette = Settings.DEFAULTS.teamPalette();
+        var colours = new TeamColours(new LinkedHashMap<>(palette.colours()), palette.colours());
+
+        palette.ids().forEach(id -> assertEquals(palette.colour(id).orElseThrow(), rgb(colours.dye(id)), id));
+        assertEquals(16, palette.ids().stream().map(colours::dye).distinct().count());
+    }
+
+    @Test
+    void sixteenHexTeamsGetSixteenDifferentDyesAndASeventeenthRepeatsOne() {
+        var colours = of();
+        var dyes = IntStream.range(0, 16).mapToObj(i -> colours.dye("team" + i)).toList();
+
+        assertEquals(16, dyes.stream().distinct().count());
+        assertTrue(dyes.contains(colours.dye("team16")));
     }
 }

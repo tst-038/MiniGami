@@ -1,6 +1,5 @@
 package io.github.tst_038.minigami.shiftingmaze;
 
-import io.github.tst_038.minigami.api.colour.ColourNames;
 import io.github.tst_038.minigami.api.feature.MatchContext;
 import io.github.tst_038.minigami.api.region.DyedMaterials;
 import io.github.tst_038.minigami.api.region.Fill;
@@ -247,10 +246,9 @@ final class MazeRun {
         return context.roster().find(id).flatMap(Participant::team);
     }
 
-    /** The wool that marks what is a team's, the block underneath its keys: of the team's dye if its colour is one, else white. */
+    /** The wool that marks what is a team's, the block underneath its keys, in the team's dye. */
     Material wool(MatchContext context, String teamId) {
-        return ColourNames.dyeOf(context.teamColour(teamId)).flatMap(dye -> DyedMaterials.recolour(Material.WHITE_WOOL, dye))
-                .orElse(Material.WHITE_WOOL);
+        return DyedMaterials.recolour(Material.WHITE_WOOL, context.teamDye(teamId)).orElse(Material.WHITE_WOOL);
     }
 
     /** Where the participant starts: their team's corner, or the lair of the minotaur they are. Empty for a runner without a team. */

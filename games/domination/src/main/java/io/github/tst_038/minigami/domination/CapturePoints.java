@@ -1,6 +1,5 @@
 package io.github.tst_038.minigami.domination;
 
-import io.github.tst_038.minigami.api.colour.ColourNames;
 import io.github.tst_038.minigami.api.feature.Feature;
 import io.github.tst_038.minigami.api.feature.MatchContext;
 import io.github.tst_038.minigami.api.region.DyedBlocks;
@@ -33,7 +32,6 @@ final class CapturePoints implements Feature {
     /** The points a player scored for their team by holding a capture point alone. */
     static final Stat SCORED = new Stat("capture-points");
 
-    /** The dye that looks like each team colour. */
     private final Map<String, String> names;
     private final int captureSeconds;
     private final boolean keepCaptured;
@@ -64,7 +62,7 @@ final class CapturePoints implements Feature {
                     point.ownerName = name(context, teamOf(teams, alone), alone);
                     context.messages().send(context.audience(), "domination.taken", Placeholder.component("team", point.ownerName), Placeholder.parsed("point", point.name));
                 }
-                var wanted = point.capture.owner().flatMap(owner -> dyeOf(context, teams, owner));
+                var wanted = point.capture.owner().map(context::teamDye);
                 if (!wanted.equals(point.tint)) {
                     point.tint = wanted;
                     wanted.ifPresentOrElse(point.glass::paint, point.glass::restore);
@@ -81,12 +79,6 @@ final class CapturePoints implements Feature {
             }
             context.audience().sendActionBar(Component.join(JoinConfiguration.separator(context.messages().render("domination.separator")), bar));
         }));
-    }
-
-    /** The dye of the team that owns a point, if its colour is a dye's; none for a player on their own, who has no team colour. */
-    private static Optional<DyeColor> dyeOf(MatchContext context, List<MatchTeam> teams, String owner) {
-        return teams.stream().filter(team -> team.id().equals(Optional.of(owner))).findFirst()
-                .flatMap(team -> ColourNames.dyeOf(context.teamColour(owner)));
     }
 
     private static Component state(MatchContext context, Point point, List<MatchTeam> teams, Player alone, int present) {

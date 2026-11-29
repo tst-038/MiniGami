@@ -69,6 +69,7 @@ import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.DyeColor;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.damage.DamageSource;
@@ -411,6 +412,10 @@ public final class LiveMatch {
 
     public TextColor teamColour(String teamId) {
         return colours.colour(teamId);
+    }
+
+    public DyeColor teamDye(String teamId) {
+        return colours.dye(teamId);
     }
 
     public Component playerName(Player player) {

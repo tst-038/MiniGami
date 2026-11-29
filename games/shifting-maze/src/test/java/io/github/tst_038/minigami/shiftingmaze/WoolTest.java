@@ -12,17 +12,17 @@ import org.junit.jupiter.api.Test;
 class WoolTest {
 
     @Test
-    void aTeamsKeysStandOnWoolOfItsDyeOrWhiteForAColourNoDyeHas() {
+    void aTeamsKeysStandOnWoolOfItsDyeOrTheNearestDyeForAColourNoDyeHas() {
         var match = new FakeMatch();
         match.teamColours.put("green", TextColor.color(DyeColor.GREEN.getColor().asRGB()));
         match.teamColours.put("light_blue", TextColor.color(DyeColor.LIGHT_BLUE.getColor().asRGB()));
-        match.teamColours.put("navy", TextColor.color(0x001F5B));
+        match.teamColours.put("navy", TextColor.color(0x3050D0));
         match.teamColours.put("text-green", NamedTextColor.GREEN);
         var run = new MazeRun(MazeSettings.defaults(), 7);
 
         assertEquals(Material.GREEN_WOOL, run.wool(match, "green"));
         assertEquals(Material.LIGHT_BLUE_WOOL, run.wool(match, "light_blue"));
-        assertEquals(Material.WHITE_WOOL, run.wool(match, "navy"));
-        assertEquals(Material.WHITE_WOOL, run.wool(match, "text-green"));
+        assertEquals(Material.BLUE_WOOL, run.wool(match, "navy"));
+        assertEquals(Material.LIME_WOOL, run.wool(match, "text-green"));
     }
 }
