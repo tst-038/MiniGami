@@ -32,6 +32,9 @@ import io.github.tst_038.minigami.core.team.RandomRanks;
 import io.github.tst_038.minigami.core.team.RandomRoles;
 import io.github.tst_038.minigami.paper.arena.Arena;
 import io.github.tst_038.minigami.paper.arena.ArenaMaps;
+import io.github.tst_038.minigami.paper.config.Settings.PlayerColours;
+import io.github.tst_038.minigami.core.nametag.NameTags;
+import io.github.tst_038.minigami.paper.nametag.MatchNameTags;
 import io.github.tst_038.minigami.paper.hud.MatchHud;
 import io.github.tst_038.minigami.paper.hud.MatchValues;
 import io.github.tst_038.minigami.paper.game.Variant;
@@ -133,6 +136,8 @@ public final class LiveMatch {
     private final Lives lives = new Lives(this::livesOf);
     private final TeamColours colours;
     private final ScoreboardTeams scoreboardTeams;
+    /** Empty when the server leaves the name above the head to vanilla or another plugin. */
+    private final Optional<MatchNameTags> nameTags;
     private final MatchHud hud;
     /** Participants who quit with a way back, each with the timer that puts them out. */
     private final Map<UUID, MatchClock.Task> away = new HashMap<>();
@@ -164,9 +169,10 @@ public final class LiveMatch {
      * @param arena must be playable
      * @param opening whether it is public and how its teams are formed
      * @param lobby where players wait in a variant that waits in the lobby
+     * @param playerColours where the match shows its players' team colours
      * @throws IllegalArgumentException if the variant waits in the lobby and there is none
      */
-    public LiveMatch(Plugin plugin, Variant variant, Arena arena, Opening opening, Optional<Location> lobby, PlayerSessions sessions, Messages messages,
+    public LiveMatch(Plugin plugin, Variant variant, Arena arena, Opening opening, Optional<Location> lobby, PlayerColours playerColours, PlayerSessions sessions, Messages messages,
             MatchValues values, ArenaMaps maps, MiniGamiBoards boards) {
         this.plugin = plugin;
         this.variant = variant;
@@ -192,7 +198,9 @@ public final class LiveMatch {
             }
         });
         this.colours = teamColours(variant);
-        this.scoreboardTeams = new ScoreboardTeams(plugin.getServer().getScoreboardManager().getMainScoreboard(), arena.id(), colours, match.scope(), plugin.getLogger());
+        this.scoreboardTeams = new ScoreboardTeams(plugin.getServer().getScoreboardManager().getMainScoreboard(), arena.id(), colours, playerColours.nameTag(),
+                match.scope(), plugin.getLogger());
+        this.nameTags = playerColours.nameTag() ? Optional.of(new MatchNameTags(plugin, match.scope(), this::wearing, this::teamInMatch)) : Optional.empty();
         this.hud = new MatchHud(plugin, boards, this, scoreboardTeams::mirror, values);
         match.onResult(result -> {
             recordEnd();
@@ -288,6 +296,7 @@ public final class LiveMatch {
             }
         });
         protectSpectators(context);
+        nameTags.ifPresent(MatchNameTags::start);
         hud.start();
         match.start();
     }
@@ -304,7 +313,7 @@ public final class LiveMatch {
             event.setCancelled(true);
             if (event.getCause() == EntityDamageEvent.DamageCause.VOID && event.getEntity() instanceof Player player) {
                 var id = player.getUniqueId();
-                player.teleport(respawning.containsKey(id) ? arena.respawningSpot().orElseGet(() -> spawnFor(id)) : arena.spectatorSpot().orElseGet(() -> spawnFor(id)));
+                teleport(player, respawning.containsKey(id) ? arena.respawningSpot().orElseGet(() -> spawnFor(id)) : arena.spectatorSpot().orElseGet(() -> spawnFor(id)));
             }
         });
         context.on(EntityDamageByEntityEvent.class, event -> event.setCancelled(event.isCancelled() || isWatching(event.getDamager())));
@@ -538,7 +547,7 @@ public final class LiveMatch {
         if (waitingSpot.isPresent()) {
             saveState(player);
             prepare(player);
-            player.teleport(waitingSpot.get());
+            teleport(player, waitingSpot.get());
         } else {
             claimPlace(id);
         }
@@ -587,6 +596,8 @@ public final class LiveMatch {
             match.eliminate(id);
         }
         restore(id);
+        // Outside the match now, they see the tags as anyone outside it does.
+        nameTags.ifPresent(tags -> tags.update(player));
         messages.send(audience(), "match.left", Placeholder.component("player", player.name()));
         messages.send(player, "match.you-left");
         if (members.isEmpty()) {
@@ -692,7 +703,7 @@ public final class LiveMatch {
         if (waiting) {
             waitingSpot.ifPresent(spot -> {
                 prepare(player);
-                player.teleport(spot);
+                teleport(player, spot);
             });
         } else {
             prepare(player);
@@ -700,7 +711,7 @@ public final class LiveMatch {
             // Their team may have been formed while they were away, so its scoreboard team may not have been made yet.
             team.ifPresent(teamId -> toScoreboardTeam(player, teamId));
             var out = match.roster().find(id).filter(Participant::isAlive).isEmpty();
-            player.teleport(out ? arena.spectatorSpot().orElseGet(() -> spawnFor(id)) : spawnFor(id));
+            teleport(player, out ? arena.spectatorSpot().orElseGet(() -> spawnFor(id)) : spawnFor(id));
             if (out) {
                 setWatching(player);
             } else {
@@ -916,7 +927,7 @@ public final class LiveMatch {
             }
             var player = plugin.getServer().getPlayer(everyone.get(i));
             if (player != null) {
-                player.teleport(arena.spawns().get(spots.get(i)).location());
+                teleport(player, arena.spawns().get(spots.get(i)).location());
             }
         }
         if (!countDown) {
@@ -975,7 +986,7 @@ public final class LiveMatch {
             var player = plugin.getServer().getPlayer(id);
             if (player != null) {
                 var spot = farthestFrom(floor, placed);
-                player.teleport(spot);
+                teleport(player, spot);
                 placed.add(spot);
             }
         }
@@ -1072,8 +1083,36 @@ public final class LiveMatch {
     }
 
     private void toScoreboardTeam(Player player, String teamId) {
-        var role = variant.role(teamId);
-        scoreboardTeams.put(player, teamId, teamName(teamId), role.flatMap(Role::nameTags).orElse(variant.nameTags()));
+        scoreboardTeams.put(player, teamId, teamName(teamId), nameTagsOf(teamId));
+        nameTags.ifPresent(tags -> tags.update(player));
+    }
+
+    /** Who sees the name tags of the team's members: its role's setting, else the game's. */
+    private NameTags nameTagsOf(String teamId) {
+        return variant.role(teamId).flatMap(Role::nameTags).orElse(variant.nameTags());
+    }
+
+    /** A name tag for those playing: in a team, still in, not waiting to respawn, and their events the match's. */
+    private Optional<MatchNameTags.Wearing> wearing(UUID id) {
+        var player = plugin.getServer().getPlayer(id);
+        if (player == null || !isActive(id) || respawning.containsKey(id)) {
+            return Optional.empty();
+        }
+        return match.roster().find(id).filter(Participant::isAlive).flatMap(Participant::team)
+                .map(teamId -> new MatchNameTags.Wearing(teamId, nameTagsOf(teamId), playerName(player)));
+    }
+
+    /** The team of a player whose events are the match's, as a viewer of name tags; anyone else is outside it. */
+    private Optional<String> teamInMatch(UUID id) {
+        return isActive(id) ? teamOf(id) : Optional.empty();
+    }
+
+    /** A player can't carry a passenger to another world, so their name tag comes off first and back once they are there. */
+    private void teleport(Player player, Location to) {
+        if (!player.getWorld().equals(to.getWorld())) {
+            nameTags.ifPresent(tags -> tags.detach(player.getUniqueId()));
+        }
+        player.teleport(to);
     }
 
     private Optional<String> teamOf(UUID id) {
@@ -1145,6 +1184,7 @@ public final class LiveMatch {
         messages.send(audience(), "match.eliminated", Placeholder.component("player", playerName(player)));
         match.eliminate(id);
         stopRespawning(id);
+        nameTags.ifPresent(tags -> tags.update(player));
         hud.out(player);
         return false;
     }
@@ -1215,8 +1255,9 @@ public final class LiveMatch {
         respawning.remove(id);
         var player = plugin.getServer().getPlayer(id);
         if (player != null && members.contains(id) && match.roster().find(id).filter(Participant::isAlive).isPresent()) {
-            player.teleport(spawnFor(id));
+            teleport(player, spawnFor(id));
             setGameMode(player);
+            nameTags.ifPresent(tags -> tags.update(player));
         }
     }
 
@@ -1229,7 +1270,7 @@ public final class LiveMatch {
 
     /** Out of the game: watching from the arena's spectator spot, else from where they are. */
     private void spectate(Player player) {
-        arena.spectatorSpot().ifPresent(player::teleport);
+        arena.spectatorSpot().ifPresent(spot -> teleport(player, spot));
         setWatching(player);
     }
 
@@ -1302,6 +1343,8 @@ public final class LiveMatch {
 
     /** Players who waited in place had nothing changed, so there is nothing to give back. */
     private void restore(UUID id) {
+        // First: their own state may put them back in another world, which a player carrying a tag can't be sent to.
+        nameTags.ifPresent(tags -> tags.detach(id));
         stopRespawning(id);
         scoreboardTeams.remove(id);
         hud.hide(id);

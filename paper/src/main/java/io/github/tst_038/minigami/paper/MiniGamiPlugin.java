@@ -225,7 +225,7 @@ public final class MiniGamiPlugin extends JavaPlugin {
         maps = new ArenaMaps(this, messages, () -> settings.blocksPerTick(), setup);
         gameLoader = new GameLoader(gametypes, features, statGroups, Hosting.checks(maps.hasWorldEdit(), () -> lootTables), messages::keys);
         doctor = new Doctor(messages, getLogger(), () -> games);
-        var running = new RunningMatches(this, () -> settings.lobby(), sessions, messages, matches, maps, matchValues, boards, bans);
+        var running = new RunningMatches(this, () -> settings.lobby(), () -> settings.playerColours(), sessions, messages, matches, maps, matchValues, boards, bans);
         getServer().getPluginManager().registerEvents(running, this);
         var publicMatches = new PublicMatches(this, () -> games, messages, running, parties, bans, doctor);
         var nightReport = new NightReport(getServer(), messages, () -> settings.teamPalette());

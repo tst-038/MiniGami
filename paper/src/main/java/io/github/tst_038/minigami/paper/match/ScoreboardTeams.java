@@ -26,6 +26,8 @@ final class ScoreboardTeams {
     /** Keeps the names apart from other matches' teams on the same scoreboard. */
     private final String namePrefix;
     private final TeamColours colours;
+    /** Whether MiniGami shows its own name tags, so the vanilla one is hidden. */
+    private final boolean ownNameTags;
     private final Scope scope;
     private final Logger logger;
     /** Per team id, so a player who switches role joins the same team as the role's first members. */
@@ -35,11 +37,13 @@ final class ScoreboardTeams {
 
     /**
      * @param arenaId the arena the match plays in, which only one match uses at a time
+     * @param ownNameTags whether MiniGami shows its own name tags; the vanilla one is then never shown, else as the game says
      */
-    ScoreboardTeams(Scoreboard scoreboard, String arenaId, TeamColours colours, Scope scope, Logger logger) {
+    ScoreboardTeams(Scoreboard scoreboard, String arenaId, TeamColours colours, boolean ownNameTags, Scope scope, Logger logger) {
         this.scoreboard = scoreboard;
         this.namePrefix = "minigami." + arenaId + ".";
         this.colours = colours;
+        this.ownNameTags = ownNameTags;
         this.scope = scope;
         this.logger = logger;
     }
@@ -119,7 +123,7 @@ final class ScoreboardTeams {
         team.color(colours.legacy(teamId));
         team.setAllowFriendlyFire(false);
         team.setCanSeeFriendlyInvisibles(true);
-        team.setOption(Option.NAME_TAG_VISIBILITY, status(nameTags));
+        team.setOption(Option.NAME_TAG_VISIBILITY, ownNameTags ? OptionStatus.NEVER : status(nameTags));
         scope.register(() -> {
             if (scoreboard.getTeam(teamName) == team) {
                 team.unregister();
