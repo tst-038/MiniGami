@@ -31,7 +31,7 @@ class TeamColoursTest {
         var colours = of("seeker", NamedTextColor.RED, "red", NamedTextColor.RED);
 
         assertEquals(NamedTextColor.RED, colours.legacy("seeker"));
-        assertEquals(NamedTextColor.GOLD, colours.legacy("red"));
+        assertEquals(NamedTextColor.DARK_RED, colours.legacy("red"));
         assertEquals(NamedTextColor.RED, colours.colour("red"));
     }
 
@@ -50,9 +50,9 @@ class TeamColoursTest {
         var colours = of("seeker", NamedTextColor.RED, "blue", NamedTextColor.BLUE);
 
         assertEquals(NamedTextColor.RED, colours.colour("red"));
-        assertEquals(NamedTextColor.GOLD, colours.legacy("red"));
+        assertEquals(NamedTextColor.DARK_RED, colours.legacy("red"));
         assertEquals(NamedTextColor.BLUE, colours.legacy("blue"));
-        assertEquals(NamedTextColor.GOLD, colours.legacy("red"));
+        assertEquals(NamedTextColor.DARK_RED, colours.legacy("red"));
     }
 
     @Test
