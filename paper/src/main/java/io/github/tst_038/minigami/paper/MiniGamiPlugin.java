@@ -255,7 +255,8 @@ public final class MiniGamiPlugin extends JavaPlugin {
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             event.registrar().register(GamesCommand.playerRoot(messages, publicMatches, running, parties, nights, scheduled, statsView), "Join, leave and see stats of minigames");
             event.registrar().register(GamesCommand.adminRoot(messages, publicMatches, running, new MatchAdmin(running, messages, getServer(), bans), editor, gameRenamer, arenaSetup, lootSetup, terrainSetup, info,
-                    new MessageEditor(fileEditor, messages, MESSAGES, bundledMessages), gametypes.ids(), snapshotAdmin, new KitAdmin(this, kits, messages), new LootAdmin(this, () -> lootTables, savedItems, messages), nights, scheduled,
+                    new MessageEditor(fileEditor, messages, MESSAGES, bundledMessages,
+                            () -> settings.teamPalette().ids().stream().map(id -> "team." + id).toList()), gametypes.ids(), snapshotAdmin, new KitAdmin(this, kits, messages), new LootAdmin(this, () -> lootTables, savedItems, messages), nights, scheduled,
                     statsView, statsAdmin, new PlaceholderGuide(statsView, messages), new BanAdmin(bans, messages, getServer(), getLogger()), bans::scopes, doctor, () -> settings.lobby(), this::loadAfterEdit), "Manage minigames");
         });
         loadConfig(null);
