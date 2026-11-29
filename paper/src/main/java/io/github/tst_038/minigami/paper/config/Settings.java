@@ -26,10 +26,12 @@ public record Settings(Optional<Location> lobby, int blocksPerTick, Configuratio
      * Where a match shows a player's team colour; each part can be left to another plugin that owns it.
      *
      * @param nameTag MiniGami's own name tag above the head, in exactly the team colour; off, the vanilla one in the nearest legacy colour
+     * @param tabList the player's tab list name in exactly the team colour, given back after the match; off, left to the server
+     * @param chat the player's display name, which chat plugins show, in exactly the team colour, given back after the match; off, left to the server
      */
-    public record PlayerColours(boolean nameTag) {
+    public record PlayerColours(boolean nameTag, boolean tabList, boolean chat) {
 
-        public static final PlayerColours DEFAULT = new PlayerColours(true);
+        public static final PlayerColours DEFAULT = new PlayerColours(true, true, true);
     }
 
     /**

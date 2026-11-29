@@ -50,6 +50,13 @@ player-colours:
   # (the game's name-tags setting, invisibility, sneaking). Off: the vanilla name tag. A name-tag plugin such as TAB must
   # leave match players alone for this to show; see the README.
   name-tag: true
+  # The player's name in the tab list in exactly the team colour (text and styling of their display name kept, its own
+  # colours removed), given back when they leave or the match ends. Off: left alone. Set TAB's
+  # tablist-name-formatting to leave match players alone for this to show; see the README.
+  tab-list: true
+  # The player's display name, which chat plugins such as EssentialsChat show as {DISPLAYNAME}, in exactly the team
+  # colour, given back as above. Off: left alone.
+  chat: true
 
 parties:
   # How long a party invite can be accepted.

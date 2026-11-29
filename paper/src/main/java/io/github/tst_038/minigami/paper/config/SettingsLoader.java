@@ -57,7 +57,11 @@ public final class SettingsLoader {
             "leaderboards");
     private static final Setting<Boolean> NAME_TAG = Setting.of("name-tag", Kind.bool(),
             "whether MiniGami shows its own name tag above players' heads in the team colour").orElse(PlayerColours.DEFAULT.nameTag());
-    private static final Setting<ConfigReader> PLAYER_COLOURS = Setting.of("player-colours", Kind.section(List.of(NAME_TAG)),
+    private static final Setting<Boolean> TAB_LIST = Setting.of("tab-list", Kind.bool(),
+            "whether a match shows a player's tab list name in the team colour").orElse(PlayerColours.DEFAULT.tabList());
+    private static final Setting<Boolean> CHAT = Setting.of("chat", Kind.bool(),
+            "whether a match shows a player's display name, as chat plugins show it, in the team colour").orElse(PlayerColours.DEFAULT.chat());
+    private static final Setting<ConfigReader> PLAYER_COLOURS = Setting.of("player-colours", Kind.section(List.of(NAME_TAG, TAB_LIST, CHAT)),
             "where a match shows its players' team colours");
     private static final Setting<Map<String, TextColor>> TEAM_PALETTE = Setting.of("team-palette", Kind.each("team", List::of, Kind.colour()),
             "the teams games hand out, in order: each an id and its colour");
@@ -184,7 +188,8 @@ public final class SettingsLoader {
         var boards = reader.read(LEADERBOARDS);
         var leaderboards = new LeaderboardSettings(boards.read(LEADERBOARD_SIZE), boards.read(LEADERBOARD_REFRESH_SECONDS));
         var palette = palette(reader, yaml).orElse(Settings.DEFAULTS.teamPalette());
-        var playerColours = new PlayerColours(reader.read(PLAYER_COLOURS).read(NAME_TAG));
+        var colours = reader.read(PLAYER_COLOURS);
+        var playerColours = new PlayerColours(colours.read(NAME_TAG), colours.read(TAB_LIST), colours.read(CHAT));
         var hud = bundledHud();
         if (reader.has("hud")) {
             reader.section("hud").keys();

@@ -1,6 +1,7 @@
 package io.github.tst_038.minigami.paper.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.tst_038.minigami.api.config.ConfigProblem;
@@ -91,13 +92,22 @@ class SettingsLoaderTest {
     }
 
     @Test
-    void nameTagsAreOnUnlessTheFileTurnsThemOff() {
-        assertTrue(load("").settings().playerColours().nameTag());
+    void playerColoursAreOnUnlessTheFileTurnsThemOff() {
+        assertEquals(new Settings.PlayerColours(true, true, true), load("").settings().playerColours());
 
         var loaded = load("player-colours: { name-tag: false }");
 
         assertEquals(List.of(), loaded.problems());
-        assertEquals(new Settings.PlayerColours(false), loaded.settings().playerColours());
+        assertEquals(new Settings.PlayerColours(false, true, true), loaded.settings().playerColours());
+        assertEquals(new Settings.PlayerColours(true, false, true), load("player-colours: { tab-list: false }").settings().playerColours());
+        assertEquals(new Settings.PlayerColours(true, true, false), load("player-colours: { chat: false }").settings().playerColours());
+        assertEquals(new Settings.PlayerColours(false, false, false),
+                load("player-colours: { name-tag: false, tab-list: false, chat: false }").settings().playerColours());
+    }
+
+    @Test
+    void aPlayerColoursSwitchThatIsNoBooleanIsReported() {
+        assertFalse(load("player-colours: { chat: maybe }").problems().isEmpty());
     }
 
     @Test
