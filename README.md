@@ -224,6 +224,7 @@ Each line names the arena, the game, the reason and, when a command fixes it, th
 | changes blocks but no saved map | `/mg arena <arena> map save` |
 | changes blocks but WorldEdit isn't installed | install WorldEdit or FastAsyncWorldEdit |
 | fewer spawns than teams (a warning: teams share spawns) | `/mg arena <arena> spawn add` |
+| spawns tagged for no team or role, such as an old team id (a warning: they are no team's own) | `/mg arena <arena> spawn list`, then `spawn remove <number>` and `spawn add <team>` |
 
 When a join fails, players hear whether the game is busy (all its arenas are in use), not ready (no arena is set up for
 it) or can't be played (its file didn't load); staff with `minigami.admin` also get the reasons. Startup and
@@ -249,7 +250,7 @@ for instance `minigami.schedule.join.hour-game-solo`.
 
 ```
 plugins/MiniGami/
-├── config.yml              lobby, HUD (sidebar, boss bar, titles, sounds), match start timer, parties, leaderboards
+├── config.yml              lobby, team palette, HUD (sidebar, boss bar, titles, sounds), match start timer, parties, leaderboards
 ├── messages/en.yml         every message players see (MiniMessage)
 ├── arenas/<id>/arena.yml   world, spawns, regions, waiting spot (+ saved map)
 ├── games/<id>.yml          one file per game, with its variants
@@ -269,6 +270,53 @@ bundled text. Keys complete as you type. The file keeps its comments, and the me
 
 The example files are only written on the first start, when their folder doesn't exist yet. After that they are yours
 to change or delete.
+
+### Teams and colours
+
+Games with `teams:` hand out the teams of `team-palette` in `config.yml`, in its order: a match with two teams plays red
+against blue. Each entry is a team id and its colour; the id tags spawns (`/mg arena <arena> spawn add <team>`) and names
+the team's text in `messages/en.yml` (`team.<id>`). The default is the 16 dye colours:
+
+```yaml
+team-palette:
+  red: red_dye
+  blue: blue_dye
+  green: green_dye
+  yellow: yellow_dye
+  white: white_dye
+  light_blue: light_blue_dye
+  # ... magenta, orange, light_gray, lime, pink, gray, cyan, purple, brown, black
+```
+
+A colour, here and for a role's `color:`, is written as `#rrggbb`, as a text colour (`red`, `dark_blue`, the same as
+`<red>` in MiniMessage), as a dye (`red_dye`, `light_blue_dye`), or as a dye's name that is no text colour (`light_blue`,
+`lime`). Bare `red`, `blue`, `green`, `yellow`, `white`, `gray` and `black` are the text colours, which look different
+from the dyes of the same name. Team names, chat and the sidebar show a team in exactly its colour. The glow and the
+vanilla name above the head only know the 16 text colours, so they show the nearest one no other team of the match has.
+
+A palette has 2 to 16 teams, each id once, in lower case letters, digits, dashes and underscores. Yours replaces the
+default as a whole, so it can also be shorter: no game then makes more teams than it has. A new id needs a name:
+`/mga messages set team.navy Navy`. Leave colour tags out of team names; the name takes the team's colour. Startup and
+`/mg reload` log a warning for a team without a name, a name that sets its own colour, and two teams with the same
+nearest dye.
+
+**Upgrading from 1.7 or earlier.** Teams 1 to 4 keep their ids (`red`, `blue`, `green`, `yellow`); green is now the green dye,
+darker than before. Teams 5 to 16 are new ids: `aqua`, `light_purple`, `gold`, `dark_green`, `dark_blue`, `dark_aqua`,
+`dark_purple`, `dark_gray` and `dark_red` are gone (`white`, `gray` and `black` stay, in the dye colours). So:
+
+- Spawns tagged for an old id are no team's own any more. `/mg doctor` lists the arenas that have them; tag them again.
+  Arenas with untagged spawns, or tagged only for teams 1 to 4 and roles, need nothing.
+- If your `messages/en.yml` still has team names with a colour tag (`team.red: "<red>Red"`), the name keeps that
+  colour. Remove the tag to get the team's colour; the log warns about each one (with the old file, about red, blue,
+  green, yellow, white, gray and black). The old `team.aqua` and the like can go.
+- To keep the old teams, set them as your palette (their names are still in a `messages/en.yml` from before). Their text
+  colours are no dye's, so Domination's points and Shifting Maze's key wool show no team colour with them:
+
+  ```yaml
+  team-palette: { red: red, blue: blue, green: green, yellow: yellow, aqua: aqua, light_purple: light_purple, gold: gold,
+    white: white, dark_green: dark_green, dark_blue: dark_blue, dark_aqua: dark_aqua, dark_purple: dark_purple, gray: gray,
+    dark_gray: dark_gray, black: black, dark_red: dark_red }
+  ```
 
 ## Game nights
 
