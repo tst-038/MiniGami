@@ -36,7 +36,7 @@ final class TeamColours {
      * A team beyond those given, which only an admin adding players past the maximum makes, has the
      * colour it is named after.
      *
-     * @throws IllegalArgumentException for a team that is neither given nor named after a colour
+     * @throws java.util.NoSuchElementException for a team that is neither given nor named after a colour
      */
     TextColor colour(String teamId) {
         var colour = colours.get(teamId);

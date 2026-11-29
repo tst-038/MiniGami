@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.LinkedHashMap;
+import java.util.NoSuchElementException;
 import java.util.SequencedMap;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
@@ -52,6 +53,6 @@ class TeamColoursTest {
 
         assertEquals(NamedTextColor.BLUE, colours.colour("blue"));
         assertEquals(NamedTextColor.BLUE, colours.legacy("blue"));
-        assertThrows(IllegalArgumentException.class, () -> colours.colour("navy"));
+        assertThrows(NoSuchElementException.class, () -> colours.colour("navy"));
     }
 }
