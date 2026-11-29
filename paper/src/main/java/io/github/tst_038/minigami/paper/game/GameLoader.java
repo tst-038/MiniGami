@@ -20,6 +20,7 @@ import io.github.tst_038.minigami.paper.hud.Hud;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -145,6 +146,8 @@ public final class GameLoader {
      */
     public YamlFiles.Loaded<Game> load(YamlFiles files, IdRegistry<Arena> arenas, boolean hasLobby, ConfigurationSection hud,
             Start start, Predicate<String> knownMessage, TeamPalette palette) {
+        var spawnTags = new HashSet<>(palette.ids());
+        spawnTags.addAll(roleIds(files));
         var withHud = new TreeMap<String, YamlConfiguration>();
         // enabled: false keeps a file (documentation, work in progress) out of the games without deleting it.
         files.files().forEach((id, own) -> {
@@ -153,7 +156,19 @@ public final class GameLoader {
             }
         });
         return new YamlFiles(files.folder(), withHud, files.problems())
-                .parse(Game::id, this::reader, (id, config) -> parseGame(id, config, files.fileName(id), files.files().get(id), arenas, hasLobby, hud, start, knownMessage, palette));
+                .parse(Game::id, this::reader, (id, config) -> parseGame(id, config, files.fileName(id), files.files().get(id), arenas, hasLobby, hud, start, knownMessage, palette, spawnTags));
+    }
+
+    /** Every role any of the files sets up, in the game or a variant: a spawn tagged with one belongs to that game's role. */
+    private static Set<String> roleIds(YamlFiles files) {
+        var ids = new HashSet<String>();
+        files.files().values().forEach(file -> {
+            Optional.ofNullable(file.getConfigurationSection(GameSettings.ROLES)).ifPresent(roles -> ids.addAll(roles.getKeys(false)));
+            Optional.ofNullable(file.getConfigurationSection(VARIANTS)).ifPresent(variants -> variants.getKeys(false).stream()
+                    .map(variant -> variants.getConfigurationSection(variant + "." + GameSettings.ROLES)).filter(java.util.Objects::nonNull)
+                    .forEach(roles -> ids.addAll(roles.getKeys(false))));
+        });
+        return ids;
     }
 
     /** The HUD defaults, the game's own settings over them, and the variant's over those if one is given. */
@@ -172,9 +187,9 @@ public final class GameLoader {
     }
 
     private Game parseGame(String id, ConfigReader config, String file, YamlConfiguration own, IdRegistry<Arena> arenas, boolean hasLobby,
-            ConfigurationSection hud, Start start, Predicate<String> knownMessage, TeamPalette palette) {
+            ConfigurationSection hud, Start start, Predicate<String> knownMessage, TeamPalette palette, Set<String> spawnTags) {
         config.refuse("extends", "games don't extend each other; put what differs under variants, or copy the other game's file");
-        var base = parse(id, Optional.empty(), config, arenas, hasLobby, start, knownMessage, palette);
+        var base = parse(id, Optional.empty(), config, arenas, hasLobby, start, knownMessage, palette, spawnTags);
         // Each variant is checked on its own below; here they only count as read.
         var section = config.has(VARIANTS) ? Optional.of(config.section(VARIANTS)) : Optional.<ConfigReader>empty();
         var ids = section.map(ConfigReader::keys).orElse(Set.of());
@@ -207,7 +222,7 @@ public final class GameLoader {
                 continue;
             }
             var reader = reader(file, withHud(hud, own, settings));
-            variants.put(variant, parse(id, Optional.of(variant), reader, arenas, hasLobby, start, knownMessage, palette));
+            variants.put(variant, parse(id, Optional.of(variant), reader, arenas, hasLobby, start, knownMessage, palette, spawnTags));
             try {
                 reader.check();
             } catch (InvalidConfigException e) {
@@ -219,7 +234,7 @@ public final class GameLoader {
 
     /** @param variant empty for the game itself */
     private Variant parse(String id, Optional<String> variant, ConfigReader config, IdRegistry<Arena> arenas, boolean hasLobby,
-            Start defaultStart, Predicate<String> knownMessage, TeamPalette palette) {
+            Start defaultStart, Predicate<String> knownMessage, TeamPalette palette, Set<String> spawnTags) {
         var gametypeId = config.read(settings.gametype());
         var game = gametypes.find(gametypeId).orElse(null);
         if (!gametypeId.isEmpty() && game == null) {
@@ -290,7 +305,8 @@ public final class GameLoader {
             var inRegion = played.isEmpty() ? whole : whole.within(played);
             // Written out, spawns.mode random beats the arena's spawns (made for other games); by default it only stands in for missing ones.
             var arena = forcedRandom && !inRegion.area().isEmpty() ? inRegion.withoutSpawns() : inRegion;
-            var diagnosis = Diagnosis.run(Variant.key(id, variant), arena.id(), new Hosting(arena, game, mostTeams, teams.isPresent(), changesBlocks, featureRegions, !(randomSpawns && !arena.area().isEmpty()) && (game.usesSpawns() || waiting == Waiting.ARENA && arena.waitingSpot().isEmpty()), usesLoot, allFeatures), checks);
+            var diagnosis = Diagnosis.run(Variant.key(id, variant), arena.id(), new Hosting(arena, game, mostTeams, teams.isPresent(), changesBlocks, featureRegions, !(randomSpawns && !arena.area().isEmpty()) && (game.usesSpawns() || waiting == Waiting.ARENA && arena.waitingSpot().isEmpty()), usesLoot, allFeatures,
+                    teams.isPresent() || !roles.isEmpty() ? spawnTags : Set.of()), checks);
             if (diagnosis.isReady()) {
                 playable.add(arena);
             }

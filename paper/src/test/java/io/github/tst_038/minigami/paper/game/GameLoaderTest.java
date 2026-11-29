@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.OptionalInt;
 import java.util.Set;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -675,6 +676,24 @@ class GameLoaderTest {
         assertEquals(List.of("games/fall.yml: teams.size: max-players makes 3 teams; the team-palette in config.yml has 2"),
                 problems(load("{" + variant + "min-players: 3, max-players: 6, teams: {size: 2}}")));
         assertEquals(palette, load("{" + variant + "min-players: 2, max-players: 8, teams: {count: 2}}").entries().find("fall").orElseThrow().base().palette());
+    }
+
+    @Test
+    void aSpawnTaggedForNoTeamOfThePaletteAndNoRoleOfAnyGameIsAFinding() throws Exception {
+        arenas.register(new Arena("tagged", null, List.of(new Arena.Spawn(new Location(null, 0, 64, 0), Optional.of("red")),
+                new Arena.Spawn(new Location(null, 1, 64, 0), Optional.of("aqua")), new Arena.Spawn(new Location(null, 2, 64, 0), Optional.of("seeker"))),
+                Optional.empty(), Optional.empty(), Map.of(), Optional.empty()));
+        var game = "gametype: test, waiting: arena, arenas: [tagged], min-players: 2, max-players: 8, ";
+
+        var loaded = loadAll(Map.of("teams", "{" + game + "teams: {count: 2}}", "roles", "{" + game + "roles: {seeker: {players: 1}, hider: {}}}",
+                "alone", "{" + game + "}"));
+
+        // seeker is the other game's role, so the arena it shares is fine for both; aqua is no team since the palette has none.
+        Function<String, List<String>> findings = id -> loaded.entries().find(id).orElseThrow().base().findings().stream()
+                .map(finding -> finding.code() + " " + finding.values().get("team")).toList();
+        assertEquals(List.of("unknown-spawn-team aqua"), findings.apply("teams"));
+        assertEquals(List.of("unknown-spawn-team aqua"), findings.apply("roles"));
+        assertEquals(List.of(), findings.apply("alone"), "a game without teams or roles doesn't read tags");
     }
 
     @Test

@@ -933,3 +933,5 @@ diagnosis:
   anchor-below-sea: "<red>a spawn at <white>%at%</white> in <white>%area%</white> lies below the terrain's sea level (%sea%)"
   # %spawns%, %teams%
   few-team-spawns: "<yellow>it has %spawns% spawn(s) for up to %teams% teams, so some teams share a spawn"
+  # %team%: what the spawns are tagged for, such as a team the team-palette in config.yml no longer has; %spawns%: how many
+  unknown-spawn-team: "<yellow>%spawns% spawn(s) are tagged for <white>%team%</white>, which is no team or role, so they are no team's own; remove them and add them again for a team"
