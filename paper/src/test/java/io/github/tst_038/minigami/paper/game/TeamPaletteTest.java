@@ -71,6 +71,15 @@ class TeamPaletteTest {
     }
 
     @Test
+    void aTeamMovedOffItsNearestDyeToMakeRoomSharesItWithNoOne() throws Exception {
+        // #ad1668 is nearest red, which the red team has, and takes magenta instead; #d304ed, nearest magenta, then gets purple.
+        var names = "team: { red: Red, rose: Rose, violet: Violet }";
+
+        assertEquals(List.of("Teams red and rose of the team-palette have the same nearest dye, red, so their blocks can't both take it;"
+                + " give rose a colour nearer another dye"), palette("red", "red_dye", "rose", "#ad1668", "violet", "#d304ed").warnings(messages(names)));
+    }
+
+    @Test
     void aPaletteHasTwoToSixteenTeamsWithValidIds() {
         assertThrows(IllegalArgumentException.class, () -> palette("red", "red_dye"));
         assertThrows(IllegalArgumentException.class, () -> new TeamPalette(new LinkedHashMap<>(Map.of("Red", ColourNames.parse("red").orElseThrow(),

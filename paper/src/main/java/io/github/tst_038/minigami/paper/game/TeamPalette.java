@@ -92,14 +92,29 @@ public record TeamPalette(SequencedMap<String, TextColor> colours) {
         var shared = ColourMatch.assign(wanted, dyes);
         var ids = ids();
         for (int i = 0; i < wanted.size(); i++) {
-            int nearest = ColourMatch.assign(List.of(wanted.get(i)), dyes).getFirst();
-            if (nearest != shared.get(i)) {
-                warnings.add("Teams " + ids.get(shared.indexOf(nearest)) + " and " + ids.get(i) + " of the team-palette have the same nearest dye, "
+            int nearest = nearestDye(wanted.get(i), dyes);
+            // Of the teams nearest one dye, the one the match gives it to keeps it, or else the first; each other one is warned about.
+            int holder = shared.indexOf(nearest);
+            if (holder < 0 || nearestDye(wanted.get(holder), dyes) != nearest) {
+                holder = i;
+                for (int j = 0; j < i; j++) {
+                    if (nearestDye(wanted.get(j), dyes) == nearest) {
+                        holder = j;
+                        break;
+                    }
+                }
+            }
+            if (holder != i) {
+                warnings.add("Teams " + ids.get(holder) + " and " + ids.get(i) + " of the team-palette have the same nearest dye, "
                         + DyeColor.values()[nearest].name().toLowerCase(Locale.ROOT) + ", so their blocks can't both take it; give "
                         + ids.get(i) + " a colour nearer another dye");
             }
         }
         return warnings;
+    }
+
+    private static int nearestDye(int colour, List<Integer> dyes) {
+        return ColourMatch.assign(List.of(colour), dyes).getFirst();
     }
 
     /** Whether any part of the name has a colour other than the team's: MiniMessage puts a tag's colour on the text after it. */
