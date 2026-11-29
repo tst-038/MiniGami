@@ -35,13 +35,15 @@ final class NameTag {
     private final TextDisplay face;
     /** Removes both displays; owned by the match's scope, so they go with it even if nothing else removes them. */
     private final Scope scope;
+    private final List<Removal> removals;
     private TagVisibility.Owner state;
 
-    private NameTag(UUID owner, TextDisplay veil, TextDisplay face, Scope scope, TagVisibility.Owner state) {
+    private NameTag(UUID owner, TextDisplay veil, TextDisplay face, Scope scope, List<Removal> removals, TagVisibility.Owner state) {
         this.owner = owner;
         this.veil = veil;
         this.face = face;
         this.scope = scope;
+        this.removals = removals;
         this.state = state;
     }
 
@@ -54,23 +56,25 @@ final class NameTag {
     static Optional<NameTag> attach(Player player, Component name, TagVisibility.Owner state, Scope match) {
         var where = player.getLocation();
         var scope = match.child();
-        var veil = scope.register(new Removal(where.getWorld().spawn(where, TextDisplay.class, display -> {
+        var veilRemoval = scope.register(new Removal(where.getWorld().spawn(where, TextDisplay.class, display -> {
             style(display, name);
             display.setDefaultBackground(true);
             display.setTextOpacity(FAINT);
-        }))).display();
-        var face = scope.register(new Removal(where.getWorld().spawn(where, TextDisplay.class, display -> {
+        })));
+        var faceRemoval = scope.register(new Removal(where.getWorld().spawn(where, TextDisplay.class, display -> {
             style(display, name);
             display.setDefaultBackground(false);
             display.setBackgroundColor(CLEAR);
             display.setSeeThrough(false);
             display.setBrightness(FULL_BRIGHT);
-        }))).display();
+        })));
+        var veil = veilRemoval.display();
+        var face = faceRemoval.display();
         if (!player.addPassenger(veil) || !player.addPassenger(face)) {
             scope.close();
             return Optional.empty();
         }
-        var tag = new NameTag(player.getUniqueId(), veil, face, scope, state);
+        var tag = new NameTag(player.getUniqueId(), veil, face, scope, List.of(veilRemoval, faceRemoval), state);
         tag.look(TagVisibility.look(state.sneaking()));
         return Optional.of(tag);
     }
@@ -147,11 +151,34 @@ final class NameTag {
         scope.close();
     }
 
-    private record Removal(TextDisplay display) implements AutoCloseable {
+    /** Removes the tag while something else is removing one of its displays, which mustn't be removed again from within its own removal. */
+    void removeAround(UUID going) {
+        removals.stream().filter(removal -> removal.display().getUniqueId().equals(going)).forEach(Removal::forget);
+        scope.close();
+    }
+
+    private static final class Removal implements AutoCloseable {
+
+        private final TextDisplay display;
+        private boolean forgotten;
+
+        Removal(TextDisplay display) {
+            this.display = display;
+        }
+
+        TextDisplay display() {
+            return display;
+        }
+
+        void forget() {
+            forgotten = true;
+        }
 
         @Override
         public void close() {
-            display.remove();
+            if (!forgotten) {
+                display.remove();
+            }
         }
     }
 }

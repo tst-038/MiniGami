@@ -22,6 +22,7 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
+import org.bukkit.event.entity.EntityRemoveEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerGameModeChangeEvent;
@@ -108,6 +109,21 @@ public final class MatchNameTags {
                 event.setCancelled(true);
             }
         });
+        // A display someone else removed (/kill, another plugin) is replaced through the normal path, at once: the event comes
+        // before the entity changes, and spawning then is as safe as anywhere in a tick. Ours are no longer in owners by then.
+        on(EntityRemoveEvent.class, EventPriority.MONITOR, event -> {
+            var owner = owners.get(event.getEntity().getUniqueId());
+            if (owner == null) {
+                return;
+            }
+            var tag = tags.remove(owner);
+            tag.displays().forEach(owners::remove);
+            tag.removeAround(event.getEntity().getUniqueId());
+            var player = plugin.getServer().getPlayer(owner);
+            if (player != null && rebuilds(event.getCause())) {
+                update(player);
+            }
+        });
         // One that comes off anyway, as its player leaves the world, is removed at once rather than left floating.
         on(EntityDismountEvent.class, EventPriority.MONITOR, event -> {
             var owner = owners.get(event.getEntity().getUniqueId());
@@ -115,6 +131,14 @@ public final class MatchNameTags {
                 detach(owner);
             }
         });
+    }
+
+    /**
+     * Whether a tag whose display someone else removed is made again. Not when its chunk or its player's connection goes: the
+     * world is unloading there, and the player's own events bring the tag back when they return.
+     */
+    static boolean rebuilds(EntityRemoveEvent.Cause cause) {
+        return cause != EntityRemoveEvent.Cause.UNLOAD && cause != EntityRemoveEvent.Cause.PLAYER_QUIT;
     }
 
     /** Removal clears a display's validity before it is dismounted, so our own removals pass, as do those of a player leaving or dying. */
