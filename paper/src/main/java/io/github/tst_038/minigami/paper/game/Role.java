@@ -1,5 +1,6 @@
 package io.github.tst_038.minigami.paper.game;
 
+import io.github.tst_038.minigami.core.nametag.NameTags;
 import io.github.tst_038.minigami.api.feature.Feature;
 import io.github.tst_038.minigami.core.team.RoleShare;
 import java.util.List;

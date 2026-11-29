@@ -1,5 +1,6 @@
 package io.github.tst_038.minigami.paper.game;
 
+import io.github.tst_038.minigami.core.nametag.NameTags;
 import io.github.tst_038.minigami.api.config.ConfigReader;
 import io.github.tst_038.minigami.api.config.setting.Kind;
 import io.github.tst_038.minigami.api.config.setting.Setting;

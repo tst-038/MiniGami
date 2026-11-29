@@ -1,5 +1,6 @@
 package io.github.tst_038.minigami.paper.match;
 
+import io.github.tst_038.minigami.core.nametag.NameTags;
 import io.github.tst_038.minigami.core.scope.Scope;
 import java.util.HashMap;
 import java.util.Map;
@@ -48,7 +49,7 @@ final class ScoreboardTeams {
      *
      * @param nameTags who sees the name tags of the team's members
      */
-    void put(Player player, String teamId, Component name, OptionStatus nameTags) {
+    void put(Player player, String teamId, Component name, NameTags nameTags) {
         var team = teams.computeIfAbsent(teamId, id -> register(id, name, nameTags));
         remove(player.getUniqueId());
         join(player, team);
@@ -94,8 +95,20 @@ final class ScoreboardTeams {
         }
     }
 
+    /**
+     * Bukkit's status for who sees the tags. The status names the teams the hiding applies to, so "for other teams" hides
+     * the tags from them and shows them to the team itself.
+     */
+    static OptionStatus status(NameTags nameTags) {
+        return switch (nameTags) {
+            case EVERYONE -> OptionStatus.ALWAYS;
+            case TEAMMATES -> OptionStatus.FOR_OTHER_TEAMS;
+            case NOBODY -> OptionStatus.NEVER;
+        };
+    }
+
     /** One left behind by a crash is replaced. */
-    private Team register(String teamId, Component name, OptionStatus nameTags) {
+    private Team register(String teamId, Component name, NameTags nameTags) {
         var teamName = namePrefix + teamId;
         var leftover = scoreboard.getTeam(teamName);
         if (leftover != null) {
@@ -106,7 +119,7 @@ final class ScoreboardTeams {
         team.color(colours.legacy(teamId));
         team.setAllowFriendlyFire(false);
         team.setCanSeeFriendlyInvisibles(true);
-        team.setOption(Option.NAME_TAG_VISIBILITY, nameTags);
+        team.setOption(Option.NAME_TAG_VISIBILITY, status(nameTags));
         scope.register(() -> {
             if (scoreboard.getTeam(teamName) == team) {
                 team.unregister();

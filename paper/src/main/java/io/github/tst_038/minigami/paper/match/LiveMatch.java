@@ -1073,7 +1073,7 @@ public final class LiveMatch {
 
     private void toScoreboardTeam(Player player, String teamId) {
         var role = variant.role(teamId);
-        scoreboardTeams.put(player, teamId, teamName(teamId), role.flatMap(Role::nameTags).orElse(variant.nameTags()).status());
+        scoreboardTeams.put(player, teamId, teamName(teamId), role.flatMap(Role::nameTags).orElse(variant.nameTags()));
     }
 
     private Optional<String> teamOf(UUID id) {
