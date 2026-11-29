@@ -7,6 +7,8 @@ import io.github.tst_038.minigami.core.scope.Scope;
 import io.papermc.paper.event.player.PlayerTrackEntityEvent;
 import io.papermc.paper.event.player.PlayerUntrackEntityEvent;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -60,6 +62,8 @@ public final class MatchNameTags {
     private final Map<UUID, NameTag> tags = new HashMap<>();
     /** The owner of each display, to know one of ours when it is dismounted. */
     private final Map<UUID, UUID> owners = new HashMap<>();
+    /** Players whose tag is being made again right now, so a display removed as it is made doesn't start another. */
+    private final Set<UUID> rebuilding = new HashSet<>();
 
     /**
      * @param scope the match's; the tags and listeners go with it
@@ -120,8 +124,19 @@ public final class MatchNameTags {
             tag.displays().forEach(owners::remove);
             tag.removeAround(event.getEntity().getUniqueId());
             var player = plugin.getServer().getPlayer(owner);
-            if (player != null && rebuilds(event.getCause())) {
+            if (player == null || !rebuilds(event.getCause(), false)) {
+                return;
+            }
+            if (!rebuilds(event.getCause(), rebuilding.contains(owner))) {
+                plugin.getLogger().warning("The name tag of " + player.getName() + " was removed (" + event.getCause()
+                        + ") while it was being made again, so they have none for now; another plugin removes text displays as they appear");
+                return;
+            }
+            rebuilding.add(owner);
+            try {
                 update(player);
+            } finally {
+                rebuilding.remove(owner);
             }
         });
         // One that comes off anyway, as its player leaves the world, is removed at once rather than left floating.
@@ -135,10 +150,13 @@ public final class MatchNameTags {
 
     /**
      * Whether a tag whose display someone else removed is made again. Not when its chunk or its player's connection goes: the
-     * world is unloading there, and the player's own events bring the tag back when they return.
+     * world is unloading there, and the player's own events bring the tag back when they return. Nor when it is removed while
+     * it is being made again, which would make it again without end.
+     *
+     * @param rebuilding whether this player's tag is being made again further up the same call
      */
-    static boolean rebuilds(EntityRemoveEvent.Cause cause) {
-        return cause != EntityRemoveEvent.Cause.UNLOAD && cause != EntityRemoveEvent.Cause.PLAYER_QUIT;
+    static boolean rebuilds(EntityRemoveEvent.Cause cause, boolean rebuilding) {
+        return !rebuilding && cause != EntityRemoveEvent.Cause.UNLOAD && cause != EntityRemoveEvent.Cause.PLAYER_QUIT;
     }
 
     /** Removal clears a display's validity before it is dismounted, so our own removals pass, as do those of a player leaving or dying. */
