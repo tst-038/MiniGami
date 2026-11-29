@@ -19,33 +19,48 @@ final class TeamColours {
     /** Sorted, so ties always go the same way. */
     private static final List<NamedTextColor> LEGACY = NamedTextColor.NAMES.values().stream().sorted(Comparator.comparingInt(TextColor::value)).toList();
 
-    private final Map<String, TextColor> colours;
+    private final Map<String, TextColor> colours = new HashMap<>();
     private final Map<String, NamedTextColor> legacy = new HashMap<>();
 
-    /** @param colours every team the match can have, by id, in the order teams are handed out */
+    /** @param colours the teams the match is known to have, by id, in the order teams are handed out */
     TeamColours(SequencedMap<String, TextColor> colours) {
-        this.colours = Map.copyOf(colours);
-        var chosen = ColourMatch.assign(colours.values().stream().map(TextColor::value).toList(), LEGACY.stream().map(TextColor::value).toList());
+        this.colours.putAll(colours);
+        var chosen = ColourMatch.assign(colours.values().stream().map(TextColor::value).toList(), values(LEGACY));
         var ids = List.copyOf(colours.keySet());
         for (int i = 0; i < ids.size(); i++) {
             legacy.put(ids.get(i), LEGACY.get(chosen.get(i)));
         }
     }
 
-    /**
-     * A team beyond those given, which only an admin adding players past the maximum makes, has the
-     * colour it is named after.
-     *
-     * @throws java.util.NoSuchElementException for a team that is neither given nor named after a colour
-     */
     TextColor colour(String teamId) {
-        var colour = colours.get(teamId);
-        return colour != null ? colour : NamedTextColor.NAMES.valueOrThrow(teamId);
+        add(teamId);
+        return colours.get(teamId);
     }
 
-    // shortcut: a team beyond those given may share a legacy colour; give it a free one if over-full matches become common.
     NamedTextColor legacy(String teamId) {
-        var colour = legacy.get(teamId);
-        return colour != null ? colour : NamedTextColor.nearestTo(colour(teamId));
+        add(teamId);
+        return legacy.get(teamId);
+    }
+
+    /**
+     * A team not known at the start, such as one more formed after an admin added players past the
+     * maximum, gets its colours the first time it is asked for and keeps them: the colour it is named
+     * after, if any, and the nearest legacy colour still free. One not named after a colour takes the
+     * first free legacy colour as its colour too.
+     */
+    private void add(String teamId) {
+        if (legacy.containsKey(teamId)) {
+            return;
+        }
+        var free = LEGACY.stream().filter(candidate -> !legacy.containsValue(candidate)).toList();
+        var pool = free.isEmpty() ? LEGACY : free;
+        var named = NamedTextColor.NAMES.value(teamId);
+        var chosen = named == null ? pool.getFirst() : pool.get(ColourMatch.assign(List.of(named.value()), values(pool)).getFirst());
+        colours.put(teamId, named == null ? chosen : named);
+        legacy.put(teamId, chosen);
+    }
+
+    private static List<Integer> values(List<NamedTextColor> colours) {
+        return colours.stream().map(TextColor::value).toList();
     }
 }

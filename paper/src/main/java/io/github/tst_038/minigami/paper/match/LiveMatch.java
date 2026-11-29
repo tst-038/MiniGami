@@ -418,7 +418,7 @@ public final class LiveMatch {
         return teamOf(player.getUniqueId()).map(teamId -> player.name().colorIfAbsent(teamColour(teamId))).orElse(player.name());
     }
 
-    /** Every team the match can have: its roles, then as many teams as its most players make, a role's colour or the colour a team is named after. */
+    /** The teams the match is known to have: its roles, then as many teams as its most players make, a role's colour or the colour a team is named after; any other team gets its colours when it forms. */
     private static TeamColours teamColours(Variant variant) {
         var colours = new LinkedHashMap<String, TextColor>();
         variant.roles().forEach(role -> colours.put(role.id(), role.color()));

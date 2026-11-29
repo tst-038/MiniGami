@@ -1,10 +1,8 @@
 package io.github.tst_038.minigami.paper.match;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.LinkedHashMap;
-import java.util.NoSuchElementException;
 import java.util.SequencedMap;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
@@ -48,11 +46,29 @@ class TeamColoursTest {
     }
 
     @Test
-    void aTeamBeyondThoseGivenHasTheColourItIsNamedAfter() {
-        var colours = of("red", NamedTextColor.RED);
+    void aTeamFormedLaterTakesTheNearestFreeLegacyColourAndKeepsIt() {
+        var colours = of("seeker", NamedTextColor.RED, "blue", NamedTextColor.BLUE);
 
-        assertEquals(NamedTextColor.BLUE, colours.colour("blue"));
+        assertEquals(NamedTextColor.RED, colours.colour("red"));
+        assertEquals(NamedTextColor.GOLD, colours.legacy("red"));
         assertEquals(NamedTextColor.BLUE, colours.legacy("blue"));
-        assertThrows(NoSuchElementException.class, () -> colours.colour("navy"));
+        assertEquals(NamedTextColor.GOLD, colours.legacy("red"));
+    }
+
+    @Test
+    void aTeamNamedAfterNoColourStillGetsAFreeOne() {
+        var colours = of("black", NamedTextColor.BLACK);
+
+        assertEquals(NamedTextColor.DARK_BLUE, colours.colour("ghosts"));
+        assertEquals(NamedTextColor.DARK_BLUE, colours.legacy("ghosts"));
+    }
+
+    @Test
+    void repeatsOnlyOnceAllSixteenAreTaken() {
+        var colours = of();
+        NamedTextColor.NAMES.keys().stream().sorted().forEach(colours::legacy);
+
+        assertEquals(16, NamedTextColor.NAMES.keys().stream().map(colours::legacy).distinct().count());
+        assertEquals(NamedTextColor.BLACK, colours.legacy("seventeenth"));
     }
 }
