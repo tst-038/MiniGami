@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 
 /**
@@ -21,7 +21,7 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
  * @param nameTags who sees the members' name tags, instead of the game's setting
  * @param features per phase, on top of the game's; they only see the role's members
  */
-public record Role(String id, String name, NamedTextColor color, RoleShare share, OptionalInt lives, Optional<String> onOut, Optional<NameTags> nameTags,
+public record Role(String id, String name, TextColor color, RoleShare share, OptionalInt lives, Optional<String> onOut, Optional<NameTags> nameTags,
         Map<String, List<Feature>> features) {
 
     public Role {

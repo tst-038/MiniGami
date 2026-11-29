@@ -66,6 +66,7 @@ import io.github.tst_038.minigami.paper.permission.PlayPermissions;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -130,6 +131,7 @@ public final class LiveMatch {
     /** The spawn each team without spawns of its own was given at the start; its players come back there. */
     private final Map<String, Integer> teamHomes = new HashMap<>();
     private final Lives lives = new Lives(this::livesOf);
+    private final TeamColours colours;
     private final ScoreboardTeams scoreboardTeams;
     private final MatchHud hud;
     /** Participants who quit with a way back, each with the timer that puts them out. */
@@ -189,7 +191,8 @@ public final class LiveMatch {
                 features.onEnter(phase, scope);
             }
         });
-        this.scoreboardTeams = new ScoreboardTeams(plugin.getServer().getScoreboardManager().getMainScoreboard(), arena.id(), match.scope(), plugin.getLogger());
+        this.colours = teamColours(variant);
+        this.scoreboardTeams = new ScoreboardTeams(plugin.getServer().getScoreboardManager().getMainScoreboard(), arena.id(), colours, match.scope(), plugin.getLogger());
         this.hud = new MatchHud(plugin, boards, this, scoreboardTeams::mirror, values);
         match.onResult(result -> {
             recordEnd();
@@ -402,17 +405,26 @@ public final class LiveMatch {
         return messages;
     }
 
-    /** The name of a team or role of this match, in its colour. */
+    /** The name of a team or role of this match, in its colour where the name sets none. */
     public Component teamName(String teamId) {
-        return variant.role(teamId).map(Role::displayName).orElseGet(() -> messages.render("team." + teamId));
+        return variant.role(teamId).map(Role::displayName).orElseGet(() -> messages.render("team." + teamId)).colorIfAbsent(teamColour(teamId));
+    }
+
+    public TextColor teamColour(String teamId) {
+        return colours.colour(teamId);
     }
 
     public Component playerName(Player player) {
-        return teamOf(player.getUniqueId()).map(teamId -> player.name().colorIfAbsent(teamColor(teamId))).orElse(player.name());
+        return teamOf(player.getUniqueId()).map(teamId -> player.name().colorIfAbsent(teamColour(teamId))).orElse(player.name());
     }
 
-    private NamedTextColor teamColor(String teamId) {
-        return variant.role(teamId).map(Role::color).orElseGet(() -> NamedTextColor.NAMES.valueOrThrow(teamId));
+    /** Every team the match can have: its roles, then as many teams as its most players make, a role's colour or the colour a team is named after. */
+    private static TeamColours teamColours(Variant variant) {
+        var colours = new LinkedHashMap<String, TextColor>();
+        variant.roles().forEach(role -> colours.put(role.id(), role.color()));
+        variant.teams().ifPresent(setup -> TeamSetup.IDS.stream().limit(setup.teamsFor(variant.maxPlayers()))
+                .forEach(id -> colours.putIfAbsent(id, NamedTextColor.NAMES.valueOrThrow(id))));
+        return new TeamColours(colours);
     }
 
     public Audience audience() {
@@ -1054,10 +1066,9 @@ public final class LiveMatch {
         }
     }
 
-    /** A role's team has the role's colour, other teams the colour they are named after. */
     private void toScoreboardTeam(Player player, String teamId) {
         var role = variant.role(teamId);
-        scoreboardTeams.put(player, teamId, teamName(teamId), teamColor(teamId), role.flatMap(Role::nameTags).orElse(variant.nameTags()).status());
+        scoreboardTeams.put(player, teamId, teamName(teamId), role.flatMap(Role::nameTags).orElse(variant.nameTags()).status());
     }
 
     private Optional<String> teamOf(UUID id) {

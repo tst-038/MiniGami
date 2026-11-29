@@ -8,7 +8,6 @@ import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
@@ -16,7 +15,7 @@ import org.bukkit.scoreboard.Team.Option;
 import org.bukkit.scoreboard.Team.OptionStatus;
 
 /**
- * A match's teams on a scoreboard, which colour their members' names, show their name tags as the
+ * A match's teams on a scoreboard, which colour their members' names in the teams' legacy colours, show their name tags as the
  * game says and stop them hurting each other. Everything goes away with the match's scope: the teams, and each member gets the
  * scoreboard team they were in before back.
  */
@@ -25,6 +24,7 @@ final class ScoreboardTeams {
     private final Scoreboard scoreboard;
     /** Keeps the names apart from other matches' teams on the same scoreboard. */
     private final String namePrefix;
+    private final TeamColours colours;
     private final Scope scope;
     private final Logger logger;
     /** Per team id, so a player who switches role joins the same team as the role's first members. */
@@ -35,9 +35,10 @@ final class ScoreboardTeams {
     /**
      * @param arenaId the arena the match plays in, which only one match uses at a time
      */
-    ScoreboardTeams(Scoreboard scoreboard, String arenaId, Scope scope, Logger logger) {
+    ScoreboardTeams(Scoreboard scoreboard, String arenaId, TeamColours colours, Scope scope, Logger logger) {
         this.scoreboard = scoreboard;
         this.namePrefix = "minigami." + arenaId + ".";
+        this.colours = colours;
         this.scope = scope;
         this.logger = logger;
     }
@@ -47,8 +48,8 @@ final class ScoreboardTeams {
      *
      * @param nameTags who sees the name tags of the team's members
      */
-    void put(Player player, String teamId, Component name, NamedTextColor color, OptionStatus nameTags) {
-        var team = teams.computeIfAbsent(teamId, id -> register(id, name, color, nameTags));
+    void put(Player player, String teamId, Component name, OptionStatus nameTags) {
+        var team = teams.computeIfAbsent(teamId, id -> register(id, name, nameTags));
         remove(player.getUniqueId());
         join(player, team);
     }
@@ -68,12 +69,13 @@ final class ScoreboardTeams {
 
     /** Puts the teams as they are now on a player's own scoreboard, so names show in their colours there too. */
     void mirror(Scoreboard board) {
-        for (var team : teams.values()) {
+        for (var teamId : teams.keySet()) {
+            var team = teams.get(teamId);
             var copy = board.getTeam(team.getName());
             if (copy == null) {
                 copy = board.registerNewTeam(team.getName());
                 copy.displayName(team.displayName());
-                copy.color(NamedTextColor.nearestTo(team.color()));
+                copy.color(colours.legacy(teamId));
                 copy.setAllowFriendlyFire(false);
                 copy.setCanSeeFriendlyInvisibles(true);
                 copy.setOption(Option.NAME_TAG_VISIBILITY, team.getOption(Option.NAME_TAG_VISIBILITY));
@@ -93,7 +95,7 @@ final class ScoreboardTeams {
     }
 
     /** One left behind by a crash is replaced. */
-    private Team register(String teamId, Component name, NamedTextColor color, OptionStatus nameTags) {
+    private Team register(String teamId, Component name, OptionStatus nameTags) {
         var teamName = namePrefix + teamId;
         var leftover = scoreboard.getTeam(teamName);
         if (leftover != null) {
@@ -101,7 +103,7 @@ final class ScoreboardTeams {
         }
         var team = scoreboard.registerNewTeam(teamName);
         team.displayName(name);
-        team.color(color);
+        team.color(colours.legacy(teamId));
         team.setAllowFriendlyFire(false);
         team.setCanSeeFriendlyInvisibles(true);
         team.setOption(Option.NAME_TAG_VISIBILITY, nameTags);
