@@ -37,7 +37,6 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Color;
 import org.bukkit.FireworkEffect;
@@ -556,7 +555,7 @@ public final class MatchHud {
         var values = values(viewer).resolver();
         var names = Stream.of(VALUES.stream(), match.variant().stats().stream().map(Stat::id), roleCounts().keySet().stream(), match.timers().keySet().stream()).flatMap(stream -> stream).distinct();
         published.put(viewer.getUniqueId(), names.collect(Collectors.toMap(name -> name,
-                name -> LegacyComponentSerializer.legacySection().serialize(MiniMessage.miniMessage().deserialize("<" + name + ">", values)))));
+                name -> PlaceholderColours.LEGACY.serialize(MiniMessage.miniMessage().deserialize("<" + name + ">", values)))));
     }
 
     /** Before the start the time to it, else the time left of a timed phase, else how long the phase has run; nothing while waiting for players. */
