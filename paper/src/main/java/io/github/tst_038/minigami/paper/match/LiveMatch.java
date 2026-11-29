@@ -34,6 +34,7 @@ import io.github.tst_038.minigami.paper.arena.Arena;
 import io.github.tst_038.minigami.paper.arena.ArenaMaps;
 import io.github.tst_038.minigami.paper.config.Settings.PlayerColours;
 import io.github.tst_038.minigami.core.nametag.NameTags;
+import io.github.tst_038.minigami.paper.namecolour.MatchListNames;
 import io.github.tst_038.minigami.paper.nametag.MatchNameTags;
 import io.github.tst_038.minigami.paper.hud.MatchHud;
 import io.github.tst_038.minigami.paper.hud.MatchValues;
@@ -138,6 +139,7 @@ public final class LiveMatch {
     private final ScoreboardTeams scoreboardTeams;
     /** Empty when the server leaves the name above the head to vanilla or another plugin. */
     private final Optional<MatchNameTags> nameTags;
+    private final Optional<MatchListNames> listNames;
     private final MatchHud hud;
     /** Participants who quit with a way back, each with the timer that puts them out. */
     private final Map<UUID, MatchClock.Task> away = new HashMap<>();
@@ -201,6 +203,8 @@ public final class LiveMatch {
         this.scoreboardTeams = new ScoreboardTeams(plugin.getServer().getScoreboardManager().getMainScoreboard(), arena.id(), colours, playerColours.nameTag(),
                 match.scope(), plugin.getLogger());
         this.nameTags = playerColours.nameTag() ? Optional.of(new MatchNameTags(plugin, match.scope(), this::wearing, this::teamInMatch)) : Optional.empty();
+        this.listNames = playerColours.tabList() || playerColours.chat()
+                ? Optional.of(new MatchListNames(match.scope(), playerColours.tabList(), playerColours.chat(), this::listColour)) : Optional.empty();
         this.hud = new MatchHud(plugin, boards, this, scoreboardTeams::mirror, values);
         match.onResult(result -> {
             recordEnd();
@@ -1085,6 +1089,12 @@ public final class LiveMatch {
     private void toScoreboardTeam(Player player, String teamId) {
         scoreboardTeams.put(player, teamId, teamName(teamId), nameTagsOf(teamId));
         nameTags.ifPresent(tags -> tags.update(player));
+        listNames.ifPresent(names -> names.update(player));
+    }
+
+    /** The colour of a member's team for their tab list and chat names, also while they are out or waiting to respawn; none for anyone else. */
+    private Optional<TextColor> listColour(UUID id) {
+        return members.contains(id) ? teamOf(id).map(this::teamColour) : Optional.empty();
     }
 
     /** Who sees the name tags of the team's members: its role's setting, else the game's. */
@@ -1345,6 +1355,7 @@ public final class LiveMatch {
     private void restore(UUID id) {
         // First: their own state may put them back in another world, which a player carrying a tag can't be sent to.
         nameTags.ifPresent(tags -> tags.detach(id));
+        listNames.ifPresent(names -> names.release(id));
         stopRespawning(id);
         scoreboardTeams.remove(id);
         hud.hide(id);
