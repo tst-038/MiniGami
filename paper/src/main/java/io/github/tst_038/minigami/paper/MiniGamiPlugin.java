@@ -350,6 +350,7 @@ public final class MiniGamiPlugin extends JavaPlugin {
                     waiting.add(next);
                 }
                 messages.replace(messageTexts);
+                loadedSettings.settings().teamPalette().warnings(messages).forEach(getLogger()::warning);
                 var boards = settings.leaderboards();
                 settings = loadedSettings.settings();
                 if (leaderboardRefresh == null || !settings.leaderboards().equals(boards)) {
