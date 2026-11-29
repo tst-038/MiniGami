@@ -1,5 +1,6 @@
 package io.github.tst_038.minigami.paper.match;
 
+import io.github.tst_038.minigami.api.colour.ColourNames;
 import io.github.tst_038.minigami.core.colour.ColourMatch;
 import java.util.HashMap;
 import java.util.List;
@@ -15,11 +16,8 @@ import net.kyori.adventure.text.format.TextColor;
  */
 final class TeamColours {
 
-    /** In the order of their codes, 0 to f, so ties always go the same way. */
-    private static final List<NamedTextColor> LEGACY = List.of(NamedTextColor.BLACK, NamedTextColor.DARK_BLUE, NamedTextColor.DARK_GREEN,
-            NamedTextColor.DARK_AQUA, NamedTextColor.DARK_RED, NamedTextColor.DARK_PURPLE, NamedTextColor.GOLD, NamedTextColor.GRAY,
-            NamedTextColor.DARK_GRAY, NamedTextColor.BLUE, NamedTextColor.GREEN, NamedTextColor.AQUA, NamedTextColor.RED,
-            NamedTextColor.LIGHT_PURPLE, NamedTextColor.YELLOW, NamedTextColor.WHITE);
+    /** In the order of their codes, so ties always go the same way. */
+    private static final List<NamedTextColor> LEGACY = ColourNames.TEXT_COLOURS;
 
     private final Map<String, TextColor> colours = new HashMap<>();
     private final Map<String, NamedTextColor> legacy = new HashMap<>();

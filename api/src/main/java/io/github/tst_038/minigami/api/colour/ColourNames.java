@@ -27,6 +27,12 @@ public final class ColourNames {
     private static final String DYE_SUFFIX = "_dye";
     private static final String HEX_HINT = "#rrggbb";
 
+    /** The 16 text colours, in the order of their codes (0 to f), the order players know them in. */
+    public static final List<NamedTextColor> TEXT_COLOURS = List.of(NamedTextColor.BLACK, NamedTextColor.DARK_BLUE, NamedTextColor.DARK_GREEN,
+            NamedTextColor.DARK_AQUA, NamedTextColor.DARK_RED, NamedTextColor.DARK_PURPLE, NamedTextColor.GOLD, NamedTextColor.GRAY,
+            NamedTextColor.DARK_GRAY, NamedTextColor.BLUE, NamedTextColor.GREEN, NamedTextColor.AQUA, NamedTextColor.RED,
+            NamedTextColor.LIGHT_PURPLE, NamedTextColor.YELLOW, NamedTextColor.WHITE);
+
     private ColourNames() {
     }
 
@@ -43,9 +49,9 @@ public final class ColourNames {
         return dye(name.endsWith(DYE_SUFFIX) ? name.substring(0, name.length() - DYE_SUFFIX.length()) : name).map(ColourNames::of);
     }
 
-    /** The values worth offering for completion: every text colour, every {@code _dye} and a hex hint. */
+    /** The values worth offering for completion: every text colour, every {@code _dye} and a hex hint, in that order. */
     public static List<String> names() {
-        var names = new ArrayList<>(NamedTextColor.NAMES.keys());
+        var names = new ArrayList<>(textColourNames());
         names.addAll(dyeNames());
         names.add(HEX_HINT);
         return names;
@@ -53,8 +59,8 @@ public final class ColourNames {
 
     /** What a bad value should say it could have been. */
     public static String accepted() {
-        return HEX_HINT + ", a text colour (" + String.join(", ", NamedTextColor.NAMES.keys()) + "), a dye as <dye>_dye ("
-                + String.join(", ", dyeNames()) + ") or the name of a dye that is no text colour (" + String.join(", ", dyeOnlyNames()) + ")";
+        return "a text colour (" + String.join(", ", textColourNames()) + "), a dye as <dye>_dye (" + String.join(", ", dyeNames())
+                + "), the name of a dye that is no text colour (" + String.join(", ", dyeOnlyNames()) + ") or " + HEX_HINT;
     }
 
     // DyeColor.getColor() is the colour dyed leather, banners and wool show, the closest the platform has to a dye "as it looks".
@@ -66,6 +72,11 @@ public final class ColourNames {
         return Arrays.stream(DyeColor.values()).filter(dye -> dye.name().toLowerCase(Locale.ROOT).equals(name)).findFirst();
     }
 
+    private static List<String> textColourNames() {
+        return TEXT_COLOURS.stream().map(NamedTextColor.NAMES::keyOrThrow).toList();
+    }
+
+    // Dyes in the order of DyeColor, which is the order of their ids.
     private static List<String> dyeNames() {
         return Arrays.stream(DyeColor.values()).map(dye -> dye.name().toLowerCase(Locale.ROOT) + DYE_SUFFIX).toList();
     }
