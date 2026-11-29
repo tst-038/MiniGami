@@ -250,7 +250,7 @@ for instance `minigami.schedule.join.hour-game-solo`.
 
 ```
 plugins/MiniGami/
-├── config.yml              lobby, team palette, HUD (sidebar, boss bar, titles, sounds), match start timer, parties, leaderboards
+├── config.yml              lobby, team palette, name tags, HUD (sidebar, boss bar, titles, sounds), match start timer, parties, leaderboards
 ├── messages/en.yml         every message players see (MiniMessage)
 ├── arenas/<id>/arena.yml   world, spawns, regions, waiting spot (+ saved map)
 ├── games/<id>.yml          one file per game, with its variants
@@ -317,6 +317,49 @@ darker than before. Teams 5 to 16 are new ids: `aqua`, `light_purple`, `gold`, `
     white: white, dark_green: dark_green, dark_blue: dark_blue, dark_aqua: dark_aqua, dark_purple: dark_purple, gray: gray,
     dark_gray: dark_gray, black: black, dark_red: dark_red }
   ```
+
+### Name tags
+
+During a match MiniGami shows its own name above each player's head, in exactly the team colour (the vanilla tag only
+knows the 16 text colours). It looks like the vanilla one: a dark background, faint through walls, dimmed and only seen
+up close while the player sneaks. Who sees it follows the game's `name-tags:` setting (`everyone`, `teammates` or
+`nobody`, a role can set its own), and as in vanilla an invisible player's tag shows only to their team and to players in
+spectator mode. Nobody sees their own. The tags are text displays riding the players, never saved with the world, so
+a crash or restart leaves none behind. The vanilla tag is hidden while a match runs and comes back after it.
+
+```yaml
+# config.yml
+player-colours:
+  name-tag: true   # false: no tags of our own; the vanilla tag shows in the nearest of the 16 colours, as in 1.7
+```
+
+Turn it off when another plugin draws the names above heads. Things to know:
+
+- **TAB.** TAB's name tag feature (`scoreboard-teams` in TAB's `config.yml`) puts every player in TAB's own teams and keeps
+  other plugins' teams out, so the vanilla tag shows again next to ours and `teammates` no longer hides tags from other
+  teams. Turn it off for players in a match with its `disable-condition`, for example by the arena worlds, or by
+  MiniGami's `%mg_match_game%`, which is empty outside a match (TAB conditions take PlaceholderAPI placeholders, and
+  `%placeholder%!=` means "not empty"):
+
+  ```yaml
+  # plugins/TAB/config.yml
+  scoreboard-teams:
+    enabled: true
+    disable-condition: '%mg_match_game%!='   # or '%world%=arena_world'
+  ```
+
+  See TAB's wiki, [Nametags](https://github.com/NEZNAMY/TAB/wiki/Feature-guide:-Nametags) (`disable-condition`) and
+  [Conditional placeholders](https://github.com/NEZNAMY/TAB/wiki/Feature-guide:-Conditional-placeholders) (operators,
+  `;` for and, `|` for or).
+- **Tracking range.** A player is seen as far as `entity-tracking-range.players` in `spigot.yml`, a tag as far as
+  `entity-tracking-range.display` (both 128 by default), and a player carrying a tag is sent to others as far as the larger
+  of the two. Keep `display` at or below `players` if you lowered `players`.
+- **Teleports to another world.** A player with something riding them can't be teleported to another world. MiniGami
+  takes the tag off first when it moves a player, but another plugin that sends a match player to another world during the
+  match is refused. `MiniGamiPlayers.isInMatch` tells such a plugin who is in a match.
+- **Other scoreboards.** The vanilla tag is hidden through the match's scoreboard teams, which MiniGami also puts on the
+  boards it shows (its own sidebar and boards claimed through its API). A viewer that another plugin gave a scoreboard of
+  its own sees the vanilla tag under ours.
 
 ## Game nights
 
