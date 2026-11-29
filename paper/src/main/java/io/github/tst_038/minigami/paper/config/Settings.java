@@ -14,12 +14,23 @@ import org.bukkit.configuration.ConfigurationSection;
  * @param start how matches start, for every game that doesn't set its own
  * @param partyInviteSeconds how long a party invite can be accepted
  * @param teamPalette the teams games hand out, in order
+ * @param playerColours where a match shows its players' team colours
  */
 public record Settings(Optional<Location> lobby, int blocksPerTick, ConfigurationSection hud, Start start, int partyInviteSeconds,
-        LeaderboardSettings leaderboards, TeamPalette teamPalette) {
+        LeaderboardSettings leaderboards, TeamPalette teamPalette, PlayerColours playerColours) {
 
     public static final Settings DEFAULTS = new Settings(Optional.empty(), SettingsLoader.DEFAULT_BLOCKS_PER_TICK, SettingsLoader.bundledHud(),
-            Start.DEFAULT, SettingsLoader.DEFAULT_PARTY_INVITE_SECONDS, LeaderboardSettings.DEFAULT, SettingsLoader.bundledPalette());
+            Start.DEFAULT, SettingsLoader.DEFAULT_PARTY_INVITE_SECONDS, LeaderboardSettings.DEFAULT, SettingsLoader.bundledPalette(), PlayerColours.DEFAULT);
+
+    /**
+     * Where a match shows a player's team colour; each part can be left to another plugin that owns it.
+     *
+     * @param nameTag MiniGami's own name tag above the head, in exactly the team colour; off, the vanilla one in the nearest legacy colour
+     */
+    public record PlayerColours(boolean nameTag) {
+
+        public static final PlayerColours DEFAULT = new PlayerColours(true);
+    }
 
     /**
      * @param size how many players a board shows

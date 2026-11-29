@@ -43,6 +43,14 @@ team-palette:
   cyan: cyan_dye
   black: black_dye
 
+# Where a match shows a player's team colour. Turn a part off when another plugin owns it; MiniGami then leaves it
+# alone, and the vanilla colour (the nearest of the 16 text colours) shows there.
+player-colours:
+  # MiniGami's own name above players' heads, in exactly the team colour, with the vanilla look and who-sees-it rules
+  # (the game's name-tags setting, invisibility, sneaking). Off: the vanilla name tag. A name-tag plugin such as TAB must
+  # leave match players alone for this to show; see the README.
+  name-tag: true
+
 parties:
   # How long a party invite can be accepted.
   invite-seconds: 60

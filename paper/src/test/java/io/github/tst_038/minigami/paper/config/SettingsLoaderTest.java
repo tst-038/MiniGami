@@ -86,7 +86,18 @@ class SettingsLoaderTest {
             assertEquals(List.of(), loaded.problems());
             assertEquals(Start.DEFAULT, loaded.settings().start());
             assertEquals(Settings.LeaderboardSettings.DEFAULT, loaded.settings().leaderboards());
+            assertEquals(Settings.PlayerColours.DEFAULT, loaded.settings().playerColours());
         }
+    }
+
+    @Test
+    void nameTagsAreOnUnlessTheFileTurnsThemOff() {
+        assertTrue(load("").settings().playerColours().nameTag());
+
+        var loaded = load("player-colours: { name-tag: false }");
+
+        assertEquals(List.of(), loaded.problems());
+        assertEquals(new Settings.PlayerColours(false), loaded.settings().playerColours());
     }
 
     @Test

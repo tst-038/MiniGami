@@ -9,6 +9,7 @@ import io.github.tst_038.minigami.api.config.YamlFiles;
 import io.github.tst_038.minigami.api.config.setting.Kind;
 import io.github.tst_038.minigami.api.config.setting.Setting;
 import io.github.tst_038.minigami.paper.config.Settings.LeaderboardSettings;
+import io.github.tst_038.minigami.paper.config.Settings.PlayerColours;
 import io.github.tst_038.minigami.paper.game.Start;
 import io.github.tst_038.minigami.paper.game.TeamPalette;
 import java.io.IOException;
@@ -54,6 +55,10 @@ public final class SettingsLoader {
             "how often leaderboards are read again from storage").orElse(LeaderboardSettings.DEFAULT.refreshSeconds());
     private static final Setting<ConfigReader> LEADERBOARDS = Setting.of("leaderboards", Kind.section(List.of(LEADERBOARD_SIZE, LEADERBOARD_REFRESH_SECONDS)),
             "leaderboards");
+    private static final Setting<Boolean> NAME_TAG = Setting.of("name-tag", Kind.bool(),
+            "whether MiniGami shows its own name tag above players' heads in the team colour").orElse(PlayerColours.DEFAULT.nameTag());
+    private static final Setting<ConfigReader> PLAYER_COLOURS = Setting.of("player-colours", Kind.section(List.of(NAME_TAG)),
+            "where a match shows its players' team colours");
     private static final Setting<Map<String, TextColor>> TEAM_PALETTE = Setting.of("team-palette", Kind.each("team", List::of, Kind.colour()),
             "the teams games hand out, in order: each an id and its colour");
 
@@ -179,6 +184,7 @@ public final class SettingsLoader {
         var boards = reader.read(LEADERBOARDS);
         var leaderboards = new LeaderboardSettings(boards.read(LEADERBOARD_SIZE), boards.read(LEADERBOARD_REFRESH_SECONDS));
         var palette = palette(reader, yaml).orElse(Settings.DEFAULTS.teamPalette());
+        var playerColours = new PlayerColours(reader.read(PLAYER_COLOURS).read(NAME_TAG));
         var hud = bundledHud();
         if (reader.has("hud")) {
             reader.section("hud").keys();
@@ -190,7 +196,7 @@ public final class SettingsLoader {
         var keys = YamlFiles.keys(config, reader);
         try {
             reader.check();
-            return new Loaded(new Settings(lobby, blocksPerTick, hud, start, partyInviteSeconds, leaderboards, palette), List.of(), keys);
+            return new Loaded(new Settings(lobby, blocksPerTick, hud, start, partyInviteSeconds, leaderboards, palette, playerColours), List.of(), keys);
         } catch (InvalidConfigException e) {
             return new Loaded(Settings.DEFAULTS, e.problems(), keys);
         }
