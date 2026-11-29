@@ -4,7 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.DyeColor;
@@ -56,6 +60,47 @@ class DyedMaterialsTest {
         assertEquals(Optional.of(DyeColor.LIME), DyedMaterials.dyeLike(NamedTextColor.GREEN));
         assertEquals(Optional.empty(), DyedMaterials.dyeLike(TextColor.color(0x123456)));
         assertEquals(Optional.empty(), DyedMaterials.dyeLike(null));
+    }
+
+    @Test
+    void everyNamedColourHasItsOwnDye() {
+        var dyes = new HashSet<DyeColor>();
+        for (var color : NamedTextColor.NAMES.values()) {
+            assertTrue(dyes.add(DyedMaterials.dyeLike(color).orElseThrow()), color.toString());
+        }
+        assertEquals(16, dyes.size());
+    }
+
+    @Test
+    void aTeamKeepsItsOwnDyeWhileFree() {
+        assertEquals(DyeColor.BLUE, DyedMaterials.dyeFor(NamedTextColor.BLUE, Set.of(DyeColor.RED)));
+        assertEquals(DyeColor.PURPLE, DyedMaterials.dyeFor(NamedTextColor.DARK_BLUE, Set.of(DyeColor.BLUE)));
+        assertEquals(DyeColor.BLUE, DyedMaterials.dyeFor(TextColor.color(0x3344BB), Set.of()));
+    }
+
+    @Test
+    void teamsThatLookAlikeStillGetDifferentDyes() {
+        var first = DyedMaterials.dyeFor(NamedTextColor.BLUE, Set.of());
+        assertFalse(first == DyedMaterials.dyeFor(NamedTextColor.BLUE, Set.of(first)));
+        var hex = DyedMaterials.dyeFor(TextColor.color(0x3344BB), Set.of(DyeColor.BLUE));
+        assertFalse(hex == DyeColor.BLUE);
+    }
+
+    @Test
+    void noTwoOfAllSixteenTeamsShareADye() {
+        var colors = new ArrayList<>(NamedTextColor.NAMES.values());
+        for (var order : List.of(List.copyOf(colors), colors.reversed())) {
+            var taken = new ArrayList<DyeColor>();
+            for (var color : order) {
+                taken.add(DyedMaterials.dyeFor(color, taken));
+            }
+            assertEquals(16, Set.copyOf(taken).size());
+        }
+        var taken = new ArrayList<DyeColor>();
+        for (int i = 0; i < 16; i++) {
+            taken.add(DyedMaterials.dyeFor(NamedTextColor.RED, taken));
+        }
+        assertEquals(16, Set.copyOf(taken).size());
     }
 
     @Test

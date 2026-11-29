@@ -12,6 +12,7 @@ import io.github.tst_038.minigami.core.territory.Territory;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
@@ -68,11 +69,13 @@ final class Painter implements Feature {
         var territory = new Territory();
         var canvas = context.regions(CANVAS);
         var leader = new String[1];
+        // a team keeps the dye it first got, even when the order of teams changes
+        var dyes = new HashMap<String, DyeColor>();
         context.scope().register(context.clock().repeat(1, () -> {
             boolean changed = false;
             for (var player : context.players()) {
                 if (context.roster().find(player.getUniqueId()).filter(Participant::isAlive).isPresent()) {
-                    changed |= paintUnder(context, territory, canvas, player);
+                    changed |= paintUnder(context, dyes, territory, canvas, player);
                 }
             }
             if (changed) {
@@ -82,9 +85,9 @@ final class Painter implements Feature {
     }
 
     /** @return whether any block changed hands */
-    private boolean paintUnder(MatchContext context, Territory territory, List<Region> canvas, Player player) {
+    private boolean paintUnder(MatchContext context, Map<String, DyeColor> dyes, Territory territory, List<Region> canvas, Player player) {
         var id = player.getUniqueId();
-        var color = colorOf(context, id);
+        var color = colorOf(context, dyes, id);
         var lost = new HashMap<UUID, Integer>();
         int painted = 0;
         int stolen = 0;
@@ -100,7 +103,7 @@ final class Painter implements Feature {
             painted++;
             if (previous.isPresent()) {
                 lost.merge(previous.get(), 1, Integer::sum);
-                if (colorOf(context, previous.get()) != color) {
+                if (colorOf(context, dyes, previous.get()) != color) {
                     stolen++;
                 }
             }
@@ -125,16 +128,16 @@ final class Painter implements Feature {
     }
 
     /**
-     * A team paints in its own team colour, in the block family of its turn's colour; a player without a
-     * team, or a team colour no block comes in, takes the next colour in turn.
+     * A team paints in the dye closest to its team colour that no other team of the match has, in the block
+     * family of its turn's colour; a player without a team takes the next colour in turn.
      */
-    private Material colorOf(MatchContext context, UUID id) {
+    private Material colorOf(MatchContext context, Map<String, DyeColor> dyes, UUID id) {
         var teams = context.roster().teams();
         for (int i = 0; i < teams.size(); i++) {
             var team = teams.get(i);
             if (team.ids().contains(id)) {
                 var turn = colors.get(i % colors.size());
-                return team.id().flatMap(name -> DyedMaterials.dyeLike(context.teamName(name).color()))
+                return team.id().map(name -> dyes.computeIfAbsent(name, key -> DyedMaterials.dyeFor(context.teamName(key).color(), dyes.values())))
                         .flatMap(dye -> DyedMaterials.recolour(turn, dye))
                         .orElse(turn);
             }

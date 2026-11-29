@@ -9,6 +9,7 @@ import io.github.tst_038.minigami.core.capture.Capture;
 import io.github.tst_038.minigami.core.roster.MatchTeam;
 import io.github.tst_038.minigami.core.stat.Stat;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -52,6 +53,8 @@ final class CapturePoints implements Feature {
     public void enable(MatchContext context) {
         var points = names.entrySet().stream().map(entry -> new Point(context.region(entry.getKey()).orElseThrow(), entry.getValue(), new Capture<>(captureSeconds, keepCaptured))).toList();
         context.scope().register(() -> points.forEach(point -> point.glass.restore()));
+        // a team keeps the dye it first got, even when the order of teams changes
+        var dyes = new HashMap<String, DyeColor>();
         context.scope().register(context.clock().repeat(20, () -> {
             var teams = context.roster().teams();
             var bar = new ArrayList<Component>();
@@ -63,7 +66,7 @@ final class CapturePoints implements Feature {
                     point.ownerName = name(context, teamOf(teams, alone), alone);
                     context.messages().send(context.audience(), "domination.taken", Placeholder.component("team", point.ownerName), Placeholder.parsed("point", point.name));
                 }
-                var wanted = point.capture.owner().flatMap(owner -> dyeOf(context, teams, owner));
+                var wanted = point.capture.owner().flatMap(owner -> dyeOf(context, dyes, teams, owner));
                 if (!wanted.equals(point.tint)) {
                     point.tint = wanted;
                     wanted.ifPresentOrElse(point.glass::paint, point.glass::restore);
@@ -82,10 +85,13 @@ final class CapturePoints implements Feature {
         }));
     }
 
-    /** The colour of the team that owns a point; none for a player on their own, who has no team colour. */
-    private static Optional<DyeColor> dyeOf(MatchContext context, List<MatchTeam> teams, String owner) {
+    /**
+     * The colour of the team that owns a point, the dye closest to its team colour that no other team has; none
+     * for a player on their own, who has no team colour.
+     */
+    private static Optional<DyeColor> dyeOf(MatchContext context, Map<String, DyeColor> dyes, List<MatchTeam> teams, String owner) {
         return teams.stream().filter(team -> team.id().equals(Optional.of(owner))).findFirst()
-                .flatMap(team -> DyedMaterials.dyeLike(context.teamName(owner).color()));
+                .map(team -> dyes.computeIfAbsent(owner, key -> DyedMaterials.dyeFor(context.teamName(key).color(), dyes.values())));
     }
 
     private static Component state(MatchContext context, Point point, List<MatchTeam> teams, Player alone, int present) {
