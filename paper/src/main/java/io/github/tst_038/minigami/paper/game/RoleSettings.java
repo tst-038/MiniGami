@@ -6,15 +6,15 @@ import io.github.tst_038.minigami.api.config.setting.Setting;
 import io.github.tst_038.minigami.core.team.RoleShare;
 import java.util.List;
 import java.util.Optional;
-import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 
 /** The keys of one role under a game's {@code roles}, and of one rank under its {@code ranks}. */
 final class RoleSettings {
 
     static final Setting<Optional<String>> NAME = Setting.of("name", Kind.optional(Kind.displayText()), "the name players see; left out, the id")
             .orElse(Optional.empty());
-    static final Setting<Optional<String>> COLOR = Setting.of("color", Kind.optional(Kind.text(NamedTextColor.NAMES::keys)),
-            "its colour; left out, the next team colour").orElse(Optional.empty());
+    static final Setting<Optional<TextColor>> COLOR = Setting.of("color", Kind.optional(Kind.colour()),
+            "its colour: #rrggbb, a text colour, or a dye such as red_dye; left out, the next team colour").orElse(Optional.empty());
     static final Setting<Optional<Integer>> PLAYERS = Setting.of("players", Kind.optional(Kind.integer(1, Integer.MAX_VALUE)),
             "how many players it gets; leave out players and per to get everyone left over").orElse(Optional.empty());
     static final Setting<Optional<Integer>> PER = Setting.of("per", Kind.optional(Kind.integer(2, Integer.MAX_VALUE)),

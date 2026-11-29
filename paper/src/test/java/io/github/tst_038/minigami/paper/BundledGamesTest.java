@@ -26,6 +26,8 @@ import java.util.function.Consumer;
 import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.junit.jupiter.api.Test;
 
 class BundledGamesTest {
@@ -88,6 +90,24 @@ class BundledGamesTest {
 
         assertEquals(List.of(), loaded.problems());
         assertEquals(MiniGamiPlugin.EXAMPLE_GAMES.size(), loaded.entries().ids().size());
+    }
+
+    @Test
+    void theBundledRolesKeepTheirTextColours() throws Exception {
+        var arenas = new IdRegistry<Arena>(Arena::id);
+        arenas.register(new Arena("example", null, List.of(), Optional.empty(), Optional.empty(), Map.of(), Optional.empty()));
+
+        var loaded = loader.load(new YamlFiles("games", files, List.of()), arenas, false, resource("config.yml").getConfigurationSection("hud"), io.github.tst_038.minigami.paper.game.Start.DEFAULT, messages::isString);
+
+        var colours = new HashMap<String, TextColor>();
+        for (var id : List.of("hide-and-seek", "infection", "shifting-maze")) {
+            loaded.entries().find(id).orElseThrow().base().roles().forEach(role -> colours.put(id + "." + role.id(), role.color()));
+        }
+        assertEquals(NamedTextColor.RED, colours.get("hide-and-seek.seeker"));
+        assertEquals(NamedTextColor.GREEN, colours.get("hide-and-seek.hider"));
+        assertEquals(NamedTextColor.DARK_GREEN, colours.get("infection.seeker"));
+        assertEquals(NamedTextColor.GREEN, colours.get("infection.hider"));
+        assertEquals(NamedTextColor.DARK_RED, colours.get("shifting-maze.minotaur"));
     }
 
     @Test

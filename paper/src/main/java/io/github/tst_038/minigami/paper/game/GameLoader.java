@@ -32,6 +32,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.GameMode;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -372,16 +373,8 @@ public final class GameLoader {
             }
             var role = section.section(id);
             var name = role.read(RoleSettings.NAME).orElse(id);
-            var color = NamedTextColor.NAMES.valueOrThrow(TeamSetup.IDS.get(roles.size() % TeamSetup.IDS.size()));
-            var text = role.read(RoleSettings.COLOR);
-            if (text.isPresent()) {
-                var named = NamedTextColor.NAMES.value(text.get());
-                if (named == null) {
-                    role.problem(RoleSettings.COLOR.key(), "unknown colour '" + text.get() + "'; colours: " + String.join(", ", NamedTextColor.NAMES.keys()));
-                } else {
-                    color = named;
-                }
-            }
+            TextColor fallback = NamedTextColor.NAMES.valueOrThrow(TeamSetup.IDS.get(roles.size() % TeamSetup.IDS.size()));
+            var color = role.read(RoleSettings.COLOR).orElse(fallback);
             var share = RoleSettings.share(role);
             var lives = role.read(RoleSettings.LIVES).map(OptionalInt::of).orElse(OptionalInt.empty());
             var onOut = role.read(RoleSettings.ON_OUT);

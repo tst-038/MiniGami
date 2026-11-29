@@ -1,6 +1,7 @@
 package io.github.tst_038.minigami.paper.game;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -33,6 +34,8 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import io.github.tst_038.minigami.api.colour.ColourNames;
 import io.github.tst_038.minigami.paper.hud.Hud;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.key.Key;
@@ -672,6 +675,18 @@ class GameLoaderTest {
     }
 
     @Test
+    void aRoleColourIsHexATextColourOrADye() throws Exception {
+        var loaded = load("{gametype: test, min-players: 5, max-players: 8, waiting: arena, arenas: [demo], roles: {"
+                + "a: {color: '#102030', players: 1}, b: {color: DARK_RED, players: 1}, c: {color: light_blue, players: 1}, d: {color: green_dye}, e: {color: green, players: 1}}}");
+
+        assertEquals(List.of(), problems(loaded));
+        var variant = loaded.entries().find("fall").orElseThrow().base();
+        assertEquals(List.of(TextColor.color(0x102030), NamedTextColor.DARK_RED, ColourNames.parse("light_blue_dye").orElseThrow(),
+                ColourNames.parse("green_dye").orElseThrow(), NamedTextColor.GREEN), variant.roles().stream().map(Role::color).toList());
+        assertNotEquals(NamedTextColor.GREEN, variant.role("d").orElseThrow().color());
+    }
+
+    @Test
     void rolesTakeTheirShareAndTeamsSplitThePlayersLeft() throws Exception {
         var loaded = load("{gametype: test, min-players: 4, max-players: 12, waiting: arena, arenas: [demo], "
                 + "roles: {minotaur: {per: 5}}, teams: {count: 2}}");
@@ -877,8 +892,8 @@ class GameLoaderTest {
                 problems(load("{" + variant + "min-players: 2, roles: {a: {players: 1}, b: {per: 5}, c: {}}}")));
         assertEquals(List.of("games/fall.yml: roles.a.per: set either players or per"),
                 problems(load("{" + variant + "min-players: 3, roles: {a: {players: 1, per: 2}, b: {}}}")));
-        assertEquals(List.of("games/fall.yml: roles.a.color: unknown colour 'pink'; colours: " + String.join(", ", NamedTextColor.NAMES.keys())),
-                problems(load("{" + variant + "min-players: 2, roles: {a: {players: 1, color: pink}, b: {}}}")));
+        assertEquals(List.of("games/fall.yml: roles.a.color: unknown colour 'teal'; use " + ColourNames.accepted()),
+                problems(load("{" + variant + "min-players: 2, roles: {a: {players: 1, color: teal}, b: {}}}")));
         assertEquals(List.of("games/fall.yml: roles.Big_One: use lower case letters, digits and dashes"),
                 problems(load("{" + variant + "min-players: 2, roles: {Big_One: {players: 1}, b: {}}}")));
     }
