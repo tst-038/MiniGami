@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.tst_038.minigami.api.config.ConfigProblem;
+import io.github.tst_038.minigami.core.colour.ColourMatch;
 import io.github.tst_038.minigami.paper.game.Start;
 import io.github.tst_038.minigami.paper.game.TeamPalette;
 import java.lang.reflect.Proxy;
@@ -127,8 +128,8 @@ class SettingsLoaderTest {
     void theDefaultPaletteIsTheSixteenDyesWithTheFirstFourIdsAsBefore() {
         var palette = Settings.DEFAULTS.teamPalette();
 
-        assertEquals(List.of("red", "blue", "green", "yellow", "white", "light_blue", "magenta", "orange", "light_gray", "lime", "pink", "gray",
-                "cyan", "purple", "brown", "black"), palette.ids());
+        assertEquals(List.of("red", "blue", "green", "yellow", "light_blue", "magenta", "white", "gray", "orange", "lime", "pink", "light_gray",
+                "brown", "purple", "cyan", "black"), palette.ids());
         palette.ids().forEach(id -> assertEquals(Optional.of(dye(DyeColor.valueOf(id.toUpperCase(Locale.ROOT)))), palette.colour(id), id));
         assertEquals(TextColor.color(0x5E7C16), palette.colour(2), "team 3 is the green dye, darker than the green text colour");
         assertEquals(Settings.DEFAULTS.teamPalette(), load("").settings().teamPalette());
@@ -142,7 +143,7 @@ class SettingsLoaderTest {
         rest.removeAll(order);
         rest.remove(DyeColor.BLACK);
         while (!rest.isEmpty()) {
-            var next = rest.stream().max(Comparator.comparingDouble(dye -> order.stream().mapToDouble(earlier -> redmean(dye, earlier)).min().orElseThrow()))
+            var next = rest.stream().max(Comparator.comparingDouble(dye -> order.stream().mapToDouble(earlier -> distance(dye, earlier)).min().orElseThrow()))
                     .orElseThrow();
             order.add(next);
             rest.remove(next);
@@ -171,7 +172,11 @@ class SettingsLoaderTest {
         assertEquals(Settings.DEFAULTS, loaded.settings());
         var problems = loaded.problems().stream().map(ConfigProblem::toString).sorted(String.CASE_INSENSITIVE_ORDER).toList();
         assertEquals(3, problems.size(), problems.toString());
-        assertTrue(problems.get(0).startsWith("config.yml: team-palette.blue: unknown colour 'sky'; use #rrggbb"), problems.get(0));
+        assertEquals("config.yml: team-palette.blue: unknown colour 'sky'; use a text colour (black, dark_blue, dark_green, dark_aqua, dark_red, "
+                + "dark_purple, gold, gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white), a dye as <dye>_dye (white_dye, orange_dye, "
+                + "magenta_dye, light_blue_dye, yellow_dye, lime_dye, pink_dye, gray_dye, light_gray_dye, cyan_dye, purple_dye, blue_dye, brown_dye, "
+                + "green_dye, red_dye, black_dye), the name of a dye that is no text colour (orange, magenta, light_blue, lime, pink, light_gray, cyan, "
+                + "purple, brown) or #rrggbb", problems.get(0));
         assertEquals("config.yml: team-palette.green_: can't be a team id: use lower case letters, digits, dashes and underscores", problems.get(1));
         assertEquals("config.yml: team-palette.Red: can't be a team id: use lower case letters, digits, dashes and underscores", problems.get(2));
     }
@@ -212,11 +217,8 @@ class SettingsLoaderTest {
         return TextColor.color(dye.getColor().asRGB());
     }
 
-    // The same weighting as the colour matching of teams, so the order follows what MiniGami itself calls near.
-    private static double redmean(DyeColor one, DyeColor other) {
-        int a = one.getColor().asRGB(), b = other.getColor().asRGB();
-        int r1 = a >> 16 & 0xFF, g1 = a >> 8 & 0xFF, b1 = a & 0xFF, r2 = b >> 16 & 0xFF, g2 = b >> 8 & 0xFF, b2 = b & 0xFF;
-        double mean = (r1 + r2) / 2.0;
-        return (2 + mean / 256) * (r1 - r2) * (r1 - r2) + 4 * (g1 - g2) * (g1 - g2) + (2 + (255 - mean) / 256) * (b1 - b2) * (b1 - b2);
+    // The distance teams are matched to colours with, so the order follows what MiniGami itself calls near.
+    private static double distance(DyeColor one, DyeColor other) {
+        return ColourMatch.distance(one.getColor().asRGB(), other.getColor().asRGB());
     }
 }

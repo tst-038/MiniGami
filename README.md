@@ -283,9 +283,9 @@ team-palette:
   blue: blue_dye
   green: green_dye
   yellow: yellow_dye
-  white: white_dye
   light_blue: light_blue_dye
-  # ... magenta, orange, light_gray, lime, pink, gray, cyan, purple, brown, black
+  magenta: magenta_dye
+  # ... white, gray, orange, lime, pink, light_gray, brown, purple, cyan, black
 ```
 
 A colour, here and for a role's `color:`, is written as `#rrggbb`, as a text colour (`red`, `dark_blue`, the same as

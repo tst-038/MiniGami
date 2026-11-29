@@ -66,12 +66,12 @@ class TeamColoursTest {
         var colours = new TeamColours(new LinkedHashMap<>(palette.colours()), palette.colours());
 
         palette.ids().forEach(id -> assertEquals(palette.colour(id).orElseThrow(), colours.colour(id), id));
-        // Redmean nearest, in palette order, each taking the nearest one still free. Blue dye (#3C44AA) is exactly as near to
-        // dark gray as to blue, and dark gray comes first; the last teams get what is left, so black ends on aqua.
-        assertEquals(List.of(NamedTextColor.DARK_RED, NamedTextColor.DARK_GRAY, NamedTextColor.DARK_GREEN, NamedTextColor.YELLOW,
-                NamedTextColor.WHITE, NamedTextColor.DARK_AQUA, NamedTextColor.LIGHT_PURPLE, NamedTextColor.GOLD, NamedTextColor.GRAY,
-                NamedTextColor.GREEN, NamedTextColor.RED, NamedTextColor.BLACK, NamedTextColor.BLUE, NamedTextColor.DARK_PURPLE,
-                NamedTextColor.DARK_BLUE, NamedTextColor.AQUA), palette.ids().stream().map(colours::legacy).toList());
+        // All sixteen at once, as near as they can be in total: each keeps its hue, and only the four gray dyes get grays. Brown
+        // takes red and purple blue, the nearest left once the dyes nearer dark red and the purples have them.
+        assertEquals(List.of(NamedTextColor.DARK_RED, NamedTextColor.DARK_BLUE, NamedTextColor.DARK_GREEN, NamedTextColor.YELLOW,
+                NamedTextColor.AQUA, NamedTextColor.DARK_PURPLE, NamedTextColor.WHITE, NamedTextColor.DARK_GRAY, NamedTextColor.GOLD,
+                NamedTextColor.GREEN, NamedTextColor.LIGHT_PURPLE, NamedTextColor.GRAY, NamedTextColor.RED, NamedTextColor.BLUE,
+                NamedTextColor.DARK_AQUA, NamedTextColor.BLACK), palette.ids().stream().map(colours::legacy).toList());
     }
 
     @Test

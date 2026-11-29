@@ -30,17 +30,17 @@ team-palette:
   blue: blue_dye
   green: green_dye
   yellow: yellow_dye
-  white: white_dye
   light_blue: light_blue_dye
   magenta: magenta_dye
+  white: white_dye
+  gray: gray_dye
   orange: orange_dye
-  light_gray: light_gray_dye
   lime: lime_dye
   pink: pink_dye
-  gray: gray_dye
-  cyan: cyan_dye
-  purple: purple_dye
+  light_gray: light_gray_dye
   brown: brown_dye
+  purple: purple_dye
+  cyan: cyan_dye
   black: black_dye
 
 parties:
