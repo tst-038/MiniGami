@@ -121,7 +121,7 @@ for every game under `start:` in `config.yml`, or for one game or variant with `
 | `paint` | Paint the canvas with a brush: every block you hold is a point, painting over another team's block takes it from them. Most blocks wins. | a `canvas` region and a saved map |
 | `king` | Two teams, each with a King. While the King lives, the team respawns; when the King falls, deaths are final. Last team standing wins; at time-up a living King, then more living members, then more kills. | spawns |
 | `item-race` | A long scramble in a huge arena: loot the starter chests, then find the match's one random target item and right click a deposit with it. First player or team to hand it in wins; time up means nobody does. Deaths are final, PvP is on. | spawns, loot containers, a `deposit` region (any number, `deposit-…`), a `border` region if the game sets a border, and a saved map |
-| `race` | Race round a course of checkpoints to the finish, for one lap or more: on foot, in a boat (`vehicle: boat`) or flying with an elytra from the kit. Skipping checkpoints, using the reset item, landing (`reset-on-landing`) or falling (`reset-drop`) puts a racer back at their last checkpoint, boat and all. Three modes (`mode:`): `race`, where finishers place in the order they finished and the others by how far they got; `elimination`, where the racer in last place is out every time the leader completes a lap; and `time-trial`, where racers go as often as they like until the time is up, every finish starting them over, and their fastest run counts. Each racer's best run per arena is kept with its split times: at every checkpoint and lap they see how far ahead (green) or behind (red) their personal best they are, and finishing faster tells them it's a new personal best. Keeps `fastest-lap`, `best-time` and `top-speed` per arena, and `finishes` and `laps`. See `boat-race.yml` and `elytra-race.yml`. | spawns behind the finish, `checkpoint-1`, `checkpoint-2`, … regions in order and a `finish` region |
+| `race` | Race round a course of checkpoints to the finish, for one lap or more: on foot, in a boat (`vehicle: boat`) or flying with an elytra from the kit. Skipping checkpoints, using the reset item, landing (`reset-on-landing`) or falling (`reset-drop`) puts a racer back at their last checkpoint, boat and all. Three modes (`mode:`): `race`, where finishers place in the order they finished and the others by how far they got; `elimination`, where the racer in last place is out every time the leader completes a lap; and `time-trial`, where racers go as often as they like until the time is up, every finish starting them over, and their fastest run counts. Each racer's best run per arena is kept with its split times: at every checkpoint and lap they see how far ahead (green) or behind (red) their personal best they are, and finishing faster tells them it's a new personal best. Keeps `fastest-lap`, `best-time`, `top-speed` and the fastest time through each section of the course (`section-1`, `section-2`, …) per variant on an arena, and `finishes` and `laps`. A section is the stretch between two gates in a row of a lap: section 1 from the start (or the finish, on later laps) to `checkpoint-1`, section 2 from there to `checkpoint-2`, and the last from the last checkpoint to the finish, so an arena with 3 checkpoints has 4 sections. A section only counts when it was ridden cleanly: being sent back (reset item, missed checkpoint, landing, falling, dying) or teleported during it leaves it out. See `boat-race.yml` and `elytra-race.yml`. | spawns behind the finish, `checkpoint-1`, `checkpoint-2`, … regions in order and a `finish` region |
 | `the-wall` | Teams prepare behind walls; the walls drop and a border closes in. | team spawns, `quarter-1`…`quarter-4`, `fighting` and `border` regions, `wall…` regions and a saved map |
 
 `/mg gametype <id> info` lists a game type's phases, settings and what its arenas need.
@@ -470,12 +470,28 @@ fastest lap. Check them with `/mg stats` and `/mg leaderboard`. A stat that keep
 keeps the best ever rather than adding up, and its leaderboard ranks it the right way round (the lowest time first).
 Every stat is kept per arena too: add `arena <arena>` to either command.
 
-Some stats only mean something on one arena, such as a race's `fastest-lap`, `best-time` and `top-speed`: a lap time only
-compares on the same course. These are kept per arena only. `/mg stats` shows them under the game with a line per arena
-the player raced on (their record there and those stats; click a line for everything on that arena), never as one amount
-over the game, and their leaderboards need an arena: `/mg leaderboard boat-race fastest-lap arena harbor`. They have no
-weekly or monthly boards, and can't be changed with `/mg stats add|set`. Amounts stored over the whole game before an
-update that made a stat per arena stay in the database, but are no longer shown.
+Some stats only mean something on one course: one arena, played in one variant of the game. A race's `fastest-lap`,
+`best-time`, `top-speed` and section times are such stats: a time trial's run of one lap is no race of three laps, and an
+elimination race is ridden differently again, so they are kept per variant on each arena and never added up over variants.
+`/mg stats` shows them under the game with a line per arena and variant the player raced (their record there and those
+stats; click a line for everything on that arena). `/mg stats <player> <game> arena <arena>` shows the record there, then
+a group per variant with its times and its sections on one line:
+
+```
+ Race 4 played, 1 won
+   best race time: 1:35.000
+   fastest lap: 0:30.500
+   top speed (blocks/s): 21.40
+   section 1: 0:12.300 | section 2: 0:09.150 | section 3: 0:08.700
+ Time trial 6 played, 2 won
+   ...
+```
+
+Their leaderboards need an arena, and the game itself counts as a variant of its own there:
+`/mg leaderboard boat-race fastest-lap arena harbor` is the race's own board, `/mg leaderboard boat-race section-2 arena
+harbor time-trial` the time trial's. They have no boards over the game, an arena's variants added up, a week or a month,
+and can't be changed with `/mg stats add|set`. Amounts stored over the whole game before an update that made a stat kept
+per course stay in the database, but are no longer shown.
 
 With PlaceholderAPI installed:
 
@@ -492,8 +508,17 @@ With PlaceholderAPI installed:
 | `%mg_match_<role>%` / `%mg_match_<role>-out%` | Members of a role of the game who are alive / out, such as `%mg_match_hider%` and `%mg_match_hider-out%` |
 | `%mg_night_<value>%` | A value of the running game night, such as `%mg_night_place%` |
 
-Without a variant, all of a game's variants are added up. A stat kept per arena only works in the `%mg_arena_<arena>_…%`
-forms; the others stay as typed. `/mga placeholders <game>` lists the ones that exist for a game.
+Without a variant, all of a game's variants are added up. A stat kept per course, such as a race's times, only works in
+the `%mg_arena_<arena>_…%` forms (the others stay as typed), and there it is never added up: without a variant it is the
+game itself, with one that variant. Section times are the stats `section-<n>`, such as:
+
+| Placeholder | |
+|---|---|
+| `%mg_arena_harbor_stat_boat-race_section-2%` | The viewer's fastest time through section 2 of `harbor` in the race itself |
+| `%mg_arena_harbor_stat_boat-race_time-trial_section-2%` | The same in the `time-trial` variant |
+| `%mg_arena_harbor_top_boat-race_section-1_1_name%` / `…_value%` | Who is fastest through section 1, and their time |
+| `%mg_arena_harbor_top_boat-race_time-trial_best-time_1_value%` | The best time-trial run on `harbor` |
+ `/mga placeholders <game>` lists the ones that exist for a game.
 
 ## Bans
 
@@ -570,8 +595,8 @@ top of a saved item too. Loot table items and saved items take the same keys.
 `io.github.tst_038.minigami.core.stat.Stat`), lets your plugin keep stats that show up in MiniGami's stats commands,
 leaderboards (all time, weekly and monthly) and `%mg_...%` placeholders. Pick a game id no MiniGami game uses (lower
 case letters, digits and dashes) and call it from the server thread. Amounts are added as of today, negative ones take
-away, and `played` and `wins` are MiniGami's own and refused, as are stats kept per arena (`Stat.perArena()`), since these
-amounts have no arena. Storing happens in the background and failures are
+away, and `played` and `wins` are MiniGami's own and refused, as are stats kept per course (`Stat.perCourse()`), since these
+amounts have no arena or variant. Storing happens in the background and failures are
 logged by MiniGami. Profiles of players who are online and the leaderboards load the change again on the next server tick, in the background.
 
 Give each stat a display name in MiniGami's `messages/en.yml`, as `stats.name.<stat>` (`seconds-on-hill` in the
