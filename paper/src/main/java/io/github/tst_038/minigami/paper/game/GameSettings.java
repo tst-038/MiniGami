@@ -48,9 +48,11 @@ final class GameSettings {
             "arena: the arena's spawns, which it must have; random: random places of the highest floor of the region or map, whatever spawns the arena has; left out: the arena's, or random if it has none and the game type allows").orElse(Optional.empty());
     static final Setting<TeamSpawns> TEAM_SPAWNS = Setting.of("teams", Kind.choice(TeamSpawns.class),
             "together: a team shares one spawn; spread: every player takes the next one").orElse(TeamSpawns.TOGETHER);
+    static final Setting<SpawnOrder> SPAWN_ORDER = Setting.of("order", Kind.choice(SpawnOrder.class),
+            "random: players take any of the arena's spawns; in-order: from the first of its spawn list on, for a starting grid, which player gets which still random").orElse(SpawnOrder.RANDOM);
     static final Setting<Respawn> RESPAWN = Setting.of("respawn", Kind.choice(Respawn.class),
             "where players come back: their spawns, or the highest floor still standing in region").orElse(Respawn.SPAWNS);
-    static final Setting<ConfigReader> SPAWNS = Setting.of("spawns", Kind.section(List.of(SPAWN_MODE, TEAM_SPAWNS, RESPAWN)),
+    static final Setting<ConfigReader> SPAWNS = Setting.of("spawns", Kind.section(List.of(SPAWN_MODE, TEAM_SPAWNS, SPAWN_ORDER, RESPAWN)),
             "where players start and come back");
     static final Setting<Integer> ENDING_SECONDS = Setting.of("ending-seconds", Kind.integer(0, 3600),
             "how long the ending (winner announcement, fireworks) lasts before everyone is sent back; 0 means the game type's own").orElse(0);
