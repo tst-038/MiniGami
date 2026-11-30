@@ -1,5 +1,6 @@
 package io.github.tst_038.minigami.paper;
 
+import io.github.tst_038.minigami.api.config.ConfigFiles;
 import io.github.tst_038.minigami.api.config.ConfigProblem;
 import io.github.tst_038.minigami.api.config.FileEditor;
 import io.github.tst_038.minigami.api.config.YamlFiles;
@@ -16,6 +17,7 @@ import io.github.tst_038.minigami.api.terrain.BlockCatalog;
 import io.github.tst_038.minigami.api.terrain.TerrainStyles;
 import io.github.tst_038.minigami.api.menu.MenuListener;
 import io.github.tst_038.minigami.api.message.MessageEditor;
+import io.github.tst_038.minigami.api.message.FormerDefaults;
 import io.github.tst_038.minigami.api.message.Messages;
 import io.github.tst_038.minigami.api.presence.MiniGamiPlayers;
 import io.github.tst_038.minigami.api.reward.RewardReader;
@@ -129,6 +131,7 @@ public final class MiniGamiPlugin extends JavaPlugin {
     static final List<String> EXAMPLE_TERRAIN = List.of("plains.yml", "desert.yml", "snowy.yml", "forest.yml", "badlands.yml", "ores/vanilla.yml");
 
     private static final String MESSAGES = "messages/en.yml";
+    private static final String FORMER_MESSAGES = "messages/en-former-defaults.yml";
 
     private final IdRegistry<GameType> gametypes = new IdRegistry<>(GameType::id);
     private final IdRegistry<FeatureFactory> features = new IdRegistry<>(FeatureFactory::id);
@@ -166,10 +169,12 @@ public final class MiniGamiPlugin extends JavaPlugin {
     private final Queue<Audience> requesters = new ConcurrentLinkedQueue<>();
     /** Whether anyone waiting asked for a reload that any problem stops. */
     private YamlConfiguration bundledMessages;
+    private FormerDefaults formerMessages;
 
     @Override
     public void onEnable() {
         bundledMessages = loadBundledMessages();
+        formerMessages = loadFormerMessages();
         // Until the first load has read the admin's copy.
         messages = new Messages(bundledMessages, getLogger());
         kits = new SavedKits(getDataPath().resolve("kits"), getLogger());
@@ -458,11 +463,28 @@ public final class MiniGamiPlugin extends JavaPlugin {
         var texts = new YamlConfiguration();
         try {
             texts.loadFromString(readOrSaveBundled(MESSAGES));
+            if (!formerMessages.outdated(texts, bundledMessages).isEmpty()) {
+                texts = upgradeMessages();
+            }
+            formerMessages.lostPlaceholders(texts, bundledMessages).forEach(line -> getLogger().warning(MESSAGES + ": " + line));
         } catch (IOException | IllegalArgumentException | InvalidConfigurationException e) {
             problems.add(new ConfigProblem(MESSAGES, "", "can't be read: " + e.getMessage()));
             texts = new YamlConfiguration();
         }
         texts.setDefaults(bundledMessages);
+        return texts;
+    }
+
+    /**
+     * Blocking IO. Writes the current default over each text of the admin's file that still is one an earlier release shipped, and
+     * returns the file as it is then.
+     */
+    private YamlConfiguration upgradeMessages() throws IOException, InvalidConfigurationException {
+        var count = new AtomicInteger();
+        ConfigFiles.update(getDataPath().resolve(MESSAGES), config -> count.set(formerMessages.upgrade(config, bundledMessages).size()));
+        getLogger().info("Updated " + count + " texts of " + MESSAGES + " to this version's defaults; they were the defaults of an earlier version, not edited");
+        var texts = new YamlConfiguration();
+        texts.loadFromString(Files.readString(getDataPath().resolve(MESSAGES)));
         return texts;
     }
 
@@ -497,6 +519,14 @@ public final class MiniGamiPlugin extends JavaPlugin {
         }
         if (storage != null) {
             storage.close();
+        }
+    }
+
+    private FormerDefaults loadFormerMessages() {
+        try (var reader = new InputStreamReader(Objects.requireNonNull(getResource(FORMER_MESSAGES)), StandardCharsets.UTF_8)) {
+            return FormerDefaults.read(reader);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 

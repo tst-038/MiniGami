@@ -176,7 +176,7 @@ class StatsViewTest {
                 return families;
             }
         };
-        return new Variant(game, variant, type, name, 2, 8, null, 0, null, Map.of(), Optional.empty(), Settings.DEFAULTS.teamPalette(), null, false, null, 0, Start.DEFAULT, 0,
+        return new Variant(game, variant, type, name, 2, 8, null, 0, null, Map.of(), Optional.empty(), Settings.DEFAULTS.teamPalette(), null, null, false, null, 0, Start.DEFAULT, 0,
                 List.of(), List.of(), null, List.of(), List.of(), Map.of(), List.of(), null, false);
     }
 

@@ -253,12 +253,23 @@ item-race:
 race:
   # When the race starts. %laps%: laps to ride, %checkpoints%: checkpoints in a lap
   go: "%prefix%<green>Go! <gray>%laps% lap(s), %checkpoints% checkpoint(s) a lap. Pass them in order."
+  # The same for a race with infinite laps, which goes on until one racer is left
+  go-infinite: "%prefix%<green>Go! <gray>%checkpoints% checkpoint(s) a lap, and laps until one racer is left. Pass them in order."
   # Action bar on passing a checkpoint. %checkpoint%: which one, %checkpoints%: how many a lap has, %delta%: how the racer
   # compares with their best run on this course there (delta-ahead or delta-behind), empty without one
   checkpoint: "<green>Checkpoint <white>%checkpoint%</white><gray>/%checkpoints% %delta%"
+  # Action bar shown to every racer going round, every other tick, while they race (live-bar). %time%: race time and
+  # %lap-time%: time in this lap, both as m:ss.t; %lap%, %laps%: the lap and how many; %checkpoint%, %checkpoints%: checkpoints
+  # passed this lap and in a lap; %delta%: as for checkpoint, of the last gate they passed. A checkpoint, missed or sent-back
+  # action bar replaces it for two seconds
+  bar: "<gray>Time <white>%time%</white> <dark_gray>|</dark_gray> Lap <white>%lap%</white>/%laps% <white>%lap-time%</white> <dark_gray>|</dark_gray> CP <white>%checkpoint%</white>/%checkpoints% %delta%"
+  # The same for a race with infinite laps, which has no total
+  bar-infinite: "<gray>Time <white>%time%</white> <dark_gray>|</dark_gray> Lap <white>%lap%</white> <white>%lap-time%</white> <dark_gray>|</dark_gray> CP <white>%checkpoint%</white>/%checkpoints% %delta%"
   # To the racer on completing a lap that isn't the last. %lap%: the lap done, %laps%: how many, %time%: how long it took,
   # %delta%: as for checkpoint
   lap: "%prefix%<gray>Lap <white>%lap%</white>/%laps% in <gold>%time%</gold> %delta%"
+  # The same for a race with infinite laps, which has no total
+  lap-infinite: "%prefix%<gray>Lap <white>%lap%</white> in <gold>%time%</gold> %delta%"
   # %delta% when the racer is ahead of their best run at a split, or behind it. %gap%: by how much
   delta-ahead: "<green>-%gap%"
   delta-behind: "<red>+%gap%"
@@ -269,7 +280,7 @@ race:
   finished: "%prefix%%player% <green>finished <gold>#%place%</gold> <gray>in <white>%time%"
   # To everyone after the first finish, when finish-seconds is set. %seconds%: how long the others have left
   closing: "%prefix%<yellow>The others have <white>%seconds%</white> seconds to finish!"
-  # Elimination race, to everyone when the leader completes a lap and the last racer is out. %player%: who is out, %lap%: the lap done
+  # Elimination race, to everyone for each racer who is out when the leader completes a lap. %player%: who is out, %lap%: the lap done
   eliminated: "%prefix%%player% <red>was last when the leader finished lap %lap% and is out!"
   # Time trial, to the racer after every run, as they start over. %time%: this run, %best%: their fastest, %place%: where that puts them
   run-done: "%prefix%<gray>Run in <white>%time%</white>, fastest <gold>%best%</gold>, place <white>#%place%</white>. <green>Go again!"
@@ -281,9 +292,11 @@ race:
   sent-back: "<yellow>Back to your last checkpoint"
   # The name of the item that puts a racer back at their last checkpoint (reset-item)
   reset-item: "<yellow>Back to checkpoint <gray>(right click)"
-  # HUD values %lap%, %checkpoint% and %place%, per racer. Each may use %lap%, %laps%, %checkpoint% (checkpoints passed this lap),
+  # HUD values %lap%, %checkpoint% and %place%, per racer (%race-time% and %lap-time% are plain m:ss, not texts). Each may use %lap%, %laps%, %checkpoint% (checkpoints passed this lap),
   # %checkpoints%, %place% and %racers%
   hud-lap: "<white>%lap%<gray>/%laps%"
+  # %lap% of a race with infinite laps, which has no total
+  hud-lap-infinite: "<white>%lap%"
   hud-checkpoint: "<white>%checkpoint%<gray>/%checkpoints%"
   hud-place: "<white>%place%<gray>/%racers%"
 king:
@@ -812,6 +825,12 @@ night:
   next-up: "%prefix%<gray>Up next: %game%<gray>. Start it with <white>/mga night next</white> or skip it with <white>/mga night skip</white>."
   # %game%: the name of the game skipped
   skipped: "%prefix%<yellow>Skipped %game%<yellow>."
+  # Told to the hosts when the last game ended or was skipped, and when next, begin, skip or team is used after that
+  playlist-done: "%prefix%<gold>The playlist is done. <gray>Close the night with <white>/mga night end</white>."
+  # To the night's players when the last game ended or was skipped
+  playlist-over: "%prefix%<gold>That was the last game! <gray>Stay here: the host will close the night."
+  # join or add, once the playlist is done. Players who left can't come back either
+  playlist-done-closed: "%prefix%<red>The playlist of the night is done, so nobody can join any more."
   no-game-playing: "%prefix%<red>No game of the night is being played."
   paused: "%prefix%<green>Paused the game."
   resumed: "%prefix%<green>Resuming the game."
@@ -854,6 +873,8 @@ night:
     teams: "<gray>Teams: <white>%count%"
     # %number%, %total%: the next game's place in the playlist
     progress: "<gray>Game: <white>%number%/%total%"
+    # Shown instead of the progress once the playlist is done
+    done: "<gold>Playlist done"
     # %place%, %name%, %points%, %tied%
     line: "<gray>%tied%%place%. <white>%name% <gold>%points%"
 

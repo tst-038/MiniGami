@@ -870,6 +870,17 @@ class GameLoaderTest {
     }
 
     @Test
+    void spawnOrderIsRandomUnlessTheGameAsksForTheArenasOrder() throws Exception {
+        var variant = "{gametype: test, min-players: 2, max-players: 8, waiting: arena, arenas: [hills]";
+
+        assertEquals(SpawnOrder.RANDOM, load(variant + "}").entries().find("fall").orElseThrow().base().spawnOrder());
+        assertEquals(SpawnOrder.IN_ORDER, load(variant + ", spawns: { order: in-order }}").entries().find("fall").orElseThrow().base().spawnOrder());
+        var game = load(variant + ", spawns: { order: in-order }, variants: {mixed: {name: Mixed, spawns: { order: random }}}}").entries().find("fall").orElseThrow();
+        assertEquals(SpawnOrder.RANDOM, game.variants().get("mixed").spawnOrder());
+        assertEquals(1, problems(load(variant + ", spawns: { order: sideways }}")).size());
+    }
+
+    @Test
     void respawningOnTheHighestFloorNeedsTheRegionTheGamePlaysIn() throws Exception {
         var variant = "{gametype: test, min-players: 2, max-players: 8, waiting: arena, arenas: [hills], spawns: { respawn: highest-floor }";
 
