@@ -42,10 +42,10 @@ final class Laps implements Feature {
         context.scope().register(context.clock().repeat(1, () -> context.players().forEach(player -> move(context, player))));
         // A teleport is no movement: whatever put the racer there, the way there doesn't pass gates.
         context.on(PlayerTeleportEvent.class, event -> run.racer(event.getPlayer().getUniqueId()).ifPresent(Racer::interrupt));
-        context.showText("lap", id -> hud(context, id, "race.hud-lap"));
+        context.showText("lap", id -> hud(context, id, lapsText("race.hud-lap")));
         context.showText("checkpoint", id -> hud(context, id, "race.hud-checkpoint"));
         context.showText("place", id -> hud(context, id, "race.hud-place"));
-        context.messages().send(context.audience(), "race.go", Formatter.number("laps", run.settings().laps()),
+        context.messages().send(context.audience(), lapsText("race.go"), laps(),
                 Formatter.number("checkpoints", run.course().checkpoints()));
     }
 
@@ -108,7 +108,7 @@ final class Laps implements Feature {
             case Progress.Pass.Lap lap -> {
                 var gap = passed(context, player, racer);
                 lapped(context, id, lap.lapTicks());
-                context.messages().send(player, "race.lap", Formatter.number("lap", lap.lap()), Formatter.number("laps", run.settings().laps()),
+                context.messages().send(player, lapsText("race.lap"), Formatter.number("lap", lap.lap()), laps(),
                         time(lap.lapTicks()), gap);
                 mode.lapped(context, player, lap.lap());
                 // The lap may have ended the race.
@@ -155,9 +155,19 @@ final class Laps implements Feature {
 
 
 
+    /** The text that says how many laps there are, or the one of the same name with {@code -infinite} for a race without a limit. */
+    private String lapsText(String key) {
+        return run.settings().laps().isPresent() ? key : key + "-infinite";
+    }
+
+    /** {@code %laps%}: how many laps the race has; none for a race without a limit, whose texts don't show it. */
+    private TagResolver laps() {
+        return run.settings().laps().isPresent() ? Formatter.number("laps", run.settings().laps().getAsInt()) : TagResolver.empty();
+    }
+
     private Component hud(MatchContext context, UUID viewer, String key) {
         return run.racer(viewer).map(racer -> context.messages().render(key,
-                Formatter.number("lap", racer.progress().lap()), Formatter.number("laps", run.settings().laps()),
+                Formatter.number("lap", racer.progress().lap()), laps(),
                 Formatter.number("checkpoint", racer.progress().checkpointsPassed()), Formatter.number("checkpoints", run.course().checkpoints()),
                 Formatter.number("place", mode.place(viewer)), Formatter.number("racers", run.racers()))).orElse(Component.empty());
     }

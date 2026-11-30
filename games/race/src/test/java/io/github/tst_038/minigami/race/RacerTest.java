@@ -5,12 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Optional;
+import java.util.OptionalInt;
 import org.bukkit.Location;
 import org.junit.jupiter.api.Test;
 
 class RacerTest {
 
-    private final Racer racer = new Racer(new Progress(3, 2, 1, 0), new Location(null, 1, 64, 2));
+    private final Racer racer = new Racer(new Progress(3, OptionalInt.of(2), 1, 0), new Location(null, 1, 64, 2));
 
     @Test
     void aRacerSentBackWhileFlyingWantsToGlideForAsManyTicksAsTried() {
