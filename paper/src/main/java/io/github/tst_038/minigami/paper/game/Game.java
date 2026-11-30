@@ -1,6 +1,7 @@
 package io.github.tst_038.minigami.paper.game;
 
 import io.github.tst_038.minigami.core.stat.Stat;
+import io.github.tst_038.minigami.core.stat.StatFamily;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -39,5 +40,15 @@ public record Game(String id, Variant base, Map<String, Variant> variants) {
     /** What the game and its variants keep, as they are counted together under the game. */
     public Set<Stat> stats() {
         return all().stream().flatMap(variant -> variant.stats().stream()).collect(Collectors.toUnmodifiableSet());
+    }
+
+    /** The families of stats the game and its variants keep every member of. */
+    public Set<StatFamily> statFamilies() {
+        return all().stream().flatMap(variant -> variant.statFamilies().stream()).collect(Collectors.toUnmodifiableSet());
+    }
+
+    /** The stat by its id as the game or one of its variants keeps it, a member of a family too; empty if none keeps it. */
+    public Optional<Stat> stat(String id) {
+        return all().stream().flatMap(variant -> variant.stat(id).stream()).findFirst();
     }
 }
