@@ -98,7 +98,7 @@ public final class NightReport {
         }
     }
 
-    /** The lines of the sidebar between games: the next game, the standings, then how far the night is. */
+    /** The lines of the sidebar between games: the next game, the standings, then how far the night is, or that the playlist is done. */
     List<Component> sidebar(Night night, Optional<String> nextGame) {
         var lines = new ArrayList<Component>();
         nextGame.ifPresent(game -> {
@@ -121,9 +121,8 @@ public final class NightReport {
         if (!night.template().teams().solo()) {
             night.teams().ifPresent(teams -> lines.add(messages.render("night.sidebar.teams", Formatter.number("count", teams.ids().size()))));
         }
-        if (!night.finished()) {
-            lines.add(messages.render("night.sidebar.progress", Formatter.number("number", night.gameNumber()), Formatter.number("total", night.template().playlist().size())));
-        }
+        lines.add(night.finished() ? messages.render("night.sidebar.done")
+                : messages.render("night.sidebar.progress", Formatter.number("number", night.gameNumber()), Formatter.number("total", night.template().playlist().size())));
         return lines;
     }
 

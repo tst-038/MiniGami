@@ -100,7 +100,7 @@ final class RaceStandings implements Feature {
             return context.messages().render("race.standings.finished", place, name, Laps.time(racer.progress().reachedTicks()));
         }
         return context.messages().render("race.standings.racing", place, name, Formatter.number("lap", racer.progress().lap()),
-                Formatter.number("laps", run.settings().laps()), gap(context, id, racer, leader));
+                Laps.laps(run.settings()), gap(context, id, racer, leader));
     }
 
     /**
@@ -127,6 +127,6 @@ final class RaceStandings implements Feature {
     private void announce(MatchContext context, Player player) {
         var lap = run.racer(player.getUniqueId()).map(racer -> racer.progress().lap()).orElse(1);
         context.messages().send(context.audience(), "race.lead", Placeholder.component("player", context.playerName(player)),
-                Formatter.number("lap", lap), Formatter.number("laps", run.settings().laps()));
+                Formatter.number("lap", lap), Laps.laps(run.settings()));
     }
 }

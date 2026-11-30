@@ -5,13 +5,15 @@
 # region called finish (/mga arena example region finish set).
 gametype: race
 name: "<light_purple>Elytra Race"
-# race: the first through the finish wins. See the time-trial variant below.
+# race: the first through the finish wins. See the elimination and time-trial variants below.
 mode: race
 min-players: 2
 max-players: 12
 # Players wait in the arena; set a lobby (/mga lobby set) and use "lobby" to keep them out of it until the start.
 waiting: arena
 arenas: [example]
+# The grid: players take the arena's spawns from number 1 on (/mga arena example spawn list); who gets which is random.
+spawns: { order: in-order }
 laps: 1
 # The most the race lasts; who hasn't finished by then ranks by how far they got.
 play-seconds: 300
@@ -24,6 +26,8 @@ missed-checkpoints: 2
 reset-on-landing: true
 # Right click this item to go back to the last checkpoint.
 reset-item: red_dye
+# Show racers their times, lap and checkpoint in the action bar all the time (the text is race.bar in messages).
+live-bar: true
 features:
   racing:
     kit: { items: [elytra unbreakable, firework_rocket 64] }
@@ -40,6 +44,24 @@ hud:
       - ""
       - "%standings%"
 variants:
+  elimination:
+    # Every time the leader completes a lap, the racer in last place is out; the last one left wins. The laps go on until then,
+    # or until play-seconds is up: whoever got furthest wins.
+    name: "<light_purple>Elytra Race <gray>(Elimination)"
+    mode: elimination
+    min-players: 3
+    # A number of laps, or infinite to go on until one racer is left. A number needs 2 laps or more.
+    laps: infinite
+    # How many of the last racers are out every time the leader completes a lap. At least one always stays in.
+    eliminate-per-lap: 1
+    hud:
+      sidebar:
+        racing:
+          - ""
+          - "<gray>Time: <yellow>%time%"
+          - "<gray>Lap: %lap%"
+          - "<gray>Checkpoint: %checkpoint%"
+          - "<gray>Place: %place%"
   time-trial:
     # Five minutes to set the fastest flight: every finish starts you over from the start, and your fastest run counts.
     name: "<light_purple>Elytra Race <gray>(Time Trial)"

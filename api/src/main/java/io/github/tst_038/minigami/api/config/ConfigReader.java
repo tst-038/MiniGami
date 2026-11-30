@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
@@ -136,6 +137,27 @@ public final class ConfigReader {
             problem(key, e.getMessage());
             return Optional.empty();
         }
+    }
+
+    /**
+     * A whole number within the bounds, or the word that stands for none, such as {@code infinite}.
+     *
+     * @return the number; empty for the word
+     */
+    public OptionalInt integerOr(String key, String word, int min, int max) {
+        suggest(key, List.of(String.valueOf(min), word));
+        var value = value(key);
+        if (value == null) {
+            return OptionalInt.of(min);
+        }
+        if (word.equals(value)) {
+            return OptionalInt.empty();
+        }
+        if (!(value instanceof Integer)) {
+            problem(key, "must be a whole number or " + word);
+            return OptionalInt.of(min);
+        }
+        return OptionalInt.of(integer(key, min, max));
     }
 
     /**

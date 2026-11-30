@@ -564,7 +564,7 @@ public final class MatchHud {
     private void publish(Player viewer) {
         var values = values(viewer).resolver();
         var colour = match.match().roster().find(viewer.getUniqueId()).flatMap(Participant::team).map(team -> match.teamColour(team).asHexString()).orElse("");
-        var names = Stream.of(VALUES.stream(), match.variant().stats().stream().map(Stat::id), roleCounts().keySet().stream(), match.timers().keySet().stream()).flatMap(stream -> stream).distinct();
+        var names = Stream.of(VALUES.stream(), match.variant().stats().stream().map(Stat::id), roleCounts().keySet().stream(), match.timers().keySet().stream(), match.texts().keySet().stream()).flatMap(stream -> stream).distinct();
         var texts = new HashMap<>(names.collect(Collectors.toMap(name -> name,
                 name -> PlaceholderColours.LEGACY.serialize(MiniMessage.miniMessage().deserialize("<" + name + ">", values)))));
         texts.put(TEAM_COLOUR, colour);

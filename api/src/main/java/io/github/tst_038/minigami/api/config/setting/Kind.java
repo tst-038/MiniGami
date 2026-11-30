@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -107,6 +108,11 @@ public final class Kind<T> {
 
     public static Kind<Integer> integer(int min, int max) {
         return plain((config, key) -> config.integer(key, min, max), () -> List.of(String.valueOf(min)));
+    }
+
+    /** A whole number within the bounds, or this word for none, such as {@code infinite}; the word reads as an empty value. */
+    public static Kind<OptionalInt> integerOr(String word, int min, int max) {
+        return plain((config, key) -> config.integerOr(key, word, min, max), () -> List.of(String.valueOf(min), word));
     }
 
     public static Kind<Double> decimal() {

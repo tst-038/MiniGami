@@ -4,23 +4,24 @@ import io.github.tst_038.minigami.core.record.Run;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.OptionalLong;
 
 /** A racer's splits in this race, a split per gate that counted, and how they compare with the racer's best run on the course. */
 final class Splits {
 
-    private final int count;
+    private final OptionalInt count;
     private final List<Long> millis = new ArrayList<>();
     private Optional<Run> best = Optional.empty();
 
-    /** @param count the splits of a whole run: a split per gate that counts, over all laps */
-    Splits(int count) {
+    /** @param count the splits of a whole run: a split per gate that counts, over all laps; empty for a race without a lap limit, which has no whole run */
+    Splits(OptionalInt count) {
         this.count = count;
     }
 
     /** Compares with this run from now on, if it is a run of the same course; one of a course that changed since tells nothing. */
     void compareWith(Run run) {
-        if (run.splits().size() == count) {
+        if (count.isPresent() && run.splits().size() == count.getAsInt()) {
             best = Optional.of(run);
         }
     }
@@ -31,8 +32,8 @@ final class Splits {
      * @return how far behind their best they are there, negative when ahead; empty without a best to compare with
      */
     OptionalLong split(long time) {
-        if (millis.size() == count) {
-            throw new IllegalStateException("The run is over: it has all its " + count + " splits");
+        if (count.isPresent() && millis.size() == count.getAsInt()) {
+            throw new IllegalStateException("The run is over: it has all its " + count.getAsInt() + " splits");
         }
         int at = millis.size();
         millis.add(time);
@@ -46,8 +47,11 @@ final class Splits {
 
     /** The whole run, once every split is in. */
     Run run() {
-        if (millis.size() != count) {
-            throw new IllegalStateException("The run has " + millis.size() + " of its " + count + " splits");
+        if (count.isEmpty()) {
+            throw new IllegalStateException("A race without a lap limit has no whole run");
+        }
+        if (millis.size() != count.getAsInt()) {
+            throw new IllegalStateException("The run has " + millis.size() + " of its " + count.getAsInt() + " splits");
         }
         return new Run(millis);
     }

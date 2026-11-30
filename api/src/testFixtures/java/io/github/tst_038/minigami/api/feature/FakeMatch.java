@@ -83,6 +83,10 @@ public final class FakeMatch implements MatchContext {
     public final Set<UUID> endedRespawns = new HashSet<>();
     /** The lines shown in the HUD by name ({@link #showLines}). */
     public final Map<String, Function<UUID, List<Component>>> lines = new HashMap<>();
+    /** The HUD texts shown by name, each per viewer: what {@link #showText} was given. */
+    public final Map<String, Function<UUID, Component>> shownTexts = new HashMap<>();
+    /** How often {@link #endPhase} was called. */
+    public int phaseEnds;
     private final Map<Class<?>, Consumer<Event>> handlers = new HashMap<>();
     private final Map<UUID, Player> players = new HashMap<>();
 
@@ -208,7 +212,12 @@ public final class FakeMatch implements MatchContext {
 
     @Override
     public void endPhase() {
-        throw new UnsupportedOperationException();
+        phaseEnds++;
+    }
+
+    @Override
+    public void showText(String name, Function<UUID, Component> text) {
+        shownTexts.put(name, text);
     }
 
     @Override
