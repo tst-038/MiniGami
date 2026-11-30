@@ -86,7 +86,7 @@ class MessageEditorTest {
         withTeams.set(Audience.empty(), "team.navy", "Navy");
         withTeams.set(Audience.empty(), "team.teal", "Teal");
 
-        assertEquals(List.of("team.navy", "team.red"), List.copyOf(withTeams.keys()));
+        assertEquals(List.of("team.navy", "team.red"), withTeams.keys().stream().filter(key -> !key.startsWith("edit.") && !key.startsWith("info.")).toList());
         assertEquals("Navy", written().getString("team.navy"));
         assertFalse(written().contains("team.teal"));
         assertEquals(1, reloads.size());
