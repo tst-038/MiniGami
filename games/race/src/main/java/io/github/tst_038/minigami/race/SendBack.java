@@ -77,7 +77,7 @@ final class SendBack implements Feature {
     private void sendBack(MatchContext context, Player player) {
         if (run.racing(player.getUniqueId()).isPresent()) {
             run.sendBack(player, context.clock().elapsedTicks());
-            player.sendActionBar(context.messages().render("race.sent-back"));
+            run.flash(context, player, context.messages().render("race.sent-back"));
         }
     }
 

@@ -69,6 +69,9 @@ import org.bukkit.plugin.Plugin;
  * and only given back when they leave it or it ends; between games they wait cleared in the lobby,
  * when one is set, and each game returns them there.
  *
+ * <p>When the last game is over the night stays open: its players stay in the lobby with the standings until the host
+ * ends it, and nobody can join any more.
+ *
  * <p>A night lives in memory only: it is gone after a restart or reload, and only a night that
  * ended with points is saved. Not thread-safe: use it from the server thread only.
  */
@@ -81,7 +84,9 @@ public final class Nights implements Listener {
         SIGN_UP,
         /** Waiting for the host to play the next game. */
         BETWEEN,
-        PLAYING
+        PLAYING,
+        /** The playlist is played; the night stays open, held like BETWEEN, until the host ends it. */
+        DONE
     }
 
     private static final class Active {
@@ -189,7 +194,7 @@ public final class Nights implements Listener {
      * join with them.
      */
     public void join(Player player) {
-        if (!hasNight(player)) {
+        if (!signUpOpen(player)) {
             return;
         }
         var night = active.night;
@@ -247,7 +252,7 @@ public final class Nights implements Listener {
      * admins, who run it rather than play; one of them who plays joins themselves, or is added by name.
      */
     public void addSelected(CommandSender host, Collection<? extends Player> selected) {
-        if (!hasNight(host)) {
+        if (!signUpOpen(host)) {
             return;
         }
         var night = active.night;
@@ -270,7 +275,7 @@ public final class Nights implements Listener {
 
     /** A host signs players up, whatever their party or permission. */
     public void add(CommandSender host, List<Player> players) {
-        if (!hasNight(host)) {
+        if (!signUpOpen(host)) {
             return;
         }
         PlayerTargets.each(messages, host, players, (feedback, player) -> {
@@ -322,6 +327,10 @@ public final class Nights implements Listener {
         if (!hasNight(host)) {
             return;
         }
+        if (active.state == State.DONE) {
+            messages.send(host, "night.playlist-done");
+            return;
+        }
         if (active.state != State.SIGN_UP) {
             messages.send(host, "night.already-begun");
             return;
@@ -351,6 +360,7 @@ public final class Nights implements Listener {
             case SIGN_UP -> messages.send(host, "night.not-begun");
             case PLAYING -> messages.send(host, "night.game-running");
             case BETWEEN -> playNext(host);
+            case DONE -> messages.send(host, "night.playlist-done");
         }
     }
 
@@ -363,18 +373,24 @@ public final class Nights implements Listener {
             messages.send(host, "night.not-begun");
             return;
         }
+        if (active.state == State.DONE) {
+            messages.send(host, "night.playlist-done");
+            return;
+        }
         var night = active.night;
         messages.send(host, "night.skipped", Placeholder.parsed("game", night.current().map(this::gameName).orElse("")));
         stopGame();
         night.advance();
-        active.state = State.BETWEEN;
-        if (night.finished()) {
-            finish();
-            return;
-        }
+        active.state = night.finished() ? State.DONE : State.BETWEEN;
         publish();
-        showSidebar(night, onlinePlayers(night));
-        announceNext();
+        var online = onlinePlayers(night);
+        showSidebar(night, online);
+        if (night.finished()) {
+            report.send(night, audience(online), online, "night.standings-header");
+            announcePlaylistDone();
+        } else {
+            announceNext();
+        }
     }
 
     public void pause(CommandSender host) {
@@ -399,7 +415,7 @@ public final class Nights implements Listener {
         });
     }
 
-    /** Ends the night where it is, stopping the game being played; the standings so far are final. */
+    /** Ends the night where it is, also after its playlist is done, stopping the game being played; the standings so far are final. */
     public void end(CommandSender host) {
         if (!hasNight(host)) {
             return;
@@ -411,6 +427,11 @@ public final class Nights implements Listener {
     /** Moves players to another night team, which counts from the next game on. */
     public void team(CommandSender host, List<Player> players, String teamId) {
         if (!hasNight(host)) {
+            return;
+        }
+        if (active.state == State.DONE) {
+            // The final standings are set; moving a player now would rewrite them.
+            messages.send(host, "night.playlist-done");
             return;
         }
         var night = active.night;
@@ -446,7 +467,7 @@ public final class Nights implements Listener {
 
     /**
      * Players the night parked in its lobby can't be hurt or go hungry while they wait for its next game, nor until
-     * that game puts them somewhere of its own. Without a lobby they stand where they were, in the open world, and
+     * that game puts them somewhere of its own, nor after its last game while the night waits for the host to end it. Without a lobby they stand where they were, in the open world, and
      * aren't protected. A game's own rules apply once it looks after them.
      */
     @EventHandler(ignoreCancelled = true)
@@ -490,21 +511,21 @@ public final class Nights implements Listener {
         night.score(event.record());
         night.advance();
         active.game = null;
-        active.state = State.BETWEEN;
+        active.state = night.finished() ? State.DONE : State.BETWEEN;
         // Once the game has let go of its players, who are still in its last phase, they get the standings back.
         played.match().scope().register(() -> {
-            if (active != null && active.night == night && active.state == State.BETWEEN) {
+            if (active != null && active.night == night && active.state != State.PLAYING) {
                 showSidebar(night, onlinePlayers(night));
             }
         });
-        if (night.finished()) {
-            finish();
-            return;
-        }
         publish();
         var online = onlinePlayers(night);
         report.send(night, audience(online), online, "night.standings-header");
-        announceNext();
+        if (night.finished()) {
+            announcePlaylistDone();
+        } else {
+            announceNext();
+        }
     }
 
     private void playNext(CommandSender host) {
@@ -660,6 +681,12 @@ public final class Nights implements Listener {
         }
     }
 
+    /** The last game is over: the players hear that the host closes the night, the hosts how to. */
+    private void announcePlaylistDone() {
+        messages.send(audience(onlinePlayers(active.night)), "night.playlist-over");
+        messages.send(hosts(), "night.playlist-done");
+    }
+
     private void announceNext() {
         var night = active.night;
         night.current().ifPresent(entry -> messages.send(hosts(), "night.next-up", Placeholder.parsed("game", gameName(entry))));
@@ -716,6 +743,18 @@ public final class Nights implements Listener {
             messages.send(host, "night.no-game-playing");
         }
         return game;
+    }
+
+    /** There is a night and it still takes players: not once its playlist is done. */
+    private boolean signUpOpen(CommandSender sender) {
+        if (!hasNight(sender)) {
+            return false;
+        }
+        if (active.state == State.DONE) {
+            messages.send(sender, "night.playlist-done-closed");
+            return false;
+        }
+        return true;
     }
 
     private boolean hasNight(CommandSender sender) {

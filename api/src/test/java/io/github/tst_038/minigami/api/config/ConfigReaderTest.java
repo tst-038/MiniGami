@@ -219,6 +219,22 @@ class ConfigReaderTest {
     }
 
     @Test
+    void aNumberOrAWordForNoneReadsAsTheNumberOrEmpty() throws Exception {
+        var reader = read("number: 7\nword: infinite\nlow: 0\nother: forever\nfraction: 2.5");
+
+        assertEquals(java.util.OptionalInt.of(7), reader.integerOr("number", "infinite", 1, 100));
+        assertEquals(java.util.OptionalInt.empty(), reader.integerOr("word", "infinite", 1, 100));
+        reader.integerOr("low", "infinite", 1, 100);
+        reader.integerOr("other", "infinite", 1, 100);
+        reader.integerOr("fraction", "infinite", 1, 100);
+        reader.integerOr("missing", "infinite", 1, 100);
+
+        assertEquals(List.of("modes/test.yml: low: must be between 1 and 100", "modes/test.yml: other: must be a whole number or infinite",
+                "modes/test.yml: fraction: must be a whole number or infinite", "modes/test.yml: missing: is missing"), problems(reader));
+        assertEquals(List.of("1", "infinite"), reader.askedKeys().get("number"));
+    }
+
+    @Test
     void aRequiredSettingThatIsMissingIsAProblem() throws Exception {
         var reader = read("");
 

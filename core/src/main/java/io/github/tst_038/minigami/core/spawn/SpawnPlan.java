@@ -41,6 +41,25 @@ public final class SpawnPlan {
         return assign(teams, tags, together, shuffled);
     }
 
+    /**
+     * Like {@link #assign(List, List, boolean)}, the shared spawns taken from the first of the arena's list on, but
+     * who gets which is left to chance: the players are dealt out in a random order, so nobody is always at the front.
+     * With fewer players than spawns the front of the list is used.
+     */
+    public static List<Integer> assignInOrder(List<Optional<String>> teams, List<Optional<String>> tags, boolean together, Random random) {
+        var dealt = new ArrayList<Integer>();
+        for (int i = 0; i < teams.size(); i++) {
+            dealt.add(i);
+        }
+        Collections.shuffle(dealt, random);
+        var spawns = assign(dealt.stream().map(teams::get).toList(), tags, together);
+        var result = new Integer[teams.size()];
+        for (int i = 0; i < dealt.size(); i++) {
+            result[dealt.get(i)] = spawns.get(i);
+        }
+        return List.of(result);
+    }
+
     private static List<Integer> assign(List<Optional<String>> teams, List<Optional<String>> tags, boolean together, List<Integer> shared) {
         var used = new HashMap<String, Integer>();
         var homes = new HashMap<String, Integer>();

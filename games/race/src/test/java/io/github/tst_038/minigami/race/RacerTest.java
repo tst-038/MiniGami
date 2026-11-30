@@ -5,12 +5,33 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Optional;
+import java.util.OptionalInt;
 import org.bukkit.Location;
 import org.junit.jupiter.api.Test;
 
 class RacerTest {
 
-    private final Racer racer = new Racer(new Progress(3, 2, 1, 0), new Location(null, 1, 64, 2));
+    private final Racer racer = new Racer(new Progress(3, OptionalInt.of(2), 1, 0), new Location(null, 1, 64, 2));
+
+    @Test
+    void theLiveBarWaitsForAOneOffBarToBeReadAndThenResumes() {
+        assertTrue(racer.showsLiveBar(0));
+
+        racer.flash(100, RaceRun.FLASH_TICKS);
+
+        assertFalse(racer.showsLiveBar(100));
+        assertFalse(racer.showsLiveBar(139));
+        assertTrue(racer.showsLiveBar(140));
+    }
+
+    @Test
+    void aLaterOneOffBarHoldsTheLiveBarBackAgain() {
+        racer.flash(100, 40);
+        racer.flash(120, 40);
+
+        assertFalse(racer.showsLiveBar(150));
+        assertTrue(racer.showsLiveBar(160));
+    }
 
     @Test
     void aRacerSentBackWhileFlyingWantsToGlideForAsManyTicksAsTried() {

@@ -7,12 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.tst_038.minigami.core.record.Run;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.OptionalLong;
 import org.junit.jupiter.api.Test;
 
 class SplitsTest {
 
-    private final Splits splits = new Splits(3);
+    private final Splits splits = new Splits(OptionalInt.of(3));
 
     @Test
     void eachSplitIsComparedWithTheSameSplitOfTheBest() {
@@ -23,6 +24,17 @@ class SplitsTest {
         assertEquals(OptionalLong.of(-50), splits.split(29_950));
         assertEquals(new Run(List.of(9_000L, 20_500L, 29_950L)), splits.run());
         assertTrue(splits.personalBest());
+    }
+
+    @Test
+    void splitsWithoutALapLimitGoOnAndHaveNoWholeRun() {
+        var endless = new Splits(OptionalInt.empty());
+        endless.compareWith(new Run(List.of(10_000L, 20_000L, 30_000L)));
+
+        for (int i = 1; i <= 10; i++) {
+            assertEquals(OptionalLong.empty(), endless.split(i * 1_000L));
+        }
+        assertThrows(IllegalStateException.class, endless::run);
     }
 
     @Test
