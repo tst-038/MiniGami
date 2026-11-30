@@ -121,7 +121,7 @@ for every game under `start:` in `config.yml`, or for one game or variant with `
 | `paint` | Paint the canvas with a brush: every block you hold is a point, painting over another team's block takes it from them. Most blocks wins. | a `canvas` region and a saved map |
 | `king` | Two teams, each with a King. While the King lives, the team respawns; when the King falls, deaths are final. Last team standing wins; at time-up a living King, then more living members, then more kills. | spawns |
 | `item-race` | A long scramble in a huge arena: loot the starter chests, then find the match's one random target item and right click a deposit with it. First player or team to hand it in wins; time up means nobody does. Deaths are final, PvP is on. | spawns, loot containers, a `deposit` region (any number, `deposit-…`), a `border` region if the game sets a border, and a saved map |
-| `race` | Race round a course of checkpoints to the finish, for one lap or more: on foot, in a boat (`vehicle: boat`) or flying with an elytra from the kit. Skipping checkpoints, using the reset item, landing (`reset-on-landing`) or falling (`reset-drop`) puts a racer back at their last checkpoint, boat and all. Three modes (`mode:`): `race`, where finishers place in the order they finished and the others by how far they got; `elimination`, where the racer in last place is out every time the leader completes a lap; and `time-trial`, where racers go as often as they like until the time is up, every finish starting them over, and their fastest run counts. Each racer's best run per arena is kept with its split times: at every checkpoint and lap they see how far ahead (green) or behind (red) their personal best they are, and finishing faster tells them it's a new personal best. Keeps `fastest-lap`, `best-time`, `top-speed` and the fastest time through each section of the course (`section-1`, `section-2`, …) per variant on an arena, and `finishes` and `laps`. A section is the stretch between two gates in a row of a lap: section 1 from the start (or the finish, on later laps) to `checkpoint-1`, section 2 from there to `checkpoint-2`, and the last from the last checkpoint to the finish, so an arena with 3 checkpoints has 4 sections. A section only counts when it was ridden cleanly: being sent back (reset item, missed checkpoint, landing, falling, dying) or teleported during it leaves it out. Optional track points between the checkpoints keep the place live when racers overtake mid-section (see [Race courses](#race-courses)). See `boat-race.yml` and `elytra-race.yml`. | spawns behind the finish, `checkpoint-1`, `checkpoint-2`, … regions in order and a `finish` region; optionally `track-<section>-<n>` regions |
+| `race` | Race round a course of checkpoints to the finish, for one lap or more: on foot, in a boat (`vehicle: boat`) or flying with an elytra from the kit. Skipping checkpoints, using the reset item, landing (`reset-on-landing`) or falling (`reset-drop`) puts a racer back at their last checkpoint, boat and all. Three modes (`mode:`): `race`, where finishers place in the order they finished and the others by how far they got; `elimination`, where the racer in last place is out every time the leader completes a lap; and `time-trial`, where racers go as often as they like until the time is up, every finish starting them over, and their fastest run counts. Each racer's best run per arena is kept with its split times: at every checkpoint and lap they see how far ahead (green) or behind (red) their personal best they are, and finishing faster tells them it's a new personal best. Keeps `fastest-lap`, `best-time`, `top-speed` and the fastest time through each section of the course (`section-1`, `section-2`, …) per variant on an arena, and `finishes` and `laps`. A section is the stretch between two gates in a row of a lap: section 1 from the start (or the finish, on later laps) to `checkpoint-1`, section 2 from there to `checkpoint-2`, and the last from the last checkpoint to the finish, so an arena with 3 checkpoints has 4 sections. A section only counts when it was ridden cleanly: being sent back (reset item, missed checkpoint, landing, falling, dying) or teleported during it leaves it out. Optional track points between the checkpoints keep the place live when racers overtake mid-section (see [Race courses](#race-courses)). See `boat-race.yml` and `elytra-race.yml`. | spawns behind the finish, `checkpoint-1`, `checkpoint-2`, … regions in order and a `finish` region; optionally `track-point-<section>-<n>` regions |
 | `the-wall` | Teams prepare behind walls; the walls drop and a border closes in. | team spawns, `quarter-1`…`quarter-4`, `fighting` and `border` regions, `wall…` regions and a saved map |
 
 `/mg gametype <id> info` lists a game type's phases, settings and what its arenas need.
@@ -135,7 +135,7 @@ A race course is made of regions in the arena: `checkpoint-1`, `checkpoint-2`, �
 Racers are ordered (the `%place%` in the HUD, who is out in an elimination race, and how racers who didn't finish place)
 by the checkpoints they passed, and of those at the same checkpoint, by who got there first. On a long section that means
 the place only changes at the next checkpoint. **Track points** make it change on the way: regions
-`track-<section>-<n>` along a section, numbered from 1 in the order they are ridden. Of two racers in the same section,
+`track-point-<section>-<n>` along a section, numbered from 1 in the order they are ridden. Of two racers in the same section,
 the one who passed more of its track points is ahead, and of those who passed as many, whoever got there first.
 
 Track points are no checkpoints: they give no points, no split times or section times, nothing is said when a racer
@@ -151,16 +151,16 @@ with WorldEdit and run:
 /mg arena harbor region checkpoint-1 set
 /mg arena harbor region checkpoint-2 set
 /mg arena harbor region finish set
-/mg arena harbor region track-1-1 set     (section 1: start to checkpoint-1)
-/mg arena harbor region track-1-2 set
-/mg arena harbor region track-2-1 set     (section 2: checkpoint-1 to checkpoint-2)
-/mg arena harbor region track-3-1 set     (section 3: checkpoint-2 to the finish)
+/mg arena harbor region track-point-1-1 set     (section 1: start to checkpoint-1)
+/mg arena harbor region track-point-1-2 set
+/mg arena harbor region track-point-2-1 set     (section 2: checkpoint-1 to checkpoint-2)
+/mg arena harbor region track-point-3-1 set     (section 3: checkpoint-2 to the finish)
 /mg doctor harbor
 ```
 
 Make track points as wide as the course, like the checkpoints, so nobody rides around them. `/mg doctor` tells you about
-a track point without its section and number (`track-hairpin`), one in a section the course doesn't have (`track-4-1`
-with 2 checkpoints) and a number skipped in a section (`track-2-1` and `track-2-3` without `track-2-2`).
+a track point without its section and number (`track-point-hairpin`), one in a section the course doesn't have (`track-point-4-1`
+with 2 checkpoints) and a number skipped in a section (`track-point-2-1` and `track-point-2-3` without `track-point-2-2`).
 
 ## Features per phase
 
@@ -266,7 +266,7 @@ Each line names the arena, the game, the reason and, when a command fixes it, th
 | fewer spawns than teams (a warning: teams share spawns) | `/mg arena <arena> spawn add` |
 | spawns tagged for no team or role, such as an old team id (a warning: they are no team's own) | `/mg arena <arena> spawn list`, then `spawn remove <number>` and `spawn add <team>` |
 | race: a checkpoint without its number, or a number skipped | `/mg arena <arena> region checkpoint-<n> set` (and `remove` the wrongly named one) |
-| race: a track point without its section and number, in a section the course doesn't have, or a number skipped in its section | `/mg arena <arena> region track-<section>-<n> set` (and `remove` the wrongly named one); see [Race courses](#race-courses) |
+| race: a track point without its section and number, in a section the course doesn't have, or a number skipped in its section | `/mg arena <arena> region track-point-<section>-<n> set` (and `remove` the wrongly named one); see [Race courses](#race-courses) |
 
 When a join fails, players hear whether the game is busy (all its arenas are in use), not ready (no arena is set up for
 it) or can't be played (its file didn't load); staff with `minigami.admin` also get the reasons. Startup and
