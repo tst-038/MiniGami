@@ -37,7 +37,6 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Color;
 import org.bukkit.FireworkEffect;
@@ -558,7 +557,7 @@ public final class MatchHud {
         var colour = match.match().roster().find(viewer.getUniqueId()).flatMap(Participant::team).map(team -> match.teamColour(team).asHexString()).orElse("");
         var names = Stream.of(VALUES.stream(), match.variant().stats().stream().map(Stat::id), roleCounts().keySet().stream(), match.timers().keySet().stream()).flatMap(stream -> stream).distinct();
         var texts = new HashMap<>(names.collect(Collectors.toMap(name -> name,
-                name -> LegacyComponentSerializer.legacySection().serialize(MiniMessage.miniMessage().deserialize("<" + name + ">", values)))));
+                name -> PlaceholderColours.LEGACY.serialize(MiniMessage.miniMessage().deserialize("<" + name + ">", values)))));
         texts.put(TEAM_COLOUR, colour);
         published.put(viewer.getUniqueId(), texts);
     }
