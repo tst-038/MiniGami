@@ -40,6 +40,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import io.github.tst_038.minigami.api.colour.ColourNames;
 import io.github.tst_038.minigami.paper.hud.Hud;
+import io.github.tst_038.minigami.paper.sky.SkyChoices;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.title.Title;
@@ -926,6 +927,24 @@ class GameLoaderTest {
         var longer = load(base + ", ending-seconds: 10}").entries().find("fall").orElseThrow().base();
         assertEquals(10, longer.endingSeconds());
         assertEquals(longer.gametype().phases(), longer.phases());
+    }
+
+    @Test
+    void daytimeIsOneOrAListOfNamesAndTicksAndAVariantCanGoBackToTheWorlds() throws Exception {
+        var base = "{gametype: test, min-players: 2, max-players: 8, waiting: arena, arenas: [hills]";
+
+        assertEquals(SkyChoices.WORLDS, load(base + "}").entries().find("fall").orElseThrow().base().sky());
+        assertEquals(List.of(13000), load(base + ", daytime: night}").entries().find("fall").orElseThrow().base().sky().times());
+        assertEquals(List.of(6000), load(base + ", daytime: 6000}").entries().find("fall").orElseThrow().base().sky().times());
+        var game = load(base + ", daytime: [day, noon, sunset, night, midnight, sunrise, 0, 23999], variants: {"
+                + "dark: {name: Dark, daytime: midnight}, plain: {name: Plain, daytime: []}, same: {name: Same}}}").entries().find("fall").orElseThrow();
+        assertEquals(List.of(1000, 6000, 12000, 13000, 18000, 23000, 0, 23999), game.base().sky().times());
+        assertEquals(List.of(18000), game.variants().get("dark").sky().times());
+        assertEquals(SkyChoices.WORLDS, game.variants().get("plain").sky());
+        assertEquals(game.base().sky(), game.variants().get("same").sky());
+        var unknown = "unknown time of day '%s'; use ticks from 0 to 23999 or one of: day, noon, sunset, night, midnight, sunrise";
+        assertEquals(List.of("games/fall.yml: daytime: " + unknown.formatted("dusk"), "games/fall.yml: daytime: " + unknown.formatted("24000"),
+                "games/fall.yml: daytime: " + unknown.formatted("-1")), problems(load(base + ", daytime: [day, dusk, 24000, -1]}")));
     }
 
     private static List<String> arenaIds(YamlFiles.Loaded<Game> loaded) {
