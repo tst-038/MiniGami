@@ -12,6 +12,8 @@ max-players: 12
 # Players wait in the arena; set a lobby (/mga lobby set) and use "lobby" to keep them out of it until the start.
 waiting: arena
 arenas: [example]
+# The grid: players take the arena's spawns from number 1 on (/mga arena example spawn list); who gets which is random.
+spawns: { order: in-order }
 laps: 1
 # The most the race lasts; who hasn't finished by then ranks by how far they got.
 play-seconds: 300

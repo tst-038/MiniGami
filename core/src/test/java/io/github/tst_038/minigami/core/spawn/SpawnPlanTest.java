@@ -3,6 +3,7 @@ package io.github.tst_038.minigami.core.spawn;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
@@ -22,6 +23,38 @@ class SpawnPlanTest {
         var spawns = SpawnPlan.assign(FOUR_SHARED, FOUR_SHARED, false, new Random(7));
         assertEquals(List.of(0, 1, 2, 3), spawns.stream().sorted().toList());
         assertTrue(!spawns.equals(List.of(0, 1, 2, 3)) || !SpawnPlan.assign(FOUR_SHARED, FOUR_SHARED, false, new Random(8)).equals(spawns));
+    }
+
+    @Test
+    void inOrderFillsTheFrontOfTheListWhenThereAreFewerPlayersThanSpawns() {
+        var three = List.of(NONE, NONE, NONE);
+        var spawns = SpawnPlan.assignInOrder(three, FOUR_SHARED, false, new Random(3));
+        assertEquals(List.of(0, 1, 2), spawns.stream().sorted().toList());
+    }
+
+    @Test
+    void inOrderStillDealsThePlayersOutInARandomOrder() {
+        var players = List.of(NONE, NONE, NONE, NONE);
+        var orders = new HashSet<List<Integer>>();
+        for (long seed = 0; seed < 20; seed++) {
+            var spawns = SpawnPlan.assignInOrder(players, FOUR_SHARED, false, new Random(seed));
+            assertEquals(List.of(0, 1, 2, 3), spawns.stream().sorted().toList());
+            orders.add(spawns);
+        }
+        assertTrue(orders.size() > 1, "the same player must not always get the first spawn");
+    }
+
+    @Test
+    void inOrderKeepsTeammatesTogetherAndTeamSpawnsToTheirTeam() {
+        var tags = List.of(RED, NONE, NONE, NONE);
+        var teams = List.of(RED, BLUE, BLUE, NONE);
+        for (long seed = 0; seed < 20; seed++) {
+            var spawns = SpawnPlan.assignInOrder(teams, tags, true, new Random(seed));
+            assertEquals(0, spawns.get(0));
+            assertEquals(spawns.get(1), spawns.get(2));
+            // Two groups share spawns 1 and 2: from the front, never spawn 3.
+            assertEquals(List.of(1, 2), List.of(spawns.get(1), spawns.get(3)).stream().sorted().toList());
+        }
     }
 
     @Test

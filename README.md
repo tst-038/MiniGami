@@ -121,7 +121,7 @@ for every game under `start:` in `config.yml`, or for one game or variant with `
 | `paint` | Paint the canvas with a brush: every block you hold is a point, painting over another team's block takes it from them. Most blocks wins. | a `canvas` region and a saved map |
 | `king` | Two teams, each with a King. While the King lives, the team respawns; when the King falls, deaths are final. Last team standing wins; at time-up a living King, then more living members, then more kills. | spawns |
 | `item-race` | A long scramble in a huge arena: loot the starter chests, then find the match's one random target item and right click a deposit with it. First player or team to hand it in wins; time up means nobody does. Deaths are final, PvP is on. | spawns, loot containers, a `deposit` region (any number, `deposit-…`), a `border` region if the game sets a border, and a saved map |
-| `race` | Race round a course of checkpoints to the finish, for one lap or more: on foot, in a boat (`vehicle: boat`) or flying with an elytra from the kit. Skipping checkpoints, using the reset item, landing (`reset-on-landing`) or falling (`reset-drop`) puts a racer back at their last checkpoint, boat and all. Three modes (`mode:`): `race`, where finishers place in the order they finished and the others by how far they got; `elimination`, where the racer in last place is out every time the leader completes a lap; and `time-trial`, where racers go as often as they like until the time is up, every finish starting them over, and their fastest run counts. Each racer's best run per arena is kept with its split times: at every checkpoint and lap they see how far ahead (green) or behind (red) their personal best they are, and finishing faster tells them it's a new personal best. Keeps `fastest-lap`, `best-time`, `top-speed`, `finishes` and `laps`. See `boat-race.yml` and `elytra-race.yml`. | spawns behind the finish, `checkpoint-1`, `checkpoint-2`, … regions in order and a `finish` region |
+| `race` | Race round a course of checkpoints to the finish, for one lap or more: on foot, in a boat (`vehicle: boat`) or flying with an elytra from the kit. Skipping checkpoints, using the reset item, landing (`reset-on-landing`) or falling (`reset-drop`) puts a racer back at their last checkpoint, boat and all. Three modes (`mode:`): `race`, where finishers place in the order they finished and the others by how far they got; `elimination`, where the racer in last place is out every time the leader completes a lap; and `time-trial`, where racers go as often as they like until the time is up, every finish starting them over, and their fastest run counts. Each racer's best run per arena is kept with its split times: at every checkpoint and lap they see how far ahead (green) or behind (red) their personal best they are, and finishing faster tells them it's a new personal best. Keeps `fastest-lap`, `best-time`, `top-speed`, `finishes` and `laps`. See `boat-race.yml` and `elytra-race.yml`. | spawns behind the finish (numbered in grid order: set `spawns: { order: in-order }`, as both example games do, and racers line up from spawn 1), `checkpoint-1`, `checkpoint-2`, … regions in order and a `finish` region |
 | `the-wall` | Teams prepare behind walls; the walls drop and a border closes in. | team spawns, `quarter-1`…`quarter-4`, `fighting` and `border` regions, `wall…` regions and a saved map |
 
 `/mg gametype <id> info` lists a game type's phases, settings and what its arenas need.
@@ -321,6 +321,25 @@ darker than before. Teams 5 to 16 are new ids: `aqua`, `light_purple`, `gold`, `
     white: white, dark_green: dark_green, dark_blue: dark_blue, dark_aqua: dark_aqua, dark_purple: dark_purple, gray: gray,
     dark_gray: dark_gray, black: black, dark_red: dark_red }
   ```
+
+### Spawns
+
+A game's `spawns:` section says where players start and come back:
+
+```yaml
+spawns:
+  mode: arena          # arena | random; left out: the arena's spawns, or random places if it has none and the game type allows
+  teams: together      # together (default): a team shares one spawn | spread: every player takes the next one
+  order: random        # random (default): any spawn | in-order: from spawn 1 on, for a starting grid
+  respawn: spawns      # spawns (default) | highest-floor
+```
+
+A spawn's number is its place in the arena's list: `/mg arena <arena> spawn list` (also in `info`) shows them as 1, 2, 3, ...
+in the order they were added. `spawn add` appends to the end, and `spawn remove <number>` renumbers those after it, so to
+reorder a grid, remove and re-add the spawns from the one that moves on. With `order: in-order`, players take the spawns not
+tagged for a team from spawn 1 on, so fewer players than spawns fill the front of the grid. Who stands where stays random, so
+nobody is always on pole. Teams keep their own tagged spawns, `teams: together` still puts a team on one spawn (the teams take
+spawns 1, 2, ... in random order), and `respawn` is unchanged: coming back is not part of the grid.
 
 ### Name tags
 
