@@ -1,5 +1,6 @@
 package io.github.tst_038.minigami.race;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -43,6 +44,17 @@ final class Boats {
         if (boat != null) {
             boat.remove();
         }
+    }
+
+    /** Takes away the boats of everyone not in {@code present}, such as racers who quit or are out; they get a new one when they come back. */
+    void freeAbsent(Collection<UUID> present) {
+        boats.entrySet().removeIf(entry -> {
+            boolean gone = !present.contains(entry.getKey());
+            if (gone) {
+                entry.getValue().remove();
+            }
+            return gone;
+        });
     }
 
     /** Takes every boat away, letting the racers out. */
