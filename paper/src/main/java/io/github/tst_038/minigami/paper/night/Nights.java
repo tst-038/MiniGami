@@ -443,7 +443,10 @@ public final class Nights implements Listener {
         }
     }
 
-    /** Players waiting for the night's next game can't be hurt or go hungry; a game's own rules apply while it runs. */
+    /**
+     * Players waiting for the night's next game can't be hurt or go hungry, nor can those who wait in place for it to
+     * start, as the game doesn't look after them yet; a game's own rules apply once it does.
+     */
     @EventHandler(ignoreCancelled = true)
     public void onWaitingDamage(EntityDamageEvent event) {
         if (waiting(event.getEntity())) {
@@ -459,7 +462,11 @@ public final class Nights implements Listener {
     }
 
     private boolean waiting(Entity entity) {
-        return active != null && active.state != State.PLAYING && entity instanceof Player player && active.night.players().contains(player.getUniqueId());
+        if (active == null || !(entity instanceof Player player) || !active.night.players().contains(player.getUniqueId())) {
+            return false;
+        }
+        var game = active.game;
+        return active.state != State.PLAYING || game != null && game.isBeforePlay() && !game.isActive(player.getUniqueId());
     }
 
     /** A player who leaves the server has nothing to give back; the server gives them a board when they return. */
