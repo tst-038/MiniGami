@@ -138,4 +138,29 @@ class ProgressTest {
         assertThrows(IllegalArgumentException.class, () -> new Progress(3, OptionalInt.of(0), 1, 0));
         assertThrows(IllegalArgumentException.class, () -> new Progress(3, OptionalInt.of(1), 0, 0));
     }
+
+    @Test
+    void theRaceAndLapTimesRunFromTheStartAndFromTheLapStart() {
+        var progress = new Progress(3, OptionalInt.of(2), 1, 100);
+
+        assertEquals(30, progress.raceTicks(130));
+        assertEquals(30, progress.lapTicks(130));
+        progress.pass(0, 140);
+        progress.pass(1, 150);
+        progress.pass(FINISH, 160);
+
+        assertEquals(80, progress.raceTicks(180));
+        assertEquals(20, progress.lapTicks(180));
+    }
+
+    @Test
+    void theTimesStandStillOnceTheRaceIsFinished() {
+        var progress = new Progress(3, OptionalInt.of(1), 1, 100);
+        progress.pass(0, 120);
+        progress.pass(1, 150);
+        progress.pass(FINISH, 200);
+
+        assertEquals(100, progress.raceTicks(500));
+        assertEquals(100, progress.lapTicks(500));
+    }
 }

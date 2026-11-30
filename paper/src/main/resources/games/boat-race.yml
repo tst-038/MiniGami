@@ -26,6 +26,8 @@ vehicle: boat
 missed-checkpoints: 1
 # Right click this item to go back to the last checkpoint, such as when stuck.
 reset-item: red_dye
+# Show racers their times, lap and checkpoint in the action bar all the time (the text is race.bar in messages).
+live-bar: true
 # Send back a racer who drops this many blocks below their last checkpoint, such as off the course.
 # reset-drop: 10
 features:

@@ -258,6 +258,13 @@ race:
   # Action bar on passing a checkpoint. %checkpoint%: which one, %checkpoints%: how many a lap has, %delta%: how the racer
   # compares with their best run on this course there (delta-ahead or delta-behind), empty without one
   checkpoint: "<green>Checkpoint <white>%checkpoint%</white><gray>/%checkpoints% %delta%"
+  # Action bar shown to every racer going round, every other tick, while they race (live-bar). %time%: race time and
+  # %lap-time%: time in this lap, both as m:ss.t; %lap%, %laps%: the lap and how many; %checkpoint%, %checkpoints%: checkpoints
+  # passed this lap and in a lap; %delta%: as for checkpoint, of the last gate they passed. A checkpoint, missed or sent-back
+  # action bar replaces it for two seconds
+  bar: "<gray>Time <white>%time%</white> <dark_gray>|</dark_gray> Lap <white>%lap%</white>/%laps% <white>%lap-time%</white> <dark_gray>|</dark_gray> CP <white>%checkpoint%</white>/%checkpoints% %delta%"
+  # The same for a race with infinite laps, which has no total
+  bar-infinite: "<gray>Time <white>%time%</white> <dark_gray>|</dark_gray> Lap <white>%lap%</white> <white>%lap-time%</white> <dark_gray>|</dark_gray> CP <white>%checkpoint%</white>/%checkpoints% %delta%"
   # To the racer on completing a lap that isn't the last. %lap%: the lap done, %laps%: how many, %time%: how long it took,
   # %delta%: as for checkpoint
   lap: "%prefix%<gray>Lap <white>%lap%</white>/%laps% in <gold>%time%</gold> %delta%"
@@ -285,7 +292,7 @@ race:
   sent-back: "<yellow>Back to your last checkpoint"
   # The name of the item that puts a racer back at their last checkpoint (reset-item)
   reset-item: "<yellow>Back to checkpoint <gray>(right click)"
-  # HUD values %lap%, %checkpoint% and %place%, per racer. Each may use %lap%, %laps%, %checkpoint% (checkpoints passed this lap),
+  # HUD values %lap%, %checkpoint% and %place%, per racer (%race-time% and %lap-time% are plain m:ss, not texts). Each may use %lap%, %laps%, %checkpoint% (checkpoints passed this lap),
   # %checkpoints%, %place% and %racers%
   hud-lap: "<white>%lap%<gray>/%laps%"
   # %lap% of a race with infinite laps, which has no total
