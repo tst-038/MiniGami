@@ -1,6 +1,7 @@
 package io.github.tst_038.minigami.race;
 
 import java.util.Optional;
+import java.util.OptionalLong;
 import org.bukkit.Location;
 
 /** One racer during the race: how far they are and how fast so far, where they go back to, and how they have been moving. */
@@ -14,6 +15,8 @@ final class Racer {
     private Optional<Point> last = Optional.empty();
     private boolean flown;
     private int glideTries;
+    private OptionalLong gap = OptionalLong.empty();
+    private long flashUntil;
 
     /** @param start where they started, which is where they go back to until they pass a checkpoint */
     Racer(Progress progress, Location start) {
@@ -51,6 +54,25 @@ final class Racer {
 
     void passed(Location at) {
         checkpoint = at.clone();
+    }
+
+    /** How far behind their best run they were at the last gate that counted, negative when ahead; empty without a best to compare with. */
+    OptionalLong gap() {
+        return gap;
+    }
+
+    void gap(OptionalLong gap) {
+        this.gap = gap;
+    }
+
+    /** A one-off action bar was shown on {@code now}: the live bar waits {@code ticks} for them to read it. */
+    void flash(long now, long ticks) {
+        flashUntil = now + ticks;
+    }
+
+    /** Whether the live bar may show on tick {@code now}, rather than a one-off action bar still being read. */
+    boolean showsLiveBar(long now) {
+        return now >= flashUntil;
     }
 
     /** Where they were on the last tick; empty right after the start or being put somewhere. */

@@ -263,6 +263,7 @@ public final class GameLoader {
         var teams = teams(config, minPlayers, palette);
         var spawns = Optional.of(GameSettings.SPAWNS.key()).filter(config::has).map(config::section);
         var teamSpawns = spawns.map(section -> section.read(GameSettings.TEAM_SPAWNS)).orElse(TeamSpawns.TOGETHER);
+        var spawnOrder = spawns.map(section -> section.read(GameSettings.SPAWN_ORDER)).orElse(SpawnOrder.RANDOM);
         var spawnMode = spawns.flatMap(section -> section.read(GameSettings.SPAWN_MODE));
         var forcedRandom = spawnMode.filter(mode -> mode == SpawnMode.RANDOM).isPresent();
         var randomSpawns = spawnMode.map(mode -> mode == SpawnMode.RANDOM).orElse(type.map(GameType::spawnsAnywhere).orElse(false));
@@ -313,7 +314,7 @@ public final class GameLoader {
             findings.addAll(diagnosis.findings());
         }
         var hud = Hud.read(config, game == null ? List.of() : game.phases().stream().map(Phase::id).toList(), knownStats());
-        return new Variant(id, variant, game, name, minPlayers, maxPlayers, waiting, lives, nameTags, messages, teams, palette, teamSpawns, randomSpawns, respawn, respawnSeconds, start, endingSeconds, roles, ranks, quit, playable, findings,
+        return new Variant(id, variant, game, name, minPlayers, maxPlayers, waiting, lives, nameTags, messages, teams, palette, teamSpawns, spawnOrder, randomSpawns, respawn, respawnSeconds, start, endingSeconds, roles, ranks, quit, playable, findings,
                 features, stats, hud, config.read(GameSettings.ADVANCEMENTS));
     }
 
