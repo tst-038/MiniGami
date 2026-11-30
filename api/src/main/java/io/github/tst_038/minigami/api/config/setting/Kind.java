@@ -1,5 +1,6 @@
 package io.github.tst_038.minigami.api.config.setting;
 
+import io.github.tst_038.minigami.api.colour.ColourNames;
 import io.github.tst_038.minigami.api.config.ConfigReader;
 import io.github.tst_038.minigami.core.range.IntRange;
 import java.util.Arrays;
@@ -12,6 +13,8 @@ import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Material;
 
 /**
@@ -58,6 +61,17 @@ public final class Kind<T> {
     public static Kind<Material> material() {
         return plain(ConfigReader::material, () -> Arrays.stream(Material.values()).filter(material -> !material.isLegacy())
                 .map(material -> material.name().toLowerCase(Locale.ROOT)).toList());
+    }
+
+    /** A colour as {@link ColourNames} reads it; a bad value is a problem, read as white. */
+    public static Kind<TextColor> colour() {
+        return plain((config, key) -> {
+            var text = config.string(key);
+            return ColourNames.parse(text).orElseGet(() -> {
+                config.problem(key, "unknown colour '" + text + "'; use " + ColourNames.accepted());
+                return NamedTextColor.WHITE;
+            });
+        }, ColourNames::names);
     }
 
     /** One text, or a list of them: {@code region: a} is {@code region: [a]}. */

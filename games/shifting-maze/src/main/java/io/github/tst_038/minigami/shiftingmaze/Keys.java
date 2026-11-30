@@ -59,7 +59,7 @@ final class Keys implements Feature {
             for (var cell : run.landmarks().keys().get(run.teamIndex(team))) {
                 var spot = run.geometry().standingSpot(cell);
                 var below = new Span((int) Math.floor(spot[0]), (int) spot[1] - 1, (int) Math.floor(spot[2]), (int) Math.floor(spot[0]), (int) spot[1] - 1, (int) Math.floor(spot[2]));
-                wool.add(run.fill(below, run.wool(team)));
+                wool.add(run.fill(below, run.wool(context, team)));
                 ItemDisplay display = world.spawn(new Location(world, spot[0], spot[1] + 0.6, spot[2]), ItemDisplay.class, key -> {
                     var item = new ItemStack(settings.blocks().key());
                     item.editMeta(meta -> meta.setEnchantmentGlintOverride(true));

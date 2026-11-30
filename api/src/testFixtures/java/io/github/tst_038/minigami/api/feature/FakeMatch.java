@@ -33,6 +33,7 @@ import java.util.random.RandomGenerator;
 import java.util.logging.Logger;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
@@ -58,6 +59,8 @@ public final class FakeMatch implements MatchContext {
     public final List<Component> actionBars = new ArrayList<>();
     /** Chat messages sent to {@link #audience()}, in order. */
     public final List<Component> chat = new ArrayList<>();
+    /** Team colours by team id, for {@link #teamColour(String)}; a team not in here has the colour of its name. */
+    public final Map<String, TextColor> teamColours = new HashMap<>();
     /** The arena's regions by name, for {@link #region(String)}. */
     public final Map<String, Region> regions = new HashMap<>();
     /** The regions handed out to the teams, for {@link #teamRegions()}. */
@@ -261,6 +264,12 @@ public final class FakeMatch implements MatchContext {
     @Override
     public Messages messages() {
         return new Messages(texts, Logger.getAnonymousLogger());
+    }
+
+    @Override
+    public TextColor teamColour(String team) {
+        var colour = teamColours.get(team);
+        return colour != null ? colour : MatchContext.super.teamColour(team);
     }
 
     @Override

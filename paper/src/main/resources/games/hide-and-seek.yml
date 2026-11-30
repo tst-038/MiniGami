@@ -12,6 +12,7 @@ seek-seconds: 120
 roles:
   seeker:
     name: Seeker
+    # A colour is #rrggbb, a text colour (red, dark_blue) or a dye (red_dye, light_blue); red is the text colour, red_dye the dye.
     color: red
     per: 4
     # Seekers always respawn.
