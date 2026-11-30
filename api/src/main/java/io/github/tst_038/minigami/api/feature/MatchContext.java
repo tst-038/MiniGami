@@ -212,6 +212,14 @@ public interface MatchContext {
     }
 
     /**
+     * Shows lines of the game in the HUD, as the value {@code %name%} that a sidebar text can use on a line of its own, which then
+     * becomes these lines, until this phase's features end. They may differ per viewer (given by their id); none leaves the line out.
+     * Used within a longer line, it shows nothing.
+     */
+    default void showLines(String name, java.util.function.Function<UUID, List<Component>> lines) {
+    }
+
+    /**
      * Makes the participant's next death their last, even if they have lives left or unlimited ones, so a game can take
      * away the comeback of someone it has decided is done. Does nothing for one who isn't in the match.
      */

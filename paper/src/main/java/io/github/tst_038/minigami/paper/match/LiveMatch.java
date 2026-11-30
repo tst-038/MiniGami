@@ -417,6 +417,13 @@ public final class LiveMatch {
         return texts;
     }
 
+    /** Named lines of the game for the sidebar, each standing in for a line that is just {@code %name%}. */
+    private final Map<String, java.util.function.Function<UUID, List<net.kyori.adventure.text.Component>>> lines = new LinkedHashMap<>();
+
+    public Map<String, java.util.function.Function<UUID, List<net.kyori.adventure.text.Component>>> lines() {
+        return lines;
+    }
+
     /** Whether anyone may join it through public play; a private match only gets the players its opener puts in. */
     public boolean isPublic() {
         return opening.isPublic();

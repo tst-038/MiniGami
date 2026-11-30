@@ -276,8 +276,35 @@ race:
   # To the racer on finishing faster than ever on this course, or for the first time. %time%: their race time, %delta%: by
   # how much they beat their old best, empty the first time
   personal-best: "%prefix%<gold>New personal best! <white>%time%</white> %delta%"
-  # To everyone when a racer finishes. %player%, %place%: their finishing place, %time%: their race time
-  finished: "%prefix%%player% <green>finished <gold>#%place%</gold> <gray>in <white>%time%"
+  # To everyone when a racer finishes (only to the racer without finish in the game's announce setting). %player%, %place%: their
+  # finishing place, %time%: their race time, %gap%: how far behind the winner (finished-gap), empty for the winner
+  finished: "%prefix%%player% <green>finished <gold>#%place%</gold> <gray>in <white>%time%</white> %gap%"
+  # %gap% of finished for every racer after the winner. %gap%: how long after the winner they finished
+  finished-gap: "<gray>(+%gap%)"
+  # To everyone else when a racer begins a lap, with laps in the game's announce setting. %player%, %lap%: the lap begun,
+  # %laps%: how many, %place%: where the racer stands, %time%: how long their last lap took
+  lap-started: "%prefix%%player% <gray>started lap <white>%lap%</white>/%laps% in <white>#%place%</white> <dark_gray>(last lap %time%)"
+  # The same for a race with infinite laps, which has no total
+  lap-started-infinite: "%prefix%%player% <gray>started lap <white>%lap%</white> in <white>#%place%</white> <dark_gray>(last lap %time%)"
+  # Instead of lap-started for the last lap, with final-lap in the game's announce setting; the same values
+  final-lap: "%prefix%%player% <gold>is on the final lap! <gray>#%place%, last lap <white>%time%"
+  # To everyone when a racer takes the lead and keeps it for a few seconds, with lead in the game's announce setting.
+  # %player%, %lap%: the lap they are on, %laps%: how many
+  lead: "%prefix%%player% <gold>takes the lead <gray>on lap %lap%/%laps%!"
+  # The same for a race with infinite laps, which has no total
+  lead-infinite: "%prefix%%player% <gold>takes the lead <gray>on lap %lap%!"
+  # The lines of %standings% in a sidebar, a racer each in race order. Every line has %place% and %player% (in their colour)
+  standings:
+    # A racer still racing. %lap%/%laps%: the lap they are on (no %laps% with infinite laps), %gap%: how far behind the leader (gap), empty for the leader
+    racing: "<white>%place%. %player% <gray>L%lap% %gap%"
+    # A racer who finished. %time%: their race time
+    finished: "<white>%place%. %player% <green>✔ %time%"
+    # A racer who is out, such as last in an elimination race
+    out: "<dark_gray>%place%. <strikethrough>%player%</strikethrough> out"
+    # %gap% of racing. %gap%: how long after the leader the racer passed the last checkpoint they passed
+    gap: "<red>+%gap%"
+    # Around the viewer's own line. %line%: the line as above
+    own: "<yellow>» </yellow>%line%"
   # To everyone after the first finish, when finish-seconds is set. %seconds%: how long the others have left
   closing: "%prefix%<yellow>The others have <white>%seconds%</white> seconds to finish!"
   # Elimination race, to everyone for each racer who is out when the leader completes a lap. %player%: who is out, %lap%: the lap done

@@ -7,6 +7,8 @@ import io.github.tst_038.minigami.core.schedule.Cron;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -222,6 +224,18 @@ public final class ConfigReader {
         }
         problem(key, "must be one of: " + Arrays.stream(constants).map(ConfigReader::configName).collect(Collectors.joining(", ")));
         return constants[0];
+    }
+
+    /** Some of the enum's constants, written as for {@link #choice}; unknown ones are problems and left out. */
+    public <E extends Enum<E>> Set<E> choices(String key, Class<E> type) {
+        var constants = type.getEnumConstants();
+        suggest(key, Arrays.stream(constants).map(ConfigReader::configName).toList());
+        var chosen = EnumSet.noneOf(type);
+        for (String text : strings(key)) {
+            Arrays.stream(constants).filter(constant -> configName(constant).equals(text)).findFirst().ifPresentOrElse(chosen::add,
+                    () -> problem(key, "unknown '" + text + "'; may be: " + Arrays.stream(constants).map(ConfigReader::configName).collect(Collectors.joining(", "))));
+        }
+        return Collections.unmodifiableSet(chosen);
     }
 
     public List<String> strings(String key) {

@@ -41,6 +41,8 @@ hud:
       - "<gray>Checkpoint: %checkpoint%"
       - "<gray>Place: %place%"
       - "<gray>Finish closes: <yellow>%finish%"
+      - ""
+      - "%standings%"
 variants:
   elimination:
     # Every time the leader completes a lap, the racer in last place is out; the last one left wins. The laps go on until then,

@@ -121,7 +121,7 @@ for every game under `start:` in `config.yml`, or for one game or variant with `
 | `paint` | Paint the canvas with a brush: every block you hold is a point, painting over another team's block takes it from them. Most blocks wins. | a `canvas` region and a saved map |
 | `king` | Two teams, each with a King. While the King lives, the team respawns; when the King falls, deaths are final. Last team standing wins; at time-up a living King, then more living members, then more kills. | spawns |
 | `item-race` | A long scramble in a huge arena: loot the starter chests, then find the match's one random target item and right click a deposit with it. First player or team to hand it in wins; time up means nobody does. Deaths are final, PvP is on. | spawns, loot containers, a `deposit` region (any number, `deposit-…`), a `border` region if the game sets a border, and a saved map |
-| `race` | Race round a course of checkpoints to the finish, for one lap or more: on foot, in a boat (`vehicle: boat`) or flying with an elytra from the kit. Skipping checkpoints, using the reset item, landing (`reset-on-landing`) or falling (`reset-drop`) puts a racer back at their last checkpoint, boat and all. Three modes (`mode:`): `race`, where finishers place in the order they finished and the others by how far they got; `elimination`, where the racer in last place is out every time the leader completes a lap (`eliminate-per-lap:` sets how many of the last racers, 1 by default, with at least one always staying in) and which, with `laps: infinite`, goes on until one racer is left, or until `play-seconds` is up, when whoever got furthest wins (only elimination can have infinite laps; a number of laps there needs 2 or more); and `time-trial`, where racers go as often as they like until the time is up, every finish starting them over, and their fastest run counts. Each racer's best run per arena is kept with its split times: at every checkpoint and lap they see how far ahead (green) or behind (red) their personal best they are, and finishing faster tells them it's a new personal best. While racing, an action bar shows each racer their race time, lap time, lap, checkpoint and the split of the last checkpoint, refreshed every other tick (`live-bar: false` turns it off; the text is `race.bar`, or `race.bar-infinite` without a lap limit); a checkpoint, missed or sent-back bar replaces it for two seconds. The HUD texts `%lap%`, `%checkpoint%`, `%place%`, `%race-time%` and `%lap-time%` work in the game's sidebar and boss bar and, with PlaceholderAPI, as `%mg_match_lap%`, `%mg_match_checkpoint%`, `%mg_match_place%`, `%mg_match_race-time%` and `%mg_match_lap-time%` (the times in whole seconds, `m:ss`; the HUD refreshes 4 times a second). Keeps `fastest-lap`, `best-time`, `top-speed` and the fastest time through each section of the course (`section-1`, `section-2`, …) per variant on an arena, and `finishes` and `laps`. A section is the stretch between two gates in a row of a lap: section 1 from the start (or the finish, on later laps) to `checkpoint-1`, section 2 from there to `checkpoint-2`, and the last from the last checkpoint to the finish, so an arena with 3 checkpoints has 4 sections. A section only counts when it was ridden cleanly: being sent back (reset item, missed checkpoint, landing, falling, dying) or teleported during it leaves it out. Optional track points between the checkpoints keep the place live when racers overtake mid-section (see [Race courses](#race-courses)). See `boat-race.yml` and `elytra-race.yml`. | spawns behind the finish (numbered in grid order: set `spawns: { order: in-order }`, as both example games do, and racers line up from spawn 1), `checkpoint-1`, `checkpoint-2`, … regions in order and a `finish` region; optionally `track-point-<section>-<n>` regions |
+| `race` | Race round a course of checkpoints to the finish, for one lap or more: on foot, in a boat (`vehicle: boat`) or flying with an elytra from the kit. Skipping checkpoints, using the reset item, landing (`reset-on-landing`) or falling (`reset-drop`) puts a racer back at their last checkpoint, boat and all. Three modes (`mode:`): `race`, where finishers place in the order they finished and the others by how far they got; `elimination`, where the racer in last place is out every time the leader completes a lap (`eliminate-per-lap:` sets how many of the last racers, 1 by default, with at least one always staying in) and which, with `laps: infinite`, goes on until one racer is left, or until `play-seconds` is up, when whoever got furthest wins (only elimination can have infinite laps; a number of laps there needs 2 or more); and `time-trial`, where racers go as often as they like until the time is up, every finish starting them over, and their fastest run counts. Each racer's best run per arena is kept with its split times: at every checkpoint and lap they see how far ahead (green) or behind (red) their personal best they are, and finishing faster tells them it's a new personal best. While racing, an action bar shows each racer their race time, lap time, lap, checkpoint and the split of the last checkpoint, refreshed every other tick (`live-bar: false` turns it off; the text is `race.bar`, or `race.bar-infinite` without a lap limit); a checkpoint, missed or sent-back bar replaces it for two seconds. The HUD texts `%lap%`, `%checkpoint%`, `%place%`, `%race-time%` and `%lap-time%` work in the game's sidebar and boss bar and, with PlaceholderAPI, as `%mg_match_lap%`, `%mg_match_checkpoint%`, `%mg_match_place%`, `%mg_match_race-time%` and `%mg_match_lap-time%` (the times in whole seconds, `m:ss`; the HUD refreshes 4 times a second). Keeps `fastest-lap`, `best-time`, `top-speed` and the fastest time through each section of the course (`section-1`, `section-2`, …) per variant on an arena, and `finishes` and `laps`. A section is the stretch between two gates in a row of a lap: section 1 from the start (or the finish, on later laps) to `checkpoint-1`, section 2 from there to `checkpoint-2`, and the last from the last checkpoint to the finish, so an arena with 3 checkpoints has 4 sections. A section only counts when it was ridden cleanly: being sent back (reset item, missed checkpoint, landing, falling, dying) or teleported during it leaves it out. Optional track points between the checkpoints keep the place live when racers overtake mid-section (see [Race courses](#race-courses)). Everyone hears who takes the lead, begins the final lap and finishes, and `%standings%` shows the race order in the sidebar (see [Race announcements and standings](#race-announcements-and-standings)). See `boat-race.yml` and `elytra-race.yml`. | spawns behind the finish (numbered in grid order: set `spawns: { order: in-order }`, as both example games do, and racers line up from spawn 1), `checkpoint-1`, `checkpoint-2`, … regions in order and a `finish` region; optionally `track-point-<section>-<n>` regions |
 | `the-wall` | Teams prepare behind walls; the walls drop and a border closes in. | team spawns, `quarter-1`…`quarter-4`, `fighting` and `border` regions, `wall…` regions and a saved map |
 
 `/mg gametype <id> info` lists a game type's phases, settings and what its arenas need.
@@ -161,6 +161,48 @@ with WorldEdit and run:
 Make track points as wide as the course, like the checkpoints, so nobody rides around them. `/mg doctor` tells you about
 a track point without its section and number (`track-point-hairpin`), one in a section the course doesn't have (`track-point-4-1`
 with 2 checkpoints) and a number skipped in a section (`track-point-2-1` and `track-point-2-3` without `track-point-2-2`).
+
+### Race announcements and standings
+
+Everyone in a race, racers who are out and spectators too, hears how the others are doing. Which of it is told is the
+game setting `announce`, a list of:
+
+| Announcement | Tells everyone | Message |
+|---|---|---|
+| `lead` | a racer took the lead, once they kept it for 3 seconds; swapping places back and forth within that time says nothing, nor does the first leader right after the start | `race.lead` |
+| `final-lap` | a racer began the last lap, with their place and last lap time | `race.final-lap` |
+| `laps` | a racer began a lap, with their place and last lap time; also the last one when `final-lap` is left out | `race.lap-started` |
+| `finish` | a racer finished, with their place, time and, after the winner, how far behind the winner; without it only the racer is told | `race.finished` |
+
+The default is `announce: [lead, final-lap, finish]`: lap after lap of every racer would fill the chat in a race of many
+racers, while the lead and the final lap tell the story. `announce: []` announces nothing; `announce: [lead, laps, final-lap, finish]`
+everything. Lap announcements go to everyone but the racer, who gets their own lap message. In a race with `laps: infinite`, which has no
+total and so no final lap, `race.lap-started-infinite` and `race.lead-infinite` are used instead. The lead isn't announced in a time
+trial, where the fastest run is.
+
+`%standings%` on a sidebar line of its own lists the racers in race order (the order of `%place%`): their place, name in
+their colour, then the lap they are on and how far behind the leader they passed their last checkpoint, or their race time
+once they finished, or that they are out. Racers who are out come last. It shows at most `standings-lines` racers (default 5),
+the viewer's own line always among them, marked: when they are further back, the last line is theirs. A sidebar shows at most 15
+lines in all, so keep `standings-lines` and the other lines within that, or the viewer's line may be cut off. Spectators see the
+first. The lines are the messages `race.standings.racing`, `.finished`, `.out`, `.gap` and `.own`. `boat-race.yml` and
+`elytra-race.yml` show it below the other lines:
+
+```
+Time: 2:41
+Lap: 3/3
+Checkpoint: 1/4
+Place: 2/5
+Finish closes: 0:48
+
+1. Alex ✔ 2:03.450
+» 2. Sam L3 +0:04.200
+3. Robin L2 +0:11.950
+4. Kim L2 +0:12.300
+5. Jo out
+```
+
+A time trial has no standings: racers there each ride their own runs, and `%place%` is their fastest.
 
 ## Features per phase
 

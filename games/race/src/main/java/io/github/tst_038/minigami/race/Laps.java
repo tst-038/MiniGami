@@ -7,6 +7,7 @@ import io.github.tst_038.minigami.api.region.Region;
 import io.github.tst_038.minigami.core.diagnosis.Diagnosis;
 import io.github.tst_038.minigami.core.stat.Stat;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.UUID;
 import java.util.function.ToLongFunction;
@@ -28,6 +29,8 @@ import org.bukkit.event.player.PlayerTeleportEvent;
  * counts them.
  *
  * <p>Every section of a lap ridden cleanly ({@link Racer#rodeCleanly}) is offered as the racer's fastest through it.
+ *
+ * <p>Tells everyone else when a racer begins a lap, as the game's {@code announce} setting says.
  *
  * <p>Shows {@code %lap%}, {@code %checkpoint%}, {@code %place%}, {@code %race-time%} and {@code %lap-time%} in the HUD, and a bar
  * with the times, lap and checkpoint in the action bar all the time ({@code live-bar}), which a one-off action bar replaces for
@@ -145,6 +148,7 @@ final class Laps implements Feature {
                 lapped(context, id, lap.lapTicks());
                 context.messages().send(player, lapsText("race.lap"), Formatter.number("lap", lap.lap()), laps(),
                         time(lap.lapTicks()), gap);
+                announceLap(context, player, lap);
                 mode.lapped(context, player, lap.lap());
                 // The lap may have ended the race.
                 yield !context.scope().isClosed();
@@ -215,6 +219,23 @@ final class Laps implements Feature {
         }
     }
 
+    /** Tells everyone else of the lap the racer begins, as the announcements of the game say. */
+    private void announceLap(MatchContext context, Player player, Progress.Pass.Lap lap) {
+        int begun = lap.lap() + 1;
+        lapAnnouncement(run.settings(), begun).ifPresent(key -> context.messages().send(
+                context.audience().filterAudience(member -> !member.equals(player)), key,
+                Placeholder.component("player", context.playerName(player)), Formatter.number("lap", begun),
+                laps(), Formatter.number("place", mode.place(player.getUniqueId())), time(lap.lapTicks())));
+    }
+
+    /** The message telling of a racer beginning this lap, from 2: the final lap's own if it is the last and that is announced, else any lap's if laps are. */
+    static Optional<String> lapAnnouncement(RaceSettings settings, int lap) {
+        if (settings.laps().isPresent() && lap == settings.laps().getAsInt() && settings.announces(RaceSettings.Announcement.FINAL_LAP)) {
+            return Optional.of("race.final-lap");
+        }
+        return settings.announces(RaceSettings.Announcement.LAPS) ? Optional.of(lapsText(settings, "race.lap-started")) : Optional.empty();
+    }
+
     private void lapped(MatchContext context, UUID id, long lapTicks) {
         context.count(id, Race.LAPS);
         context.count(id, Race.FASTEST_LAP, lapTicks * MILLIS_PER_TICK);
@@ -224,12 +245,21 @@ final class Laps implements Feature {
 
     /** The text that says how many laps there are, or the one of the same name with {@code -infinite} for a race without a limit. */
     private String lapsText(String key) {
-        return run.settings().laps().isPresent() ? key : key + "-infinite";
+        return lapsText(run.settings(), key);
+    }
+
+    /** The text of this key, or its {@code -infinite} variant without the {@code %laps%} total for a race without a lap limit. */
+    static String lapsText(RaceSettings settings, String key) {
+        return settings.laps().isPresent() ? key : key + "-infinite";
     }
 
     /** {@code %laps%}: how many laps the race has; none for a race without a limit, whose texts don't show it. */
     private TagResolver laps() {
-        return run.settings().laps().isPresent() ? Formatter.number("laps", run.settings().laps().getAsInt()) : TagResolver.empty();
+        return laps(run.settings());
+    }
+
+    static TagResolver laps(RaceSettings settings) {
+        return settings.laps().isPresent() ? Formatter.number("laps", settings.laps().getAsInt()) : TagResolver.empty();
     }
 
     private Component hud(MatchContext context, UUID viewer, String key) {

@@ -40,6 +40,11 @@ final class Splits {
         return best.isPresent() ? best.get().gap(at, time) : OptionalLong.empty();
     }
 
+    /** The time since the start in milliseconds at the split with this index, from 0; empty before the racer got there. */
+    OptionalLong at(int split) {
+        return split < millis.size() ? OptionalLong.of(millis.get(split)) : OptionalLong.empty();
+    }
+
     /** The whole run, once every split is in. */
     Run run() {
         if (count.isEmpty()) {

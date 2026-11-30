@@ -1,10 +1,13 @@
 package io.github.tst_038.minigami.api.config.setting;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.github.tst_038.minigami.api.config.ConfigReader;
+import io.github.tst_038.minigami.api.config.InvalidConfigException;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
@@ -72,5 +75,17 @@ class SettingTest {
 
         assertEquals(Map.of("stone", 1), Kind.weighted("block", 9).read(single, "a"));
         assertEquals(Map.of("stone", 3, "dirt", 1), Kind.weighted("block", 9).read(single, "b"));
+    }
+
+    @Test
+    void choicesReadAListOfConstantsAndReportUnknownOnes() throws Exception {
+        var ends = Setting.of("ends", Kind.choices(Then.class), "what may end it").orElse(Set.of());
+        var yaml = new YamlConfiguration();
+        yaml.loadFromString("ends: [die, fly, stay]");
+        var config = ConfigReader.strict("a.yml", yaml, List.of(ends));
+
+        assertEquals(Set.of(Then.STAY, Then.DIE), config.read(ends));
+        assertEquals(List.of("stay", "die"), Setting.keys(List.of(ends), true).get("ends"));
+        assertThrows(InvalidConfigException.class, config::check, "fly is no constant");
     }
 }
