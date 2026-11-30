@@ -190,7 +190,8 @@ public interface MatchContext {
      * as a fastest lap, offers the amount, which is kept if it is better. Unlike points it
      * never decides the match. Ignored once the match has a result: the record is settled then.
      *
-     * @throws IllegalArgumentException if the game doesn't keep the stat: it is neither the game's own nor in one of the game's stat groups
+     * @throws IllegalArgumentException if the game doesn't keep the stat: it is neither the game's own, nor a member of one of its stat
+     *         families, nor in one of the game's stat groups
      */
     void count(UUID id, Stat stat, long amount);
 

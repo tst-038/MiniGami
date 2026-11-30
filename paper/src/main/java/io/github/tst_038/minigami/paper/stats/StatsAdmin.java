@@ -22,7 +22,7 @@ import org.bukkit.command.CommandSender;
  * or a game cleared. The matches themselves stay in the history; only the running totals, which are what the stats and boards read, change.
  * A hand edit lands on the game's own row, not on one of its variants, so it shows in the game's totals and board but not in a variant's.
  * It changes the all-time totals only: the weekly and monthly ones, kept per day, and the ones per arena count what was played. A stat that keeps the lowest
- * or highest, such as a top speed, can only be set: its amounts aren't added up. A stat the game keeps per arena only, such as a fastest
+ * or highest, such as a top speed, can only be set: its amounts aren't added up. A stat the game keeps per course, such as a fastest
  * lap, has no totals over the game to change, so it can't be edited. Clearing a player's or a game's totals clears
  * their best runs too.
  *
@@ -51,7 +51,7 @@ public final class StatsAdmin {
 
     /** Raises the stat by the amount; a negative amount lowers it. Refused for a stat that keeps the lowest or highest. */
     public void add(CommandSender sender, String playerName, String game, String stat, long amount) {
-        if (!knownGame(sender, Optional.of(game)) || !knownStat(sender, game, stat) || perArena(sender, game, stat)) {
+        if (!knownGame(sender, Optional.of(game)) || !knownStat(sender, game, stat) || perCourse(sender, game, stat)) {
             return;
         }
         if (view.stat(game, stat).aggregate() != Aggregate.SUM) {
@@ -152,7 +152,7 @@ public final class StatsAdmin {
     }
 
     private void change(CommandSender sender, String playerName, String game, String stat, Edit edit) {
-        if (!knownGame(sender, Optional.of(game)) || !knownStat(sender, game, stat) || perArena(sender, game, stat)) {
+        if (!knownGame(sender, Optional.of(game)) || !knownStat(sender, game, stat) || perCourse(sender, game, stat)) {
             return;
         }
         profiles.find(playerName).whenComplete((found, failure) -> {
@@ -187,20 +187,20 @@ public final class StatsAdmin {
     }
 
     private boolean knownStat(CommandSender sender, String game, String stat) {
-        var known = view.boardStats(game).contains(stat);
+        var known = view.keeps(game, stat);
         if (!known) {
             messages.send(sender, "stats.unknown-stat", Placeholder.parsed("game", game), Placeholder.unparsed("stat", stat));
         }
         return known;
     }
 
-    /** Whether the game keeps the stat per arena only; tells the sender so. */
-    private boolean perArena(CommandSender sender, String game, String stat) {
-        var perArena = view.perArena(game, stat);
-        if (perArena) {
-            messages.send(sender, "stats.admin.per-arena", Placeholder.unparsed("stat", stat));
+    /** Whether the game keeps the stat per course; tells the sender so. */
+    private boolean perCourse(CommandSender sender, String game, String stat) {
+        var perCourse = view.perCourse(game, stat);
+        if (perCourse) {
+            messages.send(sender, "stats.admin.per-course", Placeholder.unparsed("stat", stat));
         }
-        return perArena;
+        return perCourse;
     }
 
     private boolean knownGame(CommandSender sender, Optional<String> game) {

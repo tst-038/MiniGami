@@ -49,7 +49,7 @@ class PluginStatsTest {
         var clock = Clock.fixed(NOW, ZoneOffset.UTC);
         // Everything handed to the server thread runs at once.
         profiles = new PlayerProfiles(storage, Runnable::run, clock, LOGGER);
-        leaderboards = new Leaderboards(storage, Runnable::run, LOGGER, clock, id -> Optional.empty(), () -> 5, game -> Set.of());
+        leaderboards = new Leaderboards(storage, Runnable::run, LOGGER, clock, id -> Optional.empty(), () -> 5, (game, stat) -> Optional.empty());
         stats = new PluginStats(storage, profiles, leaderboards, serverTasks::add, clock, LOGGER);
         profiles.join(alice, "Alice");
         settle();
@@ -146,7 +146,7 @@ class PluginStatsTest {
     void theStatsMiniGamiKeepsItselfAndStatsKeptPerArenaAreRefusedAndNothingIsStored() {
         assertThrows(IllegalArgumentException.class, () -> stats.add("koth", Map.of(alice, Map.of(new Stat(Stat.PLAYED), 1L))));
         assertThrows(IllegalArgumentException.class, () -> stats.add("koth", Map.of(alice, Map.of(new Stat(Stat.WINS), 1L))));
-        assertThrows(IllegalArgumentException.class, () -> stats.add("koth", Map.of(alice, Map.of(Stat.lowest("best-time", Stat.Unit.MILLIS).perArena(), 1L))));
+        assertThrows(IllegalArgumentException.class, () -> stats.add("koth", Map.of(alice, Map.of(Stat.lowest("best-time", Stat.Unit.MILLIS).perCourse(), 1L))));
         settle();
 
         assertEquals(List.of(), rows("SELECT * FROM player_stat_totals"));

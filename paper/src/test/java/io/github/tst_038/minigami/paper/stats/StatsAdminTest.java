@@ -37,7 +37,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StatsAdminTest {
 
-    private static final Stat LAP = Stat.lowest("fastest-lap", Stat.Unit.MILLIS).perArena();
+    private static final Stat LAP = Stat.lowest("fastest-lap", Stat.Unit.MILLIS).perCourse();
     private static final Stat KILLS = new Stat("kills");
     private static final Logger LOGGER = Logger.getLogger(StatsAdminTest.class.getName());
     private static final Instant START = Instant.parse("2026-10-28T20:00:00Z");
@@ -61,7 +61,7 @@ class StatsAdminTest {
         storage = new SqliteStorage(folder.resolve("stats.db"), new Migrations(getClass().getClassLoader(), "storage/sqlite"), "Test storage", LOGGER);
         // Everything handed to the server thread runs at once, on whichever thread hands it over.
         profiles = new PlayerProfiles(storage, Runnable::run, Clock.systemUTC(), LOGGER);
-        leaderboards = new Leaderboards(storage, Runnable::run, LOGGER, Clock.fixed(START, ZoneOffset.UTC), id -> Optional.empty(), () -> 5, game -> Set.of());
+        leaderboards = new Leaderboards(storage, Runnable::run, LOGGER, Clock.fixed(START, ZoneOffset.UTC), id -> Optional.empty(), () -> 5, (game, stat) -> Optional.empty());
         recorder = new StatsRecorder(storage, profiles, Clock.fixed(START, ZoneOffset.UTC), LOGGER);
         pluginStats = new PluginStats(storage, profiles, leaderboards, Runnable::run, Clock.fixed(START, ZoneOffset.UTC), LOGGER);
         var games = new IdRegistry<Game>(Game::id);
@@ -248,7 +248,7 @@ class StatsAdminTest {
         admin.set(sender, "alice", "race", LAP.id(), 40_000);
         settle();
 
-        assertEquals(List.of("stats.admin.per-arena", "stats.admin.per-arena"), sent);
+        assertEquals(List.of("stats.admin.per-course", "stats.admin.per-course"), sent);
         assertEquals(List.of(), counts("player_stat_totals").stream().filter(row -> row.contains("race")).toList());
     }
 

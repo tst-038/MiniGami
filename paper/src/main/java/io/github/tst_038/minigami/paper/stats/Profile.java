@@ -1,5 +1,7 @@
 package io.github.tst_038.minigami.paper.stats;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -7,7 +9,7 @@ import java.util.TreeSet;
 
 /**
  * A player's stored totals, per game and variant, as they were when it was loaded: of all time, or of a week or month, which only
- * keep played, wins and the stats. Of all time they are kept per arena too, also with only played, wins and the stats.
+ * keep played, wins and the stats. Of all time they are kept per variant on each arena too, also with only played, wins and the stats.
  *
  * @param byArena empty for a week or month
  */
@@ -42,6 +44,13 @@ public record Profile(Map<VariantId, Totals> byVariant, Map<ArenaId, Totals> byA
         var arenas = new TreeSet<String>();
         byArena.keySet().stream().filter(key -> key.variant().game().equals(game)).forEach(key -> arenas.add(key.arena()));
         return arenas;
+    }
+
+    /** The variants they played the game in on the arena, by id: the game itself (empty) first, then the variants by id. */
+    public List<Optional<String>> variants(String game, String arena) {
+        return byArena.keySet().stream().filter(key -> key.variant().game().equals(game) && key.arena().equals(arena))
+                .map(key -> key.variant().variant()).distinct()
+                .sorted(Comparator.comparing((Optional<String> variant) -> variant.isPresent()).thenComparing(variant -> variant.orElse(""))).toList();
     }
 
     /** @param variant empty for the game itself */

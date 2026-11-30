@@ -20,6 +20,7 @@ import io.github.tst_038.minigami.api.stat.StatTracker;
 import io.github.tst_038.minigami.buildbattle.BuildBattle;
 import io.github.tst_038.minigami.core.phase.Phase;
 import io.github.tst_038.minigami.core.stat.Stat;
+import io.github.tst_038.minigami.core.stat.StatFamily;
 import io.github.tst_038.minigami.core.team.RoleShare;
 import io.github.tst_038.minigami.core.win.LastManStanding;
 import io.github.tst_038.minigami.core.win.WinCondition;
@@ -524,6 +525,52 @@ class GameLoaderTest {
         var plain = loaded.entries().find("plain").orElseThrow();
         assertEquals(Set.of(), plain.base().stats());
         assertEquals(Set.of(goals), plain.variants().get("scored").stats());
+    }
+
+    @Test
+    void aGameKeepsEveryMemberOfItsStatFamiliesByTheirIds() throws Exception {
+        var best = Stat.lowest("best", Stat.Unit.MILLIS);
+        var sections = new StatFamily(Stat.lowest("section", Stat.Unit.MILLIS).perCourse());
+        games.register(new GameType() {
+            @Override
+            public String id() {
+                return "laps";
+            }
+
+            @Override
+            public List<Phase> phases() {
+                return GAME.phases();
+            }
+
+            @Override
+            public Map<String, List<Feature>> features() {
+                return Map.of();
+            }
+
+            @Override
+            public WinCondition winCondition() {
+                return new LastManStanding();
+            }
+
+            @Override
+            public Set<Stat> stats() {
+                return Set.of(best);
+            }
+
+            @Override
+            public Set<StatFamily> statFamilies() {
+                return Set.of(sections);
+            }
+        });
+
+        var game = load("gametype: laps\nmin-players: 1\nmax-players: 2\nwaiting: arena\narenas: [demo]\n").entries().find("fall").orElseThrow();
+
+        assertEquals(Set.of(sections), game.statFamilies());
+        assertEquals(Optional.of(best), game.base().stat("best"));
+        assertEquals(Optional.of(Stat.Scope.COURSE), game.base().stat("section-12").map(Stat::scope));
+        assertEquals(Optional.of(Stat.Scope.COURSE), game.stat("section-1").map(Stat::scope));
+        assertEquals(Optional.empty(), game.stat("section-0"));
+        assertEquals(Optional.empty(), game.base().stat("lap"));
     }
 
     @Test

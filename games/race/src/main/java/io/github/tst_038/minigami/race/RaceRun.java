@@ -111,15 +111,15 @@ final class RaceRun {
     }
 
     /**
-     * Puts a racer back where they last passed a gate that counted, in their boat if they race in one, and still. One who
+     * Puts a racer back on tick {@code now} where they last passed a gate that counted, in their boat if they race in one, and still. One who
      * was flying glides again once the client has them there: until then the server still has them where they were, which
      * may be on the ground, and stops a glide begun now on the next tick.
      */
-    void sendBack(Player player) {
+    void sendBack(Player player, long now) {
         racer(player.getUniqueId()).ifPresent(racer -> {
             boolean wasFlying = racer.hasFlown() && wearsElytra(player);
             put(player, racer.checkpoint());
-            racer.interrupt();
+            racer.interrupt(now);
             if (wasFlying) {
                 racer.glideAgain(GLIDE_TRIES);
             }

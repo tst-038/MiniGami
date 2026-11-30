@@ -37,7 +37,7 @@ class RacerTest {
     void aRacerSentBackWhileFlyingWantsToGlideForAsManyTicksAsTried() {
         racer.glides();
         assertTrue(racer.hasFlown());
-        racer.interrupt();
+        racer.interrupt(0);
         racer.glideAgain(2);
 
         assertFalse(racer.hasFlown(), "being put somewhere is no flight");
@@ -59,7 +59,7 @@ class RacerTest {
     void beingPutSomewhereForgetsTheWayThereAndStopsTrying() {
         racer.movedTo(new Point(1, 64, 2));
         racer.glideAgain(5);
-        racer.interrupt();
+        racer.interrupt(0);
 
         assertEquals(Optional.empty(), racer.last());
         assertFalse(racer.wantsToGlide());
@@ -80,5 +80,17 @@ class RacerTest {
         }
 
         assertEquals(6, racer.splits().run().splits().size());
+    }
+
+    @Test
+    void aSectionIsRiddenCleanlyUnlessTheRacerWasPutSomewhereAfterItBegan() {
+        var section = new Progress.Section(2, 100, 40);
+        assertTrue(racer.rodeCleanly(section), "never put anywhere");
+
+        racer.interrupt(100);
+        assertTrue(racer.rodeCleanly(section), "put on the line as it began, such as seated in a boat at the start");
+        racer.interrupt(120);
+        assertFalse(racer.rodeCleanly(section), "sent back halfway, so the time holds the way back too");
+        assertTrue(racer.rodeCleanly(new Progress.Section(3, 140, 30)), "the next section, begun after, counts again");
     }
 }

@@ -25,6 +25,8 @@ import org.bukkit.event.player.PlayerTeleportEvent;
  * <p>Every gate that counted is a split of the racer's run, compared with the same split of their best run on the course
  * as they pass it. A finished run is offered as their new best.
  *
+ * <p>Every section of a lap ridden cleanly ({@link Racer#rodeCleanly}) is offered as the racer's fastest through it.
+ *
  * <p>Shows {@code %lap%}, {@code %checkpoint%}, {@code %place%}, {@code %race-time%} and {@code %lap-time%} in the HUD, and a bar
  * with the times, lap and checkpoint in the action bar all the time ({@code live-bar}), which a one-off action bar replaces for
  * a moment.
@@ -48,7 +50,8 @@ final class Laps implements Feature {
     public void enable(MatchContext context) {
         context.scope().register(context.clock().repeat(1, () -> context.players().forEach(player -> move(context, player))));
         // A teleport is no movement: whatever put the racer there, the way there doesn't pass gates.
-        context.on(PlayerTeleportEvent.class, event -> run.racer(event.getPlayer().getUniqueId()).ifPresent(Racer::interrupt));
+        context.on(PlayerTeleportEvent.class, event -> run.racer(event.getPlayer().getUniqueId())
+                .ifPresent(racer -> racer.interrupt(context.clock().elapsedTicks())));
         context.showText("lap", id -> hud(context, id, lapsText("race.hud-lap")));
         context.showText("checkpoint", id -> hud(context, id, "race.hud-checkpoint"));
         context.showText("place", id -> hud(context, id, "race.hud-place"));
@@ -105,10 +108,15 @@ final class Laps implements Feature {
     /** @return whether the racer goes on from here, rather than being sent back or having finished */
     private boolean pass(MatchContext context, Player player, Racer racer, int gate) {
         var id = player.getUniqueId();
-        return switch (racer.progress().pass(gate, context.clock().elapsedTicks())) {
+        var pass = racer.progress().pass(gate, context.clock().elapsedTicks());
+        // Before the lap or finish below can end the race, after which nothing counts.
+        if (pass instanceof Progress.Pass.Through through) {
+            rode(context, id, racer, through.section());
+        }
+        return switch (pass) {
             case Progress.Pass.Ignored ignored -> true;
             case Progress.Pass.Missed missed -> {
-                run.sendBack(player);
+                run.sendBack(player, context.clock().elapsedTicks());
                 run.flash(context, player, context.messages().render("race.missed", Formatter.number("missed", missed.gates())));
                 yield false;
             }
@@ -182,6 +190,13 @@ final class Laps implements Feature {
         context.offerRun(player.getUniqueId(), racer.splits().run());
         if (racer.splits().personalBest()) {
             context.messages().send(player, "race.personal-best", time(raceTicks), gap);
+        }
+    }
+
+    /** Keeps the time through the section if it is the racer's fastest there and they rode it cleanly. */
+    private void rode(MatchContext context, UUID id, Racer racer, Progress.Section section) {
+        if (racer.rodeCleanly(section)) {
+            context.count(id, Race.SECTIONS.member(section.number()), section.ticks() * MILLIS_PER_TICK);
         }
     }
 

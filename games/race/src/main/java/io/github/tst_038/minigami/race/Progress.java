@@ -13,18 +13,35 @@ import java.util.OptionalInt;
  */
 final class Progress {
 
+    /**
+     * The stretch of a lap between two gates in a row, ridden through: section 1 from the start of the lap (the race's start, or
+     * the finish ending the lap before) to the first checkpoint, the next from there to the second, and the last from the last
+     * checkpoint to the finish.
+     *
+     * @param number from 1
+     * @param from the tick it began: when the gate before was passed, or the race began
+     * @param ticks how long it took
+     */
+    record Section(int number, long from, long ticks) {
+    }
+
     /** What passing a gate did. */
     sealed interface Pass {
+        /** It was the gate they needed, so it ended a section. */
+        sealed interface Through extends Pass {
+            Section section();
+        }
+
         /** It was the checkpoint they needed. */
-        record Counted(int gate) implements Pass {
+        record Counted(int gate, Section section) implements Through {
         }
 
         /** It was the finish, and laps are left. */
-        record Lap(int lap, long lapTicks) implements Pass {
+        record Lap(int lap, long lapTicks, Section section) implements Through {
         }
 
         /** It was the finish of their last lap. */
-        record Finished(long lapTicks, long raceTicks) implements Pass {
+        record Finished(long lapTicks, long raceTicks, Section section) implements Through {
         }
 
         /** They skipped this many gates, as many as may be missed or more, and go back to the last one they passed. */
@@ -79,17 +96,18 @@ final class Progress {
             int missed = gate - next;
             return missed >= missable ? new Pass.Missed(missed) : IGNORED;
         }
+        var section = new Section(gate + 1, reachedAt, now - reachedAt);
         reachedAt = now;
         if (gate < finish) {
             next++;
-            return new Pass.Counted(gate);
+            return new Pass.Counted(gate, section);
         }
         long lapTicks = now - lapStart;
         lastLapTicks = lapTicks;
         lapStart = now;
         lapsDone++;
         next = 0;
-        return finished() ? new Pass.Finished(lapTicks, now - start) : new Pass.Lap(lapsDone, lapTicks);
+        return finished() ? new Pass.Finished(lapTicks, now - start, section) : new Pass.Lap(lapsDone, lapTicks, section);
     }
 
     boolean finished() {

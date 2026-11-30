@@ -15,6 +15,8 @@ final class Racer {
     private Optional<Point> last = Optional.empty();
     private boolean flown;
     private int glideTries;
+    /** The tick they were last put somewhere; none yet. */
+    private long putAt = Long.MIN_VALUE;
     private OptionalLong gap = OptionalLong.empty();
     private long flashUntil;
 
@@ -89,12 +91,24 @@ final class Racer {
         return flown;
     }
 
-    /** They were put somewhere rather than moved there, so neither the way there nor its speed counts. */
-    void interrupt() {
+    /**
+     * They were put somewhere on this tick rather than moved there, so neither the way there nor its speed counts, nor the section
+     * they were riding.
+     */
+    void interrupt(long tick) {
+        putAt = tick;
         last = Optional.empty();
         speed.interrupt();
         flown = false;
         glideTries = 0;
+    }
+
+    /**
+     * Whether they rode the section cleanly: they weren't put anywhere after it began, such as sent back to the gate it began at,
+     * so its time is how long they took through it. Being put somewhere as it began, as on the start line, is no part of it.
+     */
+    boolean rodeCleanly(Progress.Section section) {
+        return putAt <= section.from();
     }
 
     /** They should glide again, for at most this many ticks of trying. */

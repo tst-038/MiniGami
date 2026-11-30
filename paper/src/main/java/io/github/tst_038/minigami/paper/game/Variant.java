@@ -7,6 +7,7 @@ import io.github.tst_038.minigami.api.stat.StatGroup;
 import io.github.tst_038.minigami.core.diagnosis.Finding;
 import io.github.tst_038.minigami.core.phase.Phase;
 import io.github.tst_038.minigami.core.stat.Stat;
+import io.github.tst_038.minigami.core.stat.StatFamily;
 import io.github.tst_038.minigami.paper.arena.Arena;
 import io.github.tst_038.minigami.paper.hud.Hud;
 import java.util.List;
@@ -90,6 +91,17 @@ public record Variant(String game, Optional<String> id, GameType gametype, Strin
     public Set<Stat> stats() {
         return Stream.concat(gametype.stats().stream(), statGroups.stream().flatMap(group -> group.stats().stream()))
                 .collect(Collectors.toUnmodifiableSet());
+    }
+
+    /** The families of stats a match of it keeps every member of: the game type's. */
+    public Set<StatFamily> statFamilies() {
+        return gametype.statFamilies();
+    }
+
+    /** The stat by its id as a match of it keeps it: one of {@link #stats()} or a member of one of its families. */
+    public Optional<Stat> stat(String id) {
+        return stats().stream().filter(stat -> stat.id().equals(id)).findFirst()
+                .or(() -> statFamilies().stream().flatMap(family -> family.member(id).stream()).findFirst());
     }
 
     public Optional<Rank> rank(String id) {
