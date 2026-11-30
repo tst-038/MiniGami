@@ -5,6 +5,7 @@ import io.github.tst_038.minigami.api.config.setting.Kind;
 import io.github.tst_038.minigami.api.config.setting.Setting;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import org.bukkit.Material;
 import org.bukkit.configuration.MemoryConfiguration;
@@ -17,9 +18,15 @@ import org.bukkit.configuration.MemoryConfiguration;
  * @param resetDrop how far below the checkpoint they last passed a racer may get before being sent back; empty for no limit
  * @param resetOnLanding whether a racer who lands after flying with an elytra is sent back
  * @param resetItem the item a racer right clicks to send themselves back, such as when their boat is stuck; empty for none
+ * @param announce what everyone in the match is told about how the others are doing
+ * @param standingsLines the most racers {@code %standings%} lists
  */
 record RaceSettings(Mode mode, int laps, int playSeconds, int finishSeconds, Vehicle vehicle, int missable, Optional<Integer> resetDrop,
-                    boolean resetOnLanding, Optional<Material> resetItem) {
+                    boolean resetOnLanding, Optional<Material> resetItem, Set<Announcement> announce, int standingsLines) {
+
+    RaceSettings {
+        announce = Set.copyOf(announce);
+    }
 
     /** The kinds of race, each making what one match of it plays by. */
     enum Mode {
@@ -50,6 +57,18 @@ record RaceSettings(Mode mode, int laps, int playSeconds, int finishSeconds, Veh
         BOAT
     }
 
+    /** What everyone in the match may be told about a racer as it happens. */
+    enum Announcement {
+        /** A racer took the lead and kept it for a moment. */
+        LEAD,
+        /** A racer began their last lap. */
+        FINAL_LAP,
+        /** A racer began a lap; the last one too, unless final-lap tells of it. */
+        LAPS,
+        /** A racer finished, with their place, time and how far behind the winner. */
+        FINISH
+    }
+
     private static final Setting<Mode> MODE = Setting.of("mode", Kind.choice(Mode.class),
             "race: everyone goes once and the first to finish wins; elimination: the last racer is out every time the leader "
                     + "completes a lap (needs 2 laps or more); time-trial: racers go as often as they like until play-seconds is up "
@@ -71,8 +90,16 @@ record RaceSettings(Mode mode, int laps, int playSeconds, int finishSeconds, Veh
     private static final Setting<Optional<Material>> RESET_ITEM = Setting.of("reset-item", Kind.optional(Kind.material()),
             "an item racers get to right click to go back to the checkpoint they last passed; left out, none").orElse(Optional.empty());
 
+    // Laps are left out by default: with many racers on many laps they would fill the chat, and the final lap and the lead tell the story.
+    private static final Setting<Set<Announcement>> ANNOUNCE = Setting.of("announce", Kind.choices(Announcement.class),
+            "what everyone in the match is told about the racers: lead (a new leader, once they keep the lead for a moment), final-lap "
+                    + "(a racer begins the last lap), laps (a racer begins any lap), finish (a racer finished); [] for none")
+            .orElse(Set.of(Announcement.LEAD, Announcement.FINAL_LAP, Announcement.FINISH));
+    private static final Setting<Integer> STANDINGS_LINES = Setting.of("standings-lines", Kind.integer(1, 15),
+            "the most racers %standings% lists in the sidebar; the viewer's own line is always among them").orElse(5);
+
     static final List<Setting<?>> ALL = List.of(MODE, LAPS, PLAY_SECONDS, FINISH_SECONDS, VEHICLE, MISSED_CHECKPOINTS, RESET_DROP, RESET_ON_LANDING,
-            RESET_ITEM);
+            RESET_ITEM, ANNOUNCE, STANDINGS_LINES);
 
     static RaceSettings defaults() {
         return read(ConfigReader.of("", new MemoryConfiguration()));
@@ -80,10 +107,15 @@ record RaceSettings(Mode mode, int laps, int playSeconds, int finishSeconds, Veh
 
     static RaceSettings read(ConfigReader config) {
         var settings = new RaceSettings(config.read(MODE), config.read(LAPS), config.read(PLAY_SECONDS), config.read(FINISH_SECONDS),
-                config.read(VEHICLE), config.read(MISSED_CHECKPOINTS), config.read(RESET_DROP), config.read(RESET_ON_LANDING), config.read(RESET_ITEM));
+                config.read(VEHICLE), config.read(MISSED_CHECKPOINTS), config.read(RESET_DROP), config.read(RESET_ON_LANDING), config.read(RESET_ITEM),
+                config.read(ANNOUNCE), config.read(STANDINGS_LINES));
         if (settings.mode() == Mode.ELIMINATION && settings.laps() < 2) {
             config.problem(LAPS.key(), "an elimination race puts racers out as laps are completed, so it needs 2 laps or more");
         }
         return settings;
+    }
+
+    boolean announces(Announcement announcement) {
+        return announce.contains(announcement);
     }
 }
