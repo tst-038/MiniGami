@@ -90,7 +90,7 @@ final class RaceFixture {
     private void pass(Racer racer, int gate, long tick) {
         var racing = run.racer(racer.id()).orElseThrow();
         if (racing.progress().pass(gate, tick) instanceof Progress.Pass.Through) {
-            racing.trackPoints().gate(run.reached());
+            racing.trackPoints().gate(run.reached(), tick);
         }
     }
 

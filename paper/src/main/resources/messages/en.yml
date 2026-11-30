@@ -295,17 +295,17 @@ race:
   lead-infinite: "%prefix%%player% <gold>takes the lead <gray>on lap %lap%!"
   # The lines of %standings% in a sidebar, a racer each in race order. Every line has %place% and %player% (in their colour)
   standings:
-    # A racer still racing. %lap%/%laps%: the lap they are on (no %laps% with infinite laps), %gap%: how far the racer is from the viewer (a gap message), empty for the viewer and before they passed a checkpoint both did
+    # A racer still racing. %lap%/%laps%: the lap they are on (no %laps% with infinite laps), %gap%: how far the racer is from the viewer (a gap message), empty for the viewer, before they passed a timing point (checkpoint, finish or track point) both did, and after an overtake until the racer overtaken reaches the next one
     racing: "<white>%place%. %player% <gray>L%lap% %gap%"
     # A racer who finished. %time%: their race time
     finished: "<white>%place%. %player% <green>✔ %time%"
     # A racer who is out, such as last in an elimination race
     out: "<dark_gray>%place%. <strikethrough>%player%</strikethrough> out"
-    # %gap% of racing for a racer slower than the viewer. %gap%: how much later than the viewer they passed the last checkpoint both passed, always positive
+    # %gap% of racing for a racer behind the viewer in the race order. %gap%: how much later than the viewer they reached the furthest timing point both reached, always positive
     gap-behind: "<green>+%gap%"
-    # The same for a racer faster than the viewer. %gap%: how much earlier than the viewer they passed it, always positive
+    # The same for a racer ahead of the viewer. %gap%: how much earlier than the viewer they reached it, always positive
     gap-ahead: "<red>-%gap%"
-    # The same for a viewer who isn't racing (a spectator, out or finished), against the leader. %gap%: how far the racer is from the leader at the last checkpoint both passed, always positive, %sign%: + for a racer after the leader, - before
+    # The same for a viewer who isn't racing (a spectator, out or finished), against the leader. %gap%: how much later than the leader the racer reached the furthest timing point both reached, always positive, %sign%: + (the racer is behind the leader)
     gap-leader: "<gray>%sign%%gap%"
     # Around the viewer's own line. %line%: the line as above
     own: "<yellow>» </yellow>%line%"

@@ -126,27 +126,40 @@ class RaceStandingsTest {
         assertEquals(List.of("1 r0 L1", "2 r1 L1", "> 3 r2 L1"), standings(2));
     }
 
+    /**
+     * As seen in a race: r1 passes the checkpoint 31 seconds before r0, then r0 overtakes by the track point after it. r0 is ahead,
+     * so the gap at the checkpoint, where r1 was ahead, isn't shown; once r1 reaches the track point, the gap there is.
+     */
     @Test
-    void aRacerWhoOvertookAfterTheGateGetsASignedGapNotAPlusMinus() throws Exception {
+    void afterAnOvertakeWithinTheSectionTheGapShowsOnceTheOneOvertakenReachesTheNextPoint() throws Exception {
         race("laps: 2", 3);
-        ride(0, 11);
-        match.tick(1);
         ride(1, 11);
+        match.tick(619);
+        ride(0, 11);
+        ride(0, 5);
+        match.tick(20);
+
+        assertEquals(List.of("> 1 r0 L1", "2 r1 L1", "3 r2 L1"), standings(0));
+        assertEquals(List.of("1 r0 L1", "> 2 r1 L1", "3 r2 L1"), standings(1));
+        assertEquals(List.of("1 r0 L1", "2 r1 L1", "3 r2 L1"), standings(UUID.randomUUID()));
+
         ride(1, 5);
 
-        assertEquals(List.of("> 1 r1 L1", "2 r0 L1 ahead -0:00.100", "3 r2 L1"), standings(1), "r0 reached the gate first");
-        assertEquals(List.of("1 r1 L1 behind +0:00.100", "> 2 r0 L1", "3 r2 L1"), standings(0));
+        assertEquals(List.of("> 1 r0 L1", "2 r1 L1 behind +0:01.050", "3 r2 L1"), standings(0), "how much later r1 reached the track point");
+        assertEquals(List.of("1 r0 L1 ahead -0:01.050", "> 2 r1 L1", "3 r2 L1"), standings(1));
     }
 
     @Test
-    void aViewerWhoIsntRacingSeesTheGapToTheLeaderWithItsSign() throws Exception {
+    void aViewerWhoIsntRacingSeesTheGapToTheLeader() throws Exception {
         race("laps: 2", 3);
         ride(0, 11);
         match.tick(1);
         ride(1, 11);
         ride(1, 5);
+        match.tick(5);
+        ride(0, 5);
 
-        assertEquals(List.of("1 r1 L1", "2 r0 L1 leader -0:00.100", "3 r2 L1"), standings(UUID.randomUUID()));
+        assertEquals(List.of("1 r1 L1", "2 r0 L1 leader +0:00.300", "3 r2 L1"), standings(UUID.randomUUID()));
     }
 
     @Test

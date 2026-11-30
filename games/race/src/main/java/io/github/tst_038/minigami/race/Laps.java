@@ -115,7 +115,7 @@ final class Laps implements Feature {
                 }
                 case Course.TrackPointEntry trackPoint -> {
                     if (trackPoint.gate() == racer.progress().nextGate()) {
-                        racer.trackPoints().pass(trackPoint.index(), run.reached());
+                        racer.trackPoints().pass(trackPoint.index(), run.reached(), context.clock().elapsedTicks());
                     }
                 }
             }
@@ -172,7 +172,7 @@ final class Laps implements Feature {
      */
     private TagResolver passed(MatchContext context, Player player, Racer racer) {
         racer.passed(RaceRun.spotOf(player));
-        racer.trackPoints().gate(run.reached());
+        racer.trackPoints().gate(run.reached(), context.clock().elapsedTicks());
         context.addPoints(player.getUniqueId(), 1);
         var gap = racer.splits().split(racer.progress().reachedTicks() * MILLIS_PER_TICK);
         racer.gap(gap);
