@@ -98,6 +98,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Queue;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executor;
@@ -184,7 +185,8 @@ public final class MiniGamiPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(profiles, this);
         // Players already online after a reload of the plugin.
         getServer().getOnlinePlayers().forEach(player -> profiles.join(player.getUniqueId(), player.getName()));
-        leaderboards = new Leaderboards(storage, serverThread, getLogger(), Clock.systemDefaultZone(), this::cachedName, () -> settings.leaderboards().size());
+        leaderboards = new Leaderboards(storage, serverThread, getLogger(), Clock.systemDefaultZone(), this::cachedName, () -> settings.leaderboards().size(),
+                game -> games.find(game).map(Game::stats).orElse(Set.of()));
         // The weekly and monthly stats change with the date, not only with matches.
         // Paper's async scheduler rejects a delay below 1.
         dayRollover = new DayRollover(Clock.systemDefaultZone(), (delay, task) -> getServer().getAsyncScheduler().runDelayed(this,

@@ -27,7 +27,7 @@ import org.bukkit.event.Listener;
 
 /**
  * The best players per game and stat, wins included, over the whole game and per variant, for all time and for this week and this month,
- * and per arena for all time, for a stat that depends on the map, such as a fastest lap.
+ * and per arena for all time. A stat a loaded game keeps per arena only, such as a fastest lap, has boards per arena only.
  * Read from storage in the background whenever {@link #refresh()} is called, every few minutes, and kept in memory in between, so showing a
  * board never waits on the database. Refreshed again after each match, and when the date changes, which moves the weekly and monthly
  * boards on. Refresh from the server thread; read from any.
@@ -55,20 +55,25 @@ public final class Leaderboards implements Listener {
     private final Clock clock;
     private final Function<UUID, Optional<String>> cachedName;
     private final IntSupplier size;
+    private final Function<String, Set<Stat>> declaredStats;
     private volatile Map<Board, Ranking> boards = Map.of();
 
     /**
      * @param clock tells today, in the server's time zone, which is where a week or a month starts
      * @param cachedName the name the server knows for a player whose name isn't stored; must not block
      * @param size how many players a board shows; read on each refresh, so a reload applies to the next one
+     * @param declaredStats the stats the loaded game of an id keeps, none for a game that isn't loaded; asked on the server thread as a
+     *     refresh lands, so a board's stat is as its game declares it now
      */
-    public Leaderboards(Storage storage, Executor serverThread, Logger logger, Clock clock, Function<UUID, Optional<String>> cachedName, IntSupplier size) {
+    public Leaderboards(Storage storage, Executor serverThread, Logger logger, Clock clock, Function<UUID, Optional<String>> cachedName, IntSupplier size,
+            Function<String, Set<Stat>> declaredStats) {
         this.storage = storage;
         this.serverThread = serverThread;
         this.logger = logger;
         this.clock = clock;
         this.cachedName = cachedName;
         this.size = size;
+        this.declaredStats = declaredStats;
     }
 
     /**
@@ -98,7 +103,7 @@ public final class Leaderboards implements Listener {
     }
 
     /**
-     * The stat of the game's boards by its id, as stored: how its amounts make one and show. Empty if the game has no board of it, as
+     * The stat of the game's boards by its id, as its loaded game declares it, otherwise as stored: how its amounts make one and show. Empty if the game has no board of it, as
      * of the last refresh.
      */
     public Optional<Stat> stat(String game, String stat) {
@@ -138,12 +143,19 @@ public final class Leaderboards implements Listener {
             if (failure != null) {
                 logger.log(Level.SEVERE, "Could not load the leaderboards", failure);
             } else {
-                read.replaceAll((board, ranking) -> new Ranking(ranking.stat(), ranking.entries().stream()
+                read.replaceAll((board, ranking) -> new Ranking(declared(board.game(), ranking.stat()), ranking.entries().stream()
                         .map(entry -> entry.name().isPresent() ? entry : new Entry(entry.id(), cachedName.apply(entry.id()), entry.amount()))
                         .toList()));
+                // Rows stored before a stat was kept per arena only still add it up over the game; that mixes courses, so it gets no board.
+                read.entrySet().removeIf(board -> board.getKey().arena().isEmpty() && board.getValue().stat().scope() == Stat.Scope.ARENA);
                 boards = read;
             }
         }, serverThread);
+    }
+
+    /** The stat as its loaded game declares it, which says whether it is kept per arena; as stored for a game that isn't loaded. */
+    private Stat declared(String game, Stat stored) {
+        return declaredStats.apply(game).stream().filter(stored::equals).findFirst().orElse(stored);
     }
 
     // Ties keep a stable order by player, so a board doesn't shuffle between refreshes. A whole game's rows have no variant;

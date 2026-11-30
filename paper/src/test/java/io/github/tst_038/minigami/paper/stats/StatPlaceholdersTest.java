@@ -15,9 +15,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.AfterEach;
@@ -33,6 +35,8 @@ class StatPlaceholdersTest {
     private final UUID alice = UUID.randomUUID();
     private final UUID bob = UUID.randomUUID();
     private final List<Runnable> serverThread = new ArrayList<>();
+    /** The stats each loaded game keeps, by its id. */
+    private final Map<String, Set<Stat>> declared = new HashMap<>();
     @TempDir
     private Path folder;
     private Storage storage;
@@ -45,7 +49,7 @@ class StatPlaceholdersTest {
         storage = new SqliteStorage(folder.resolve("stats.db"), new Migrations(getClass().getClassLoader(), "storage/sqlite"), "Test storage", LOGGER);
         var today = Clock.fixed(START.plusSeconds(3600), ZoneOffset.UTC);
         profiles = new PlayerProfiles(storage, serverThread::add, today, LOGGER);
-        leaderboards = new Leaderboards(storage, serverThread::add, LOGGER, today, id -> Optional.empty(), () -> 10);
+        leaderboards = new Leaderboards(storage, serverThread::add, LOGGER, today, id -> Optional.empty(), () -> 10, game -> declared.getOrDefault(game, Set.of()));
         placeholders = new StatPlaceholders(leaderboards, profiles);
         profiles.join(alice, "Alice");
         profiles.join(bob, "Bob");

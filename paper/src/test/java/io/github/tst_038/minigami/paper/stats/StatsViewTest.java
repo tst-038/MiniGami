@@ -64,16 +64,16 @@ class StatsViewTest {
     private Leaderboards leaderboards;
     private StatsView view;
     private CommandSender sender;
+    private final IdRegistry<Game> games = new IdRegistry<>(Game::id);
 
     @BeforeEach
     void open() {
         storage = new SqliteStorage(folder.resolve("stats.db"), new Migrations(getClass().getClassLoader(), "storage/sqlite"), "Test storage", LOGGER);
         // Everything handed to the server thread runs at once, on whichever thread hands it over.
         profiles = new PlayerProfiles(storage, Runnable::run, Clock.systemUTC(), LOGGER);
-        leaderboards = new Leaderboards(storage, Runnable::run, LOGGER, Clock.fixed(START, ZoneOffset.UTC), id -> Optional.empty(), () -> 5);
+        leaderboards = new Leaderboards(storage, Runnable::run, LOGGER, Clock.fixed(START, ZoneOffset.UTC), id -> Optional.empty(), () -> 5, game -> games.find(game).map(Game::stats).orElse(Set.of()));
         recorder = new StatsRecorder(storage, profiles, Clock.fixed(START, ZoneOffset.UTC), LOGGER);
         pluginStats = new PluginStats(storage, profiles, leaderboards, Runnable::run, Clock.fixed(START, ZoneOffset.UTC), LOGGER);
-        var games = new IdRegistry<Game>(Game::id);
         games.register(new Game("tdm", variant("Team Deathmatch"), Map.of()));
         var texts = new YamlConfiguration();
         texts.set("stats.header", "stats of %player%");
