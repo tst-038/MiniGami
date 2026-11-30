@@ -105,7 +105,11 @@ public final class Stat {
         this(id, Aggregate.SUM, Unit.COUNT);
     }
 
-    /** A stat over the whole game. @param id lower case letters, digits and dashes; also the key of its display name in the messages */
+    /**
+     * A stat over the whole game.
+     *
+     * @param id lower case letters, digits and dashes; also the key of its display name in the messages
+     */
     public Stat(String id, Aggregate aggregate, Unit unit) {
         this(id, aggregate, unit, Scope.GAME);
     }
