@@ -16,6 +16,7 @@ import io.github.tst_038.minigami.paper.ban.PluginBans;
 import io.github.tst_038.minigami.paper.diagnosis.Doctor;
 import io.github.tst_038.minigami.paper.game.Game;
 import io.github.tst_038.minigami.paper.game.Variant;
+import io.github.tst_038.minigami.paper.match.BeforePlay;
 import io.github.tst_038.minigami.paper.match.LiveMatch;
 import io.github.tst_038.minigami.paper.match.Opening;
 import io.github.tst_038.minigami.paper.match.RunningMatches;
@@ -444,8 +445,9 @@ public final class Nights implements Listener {
     }
 
     /**
-     * Players waiting for the night's next game can't be hurt or go hungry, nor can those who wait in place for it to
-     * start, as the game doesn't look after them yet; a game's own rules apply once it does.
+     * Players the night parked in its lobby can't be hurt or go hungry while they wait for its next game, nor until
+     * that game puts them somewhere of its own. Without a lobby they stand where they were, in the open world, and
+     * aren't protected. A game's own rules apply once it looks after them.
      */
     @EventHandler(ignoreCancelled = true)
     public void onWaitingDamage(EntityDamageEvent event) {
@@ -465,8 +467,10 @@ public final class Nights implements Listener {
         if (active == null || !(entity instanceof Player player) || !active.night.players().contains(player.getUniqueId())) {
             return false;
         }
+        var id = player.getUniqueId();
         var game = active.game;
-        return active.state != State.PLAYING || game != null && game.isBeforePlay() && !game.isActive(player.getUniqueId());
+        var beforeGame = active.state != State.PLAYING || game != null && game.isBeforePlay() && !game.shelters(id);
+        return BeforePlay.protects(beforeGame, holds.containsKey(id) && lobby.get().isPresent());
     }
 
     /** A player who leaves the server has nothing to give back; the server gives them a board when they return. */

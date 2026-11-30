@@ -31,6 +31,33 @@ class BeforePlayTest {
     }
 
     @Test
+    void waitingInPlaceInTheOpenWorldIsNeverProtected() {
+        assertFalse(BeforePlay.protects(BeforePlay.isBeforePlay(false, false, true), BeforePlay.isPlaced(false, false, true)));
+        // A game without spawns leaves them where they stood through the countdown too.
+        assertFalse(BeforePlay.protects(BeforePlay.isBeforePlay(false, true, true), BeforePlay.isPlaced(false, true, false)));
+    }
+
+    @Test
+    void waitingInPlaceIsProtectedOnceOnASpawn() {
+        assertTrue(BeforePlay.protects(BeforePlay.isBeforePlay(false, true, true), BeforePlay.isPlaced(false, true, true)));
+    }
+
+    @Test
+    void waitingInTheArenaOrLobbyIsProtectedUntilPlay() {
+        assertTrue(BeforePlay.protects(BeforePlay.isBeforePlay(false, false, true), BeforePlay.isPlaced(true, false, false)));
+        assertTrue(BeforePlay.protects(BeforePlay.isBeforePlay(false, true, true), BeforePlay.isPlaced(true, true, false)));
+        assertFalse(BeforePlay.protects(BeforePlay.isBeforePlay(false, false, false), BeforePlay.isPlaced(true, false, true)));
+    }
+
+    @Test
+    void inANightWaitingInPlaceIsProtectedOnlyInTheNightsLobby() {
+        // The night parked them in its lobby: the game hasn't placed them yet, but the night has.
+        assertTrue(BeforePlay.protects(true, true));
+        // A night without a lobby leaves them where they stood.
+        assertFalse(BeforePlay.protects(true, false));
+    }
+
+    @Test
     void theVoidAndKillStayDeadly() {
         assertFalse(BeforePlay.spares(DamageCause.VOID));
         assertFalse(BeforePlay.spares(DamageCause.KILL));
