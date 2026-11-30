@@ -285,17 +285,15 @@ public final class LiveMatch {
         if (!variant.advancements()) {
             context.on(PlayerAdvancementCriterionGrantEvent.class, event -> event.setCancelled(true));
         }
-        // Players gathering for the start don't fight.
+        // Until play begins, through the countdown too, players the match placed don't fight.
         context.on(EntityDamageByEntityEvent.class, event -> {
-            if (isJoinable() && event.getEntity() instanceof Player && event.getDamager() instanceof Player damager && isMember(damager.getUniqueId())) {
+            if (event.getEntity() instanceof Player && event.getDamager() instanceof Player damager && shelters(damager.getUniqueId())) {
                 event.setCancelled(true);
             }
         });
-        // Nobody dies while gathering (waiting in place isn't routed here); void and kill stay deadly so nobody falls forever.
+        // Nor do they get hurt.
         context.on(EntityDamageEvent.class, event -> {
-            var cause = event.getCause();
-            if (isJoinable() && event.getEntity() instanceof Player player && isMember(player.getUniqueId())
-                    && cause != EntityDamageEvent.DamageCause.VOID && cause != EntityDamageEvent.DamageCause.KILL) {
+            if (event.getEntity() instanceof Player player && shelters(player.getUniqueId()) && BeforePlay.spares(event.getCause())) {
                 event.setCancelled(true);
             }
         });
@@ -476,6 +474,18 @@ public final class LiveMatch {
     public boolean isJoinable() {
         var first = variant.phases().getFirst();
         return countdown == null && !match.isFinished() && match.currentPhase().filter(first::equals).isPresent();
+    }
+
+    /** Whether play hasn't begun yet: players still gather, or wait for the countdown at their spawns to end. */
+    public boolean isBeforePlay() {
+        var first = variant.phases().getFirst();
+        return BeforePlay.isBeforePlay(match.isFinished(), countdown != null, match.currentPhase().filter(first::equals).isPresent());
+    }
+
+    /** Whether the match keeps this player from harm: before play, and only once it put them in its arena, lobby or a spawn. */
+    public boolean shelters(UUID id) {
+        return isMember(id) && isActive(id)
+                && BeforePlay.protects(isBeforePlay(), BeforePlay.isPlaced(waitingSpot.isPresent(), countdown != null, variant.gametype().usesSpawns()));
     }
 
     /** How long until play begins, while the start delay or the countdown at the spawns runs. */
