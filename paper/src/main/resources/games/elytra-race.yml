@@ -37,6 +37,8 @@ hud:
       - "<gray>Checkpoint: %checkpoint%"
       - "<gray>Place: %place%"
       - "<gray>Finish closes: <yellow>%finish%"
+      - ""
+      - "%standings%"
 variants:
   time-trial:
     # Five minutes to set the fastest flight: every finish starts you over from the start, and your fastest run counts.
