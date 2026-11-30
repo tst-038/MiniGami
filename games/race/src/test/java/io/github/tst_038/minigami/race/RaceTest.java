@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 
 import io.github.tst_038.minigami.api.config.ConfigReader;
 import io.github.tst_038.minigami.api.game.GameType;
+import io.github.tst_038.minigami.core.stat.Stat;
 import java.util.List;
 import java.util.Set;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -56,5 +57,14 @@ class RaceTest {
 
         assertEquals(Set.of(Race.FASTEST_LAP, Race.BEST_TIME, Race.TOP_SPEED, Race.FINISHES, Race.LAPS), game.stats());
         assertEquals(java.util.Optional.empty(), game.pointsStat());
+    }
+
+    @Test
+    void timesAndSpeedsAreKeptPerArenaAndCountsOverTheGame() {
+        for (var stat : List.of(Race.FASTEST_LAP, Race.BEST_TIME, Race.TOP_SPEED)) {
+            assertEquals(Stat.Scope.ARENA, stat.scope(), stat.id());
+        }
+        assertEquals(Stat.Scope.GAME, Race.FINISHES.scope());
+        assertEquals(Stat.Scope.GAME, Race.LAPS.scope());
     }
 }

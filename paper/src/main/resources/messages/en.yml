@@ -403,6 +403,15 @@ stats:
   arena-header: "<dark_gray><strikethrough>      </strikethrough> <gold><bold>%player%</bold></gold><gray> in %game% on <white>%arena%</white> <dark_gray><strikethrough>      </strikethrough>"
   # Under arena-header: %played%, %wins%, %losses%
   arena-record: "<gray>   <white>%played%</white> played <dark_gray>|</dark_gray> <green>%wins%</green> won <dark_gray>|</dark_gray> <red>%losses%</red> lost"
+  # A line per arena the player played a game on, for a game that keeps stats per arena only, such as a race's times: in /mg stats under
+  # the game, in /mg stats <player> <game> under arenas. %arena%, the record there: %played%, %wins%, %losses%, and %stats%: each
+  # stat-inline of those stats, between separators. <open>…</open> shows all their stats on that arena on click
+  arena: "<gray>   <open><hover:show_text:'<gray>Click for all stats on this arena'><yellow>%arena%</yellow></hover></open> <white>%played%</white> played, <green>%wins%</green> won <dark_gray>|</dark_gray> %stats%"
+  # /mg stats <player> <game>: above the arena lines
+  arenas: "<yellow> Per arena <dark_gray>(click one for more)"
+  # /mg leaderboard <game> <stat> for a stat kept per arena only, such as a fastest lap: %stat%, %game%, %command%: the command up to the
+  # arena, %arenas%: the arenas with a board of it
+  arena-stat-top: "%prefix%<white>%stat%</white> <gray>in %game% <gray>only compares on one arena; add one: <white>%command% \\<arena></white><gray>. Arenas: <white>%arenas%</white>."
   # %game%, %arena%, and %arenas%: those it has stats on
   unknown-arena: "%prefix%<red>%game% <red>has no stats on an arena called <white>%arena%</white>; it has: <white>%arenas%</white>."
   # %position%, %amount%
@@ -414,6 +423,8 @@ stats:
     changed: "%prefix%<gray>%player%<gray>'s <white>%stat%</white> in <white>%game%</white> is now <gold>%amount%</gold>."
     # A stat that keeps the best amount, such as a fastest lap, isn't added up; give it its amount with set. %stat%
     not-added-up: "%prefix%<red><white>%stat%</white> keeps the best amount, so it can't be added to; use set."
+    # A stat kept per arena only, such as a race's fastest lap, has no totals over the game to change. %stat%
+    per-arena: "%prefix%<red><white>%stat%</white> is kept per arena only, so it can't be changed by command; reset the player's game stats instead."
     confirm: "%prefix%<red>That can't be undone. Add <white>confirm</white> at the end of the command to do it."
     reset-player: "%prefix%<gray>Cleared the <white>%game%</white> stats of <white>%player%</white> (* is every game)."
     reset-game: "%prefix%<gray>Cleared everyone's stats in <white>%game%</white>."

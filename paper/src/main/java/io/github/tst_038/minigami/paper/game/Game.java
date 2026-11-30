@@ -1,9 +1,12 @@
 package io.github.tst_038.minigami.paper.game;
 
+import io.github.tst_038.minigami.core.stat.Stat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -31,5 +34,10 @@ public record Game(String id, Variant base, Map<String, Variant> variants) {
     /** The game itself, then its variants by id. */
     public List<Variant> all() {
         return Stream.concat(Stream.of(base), variants.values().stream()).toList();
+    }
+
+    /** What the game and its variants keep, as they are counted together under the game. */
+    public Set<Stat> stats() {
+        return all().stream().flatMap(variant -> variant.stats().stream()).collect(Collectors.toUnmodifiableSet());
     }
 }

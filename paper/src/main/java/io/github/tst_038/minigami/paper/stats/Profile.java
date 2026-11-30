@@ -37,6 +37,13 @@ public record Profile(Map<VariantId, Totals> byVariant, Map<ArenaId, Totals> byA
                 .map(Map.Entry::getValue).reduce(Totals.NONE, Totals::plus);
     }
 
+    /** The arenas they played the game on, by id. */
+    public Set<String> arenas(String game) {
+        var arenas = new TreeSet<String>();
+        byArena.keySet().stream().filter(key -> key.variant().game().equals(game)).forEach(key -> arenas.add(key.arena()));
+        return arenas;
+    }
+
     /** @param variant empty for the game itself */
     public Totals variant(String game, Optional<String> variant) {
         return byVariant.getOrDefault(new VariantId(game, variant), Totals.NONE);

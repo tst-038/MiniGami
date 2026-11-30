@@ -35,6 +35,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Server;
 import org.bukkit.command.CommandSender;
@@ -48,6 +49,8 @@ class StatsViewTest {
 
     private static final Stat KILLS = new Stat("kills");
     private static final Stat CAPTURES = new Stat("captures");
+    private static final Stat LAP = Stat.lowest("fastest-lap", Stat.Unit.MILLIS).perArena();
+    private static final Stat LAPS = new Stat("laps");
     private static final Logger LOGGER = Logger.getLogger(StatsViewTest.class.getName());
     private static final Instant START = Instant.parse("2026-10-28T20:00:00Z");
 
@@ -55,6 +58,8 @@ class StatsViewTest {
     private final UUID bob = UUID.randomUUID();
     /** The texts the view sent, as plain text. */
     private final List<String> sent = new ArrayList<>();
+    /** The same texts as sent. */
+    private final List<Component> components = new ArrayList<>();
     @TempDir
     private Path folder;
     private Storage storage;
@@ -64,17 +69,18 @@ class StatsViewTest {
     private Leaderboards leaderboards;
     private StatsView view;
     private CommandSender sender;
+    private final IdRegistry<Game> games = new IdRegistry<>(Game::id);
 
     @BeforeEach
     void open() {
         storage = new SqliteStorage(folder.resolve("stats.db"), new Migrations(getClass().getClassLoader(), "storage/sqlite"), "Test storage", LOGGER);
         // Everything handed to the server thread runs at once, on whichever thread hands it over.
         profiles = new PlayerProfiles(storage, Runnable::run, Clock.systemUTC(), LOGGER);
-        leaderboards = new Leaderboards(storage, Runnable::run, LOGGER, Clock.fixed(START, ZoneOffset.UTC), id -> Optional.empty(), () -> 5);
+        leaderboards = new Leaderboards(storage, Runnable::run, LOGGER, Clock.fixed(START, ZoneOffset.UTC), id -> Optional.empty(), () -> 5, game -> games.find(game).map(Game::stats).orElse(Set.of()));
         recorder = new StatsRecorder(storage, profiles, Clock.fixed(START, ZoneOffset.UTC), LOGGER);
         pluginStats = new PluginStats(storage, profiles, leaderboards, Runnable::run, Clock.fixed(START, ZoneOffset.UTC), LOGGER);
-        var games = new IdRegistry<Game>(Game::id);
-        games.register(new Game("tdm", variant("Team Deathmatch"), Map.of()));
+        games.register(new Game("tdm", variant("tdm", "Team Deathmatch", Set.of(KILLS)), Map.of()));
+        games.register(new Game("race", variant("race", "Boat Race", Set.of(LAP, LAPS)), Map.of()));
         var texts = new YamlConfiguration();
         texts.set("stats.header", "stats of %player%");
         texts.set("stats.none", "none");
@@ -86,6 +92,18 @@ class StatsViewTest {
         texts.set("stats.unknown-arena", "%game% has no %arena%, only %arenas%");
         texts.set("stats.name.kills", "Kills");
         texts.set("stats.name.captures", "Captures");
+        texts.set("stats.name.fastest-lap", "Fastest lap");
+        texts.set("stats.name.laps", "Laps");
+        texts.set("stats.game-name", "%game%");
+        texts.set("stats.game-stats", "%stats%");
+        texts.set("stats.stat-inline", "%stat% %amount%");
+        texts.set("stats.separator", ", ");
+        texts.set("stats.arenas", "per arena");
+        texts.set("stats.arena", "<open>%arena%</open>: played %played%, won %wins%: %stats%");
+        texts.set("stats.arena-stat-top", "%stat% in %game% needs an arena: %command% <arena>, one of %arenas%");
+        texts.set("stats.arena-top-header", "top %stat% in %game% on %arena%");
+        texts.set("stats.top-entry", "%position%. %player% %amount%");
+        texts.set("stats.unknown-stat", "%game% has no %stat%");
         var messages = new Messages(texts, LOGGER);
         // A player is looked up by name, so nobody is online.
         var server = (Server) Proxy.newProxyInstance(Server.class.getClassLoader(), new Class<?>[] {Server.class}, (self, method, args) -> null);
@@ -94,6 +112,7 @@ class StatsViewTest {
                 (self, method, args) -> {
                     if (method.getName().equals("sendMessage") && args[0] instanceof Component component) {
                         sent.add(PlainTextComponentSerializer.plainText().serialize(component));
+                        components.add(component);
                     }
                     return switch (method.getName()) {
                         case "hashCode" -> System.identityHashCode(self);
@@ -111,8 +130,8 @@ class StatsViewTest {
         storage.close();
     }
 
-    /** A game's base, which keeps a kills stat; the view only asks for its name and stats. */
-    private static Variant variant(String name) {
+    /** A game's base; the view only asks for its name and stats. */
+    static Variant variant(String id, String name, Set<Stat> stats) {
         var type = new GameType() {
             @Override
             public String id() {
@@ -136,10 +155,10 @@ class StatsViewTest {
 
             @Override
             public Set<Stat> stats() {
-                return Set.of(KILLS);
+                return stats;
             }
         };
-        return new Variant("tdm", Optional.empty(), type, name, 2, 8, null, 0, null, Map.of(), Optional.empty(), Settings.DEFAULTS.teamPalette(), null, null, false, null, 0, Start.DEFAULT, 0,
+        return new Variant(id, Optional.empty(), type, name, 2, 8, null, 0, null, Map.of(), Optional.empty(), Settings.DEFAULTS.teamPalette(), null, null, false, null, 0, Start.DEFAULT, 0,
                 List.of(), List.of(), null, List.of(), List.of(), Map.of(), List.of(), null, false);
     }
 
@@ -231,6 +250,80 @@ class StatsViewTest {
         show("alice", StatsFocus.arena("tdm", "desert"));
 
         assertEquals(List.of("Team Deathmatch has no desert, only castle"), sent);
+    }
+
+    /** Alice races the arena with the lap time; Bob too, a second slower. */
+    private void race(String arena, long lap) {
+        recorder.record(new MatchRecord("race", "race", Optional.empty(), arena, START, START.plusSeconds(60),
+                new MatchResult(List.of(new Placement(1, List.of(alice)), new Placement(2, List.of(bob)))),
+                List.of(new Entry(alice, Optional.empty(), false, Map.of(LAP, lap, LAPS, 3L)),
+                        new Entry(bob, Optional.empty(), false, Map.of(LAP, lap + 1000, LAPS, 3L))))).join();
+        settle();
+        leaderboards.refresh();
+        settle();
+    }
+
+    @Test
+    void aGameShowsAStatKeptPerArenaPerArenaOnlyWithAClickToTheArena() {
+        race("harbor", 40_000);
+        race("canyon", 90_000);
+        race("canyon", 80_000);
+
+        show("alice", Optional.of("race"));
+
+        assertEquals(List.of("Alice in Boat Race", "played 3, won 3", "Laps: 9", "per arena",
+                "canyon: played 2, won 2: Fastest lap 1:20.000", "harbor: played 1, won 1: Fastest lap 0:40.000"), sent);
+        assertEquals(Optional.of("/mg stats Alice race arena harbor"), command(components.getLast()));
+    }
+
+    /** The command a click on the text runs. */
+    private static Optional<String> command(Component text) {
+        if (text.clickEvent() != null) {
+            return Optional.of(((ClickEvent.Payload.Text) text.clickEvent().payload()).value());
+        }
+        return text.children().stream().map(StatsViewTest::command).flatMap(Optional::stream).findFirst();
+    }
+
+    @Test
+    void everyGameShowsAStatKeptPerArenaUnderTheGamePerArena() {
+        race("harbor", 40_000);
+        race("canyon", 80_000);
+
+        show("alice", Optional.empty());
+
+        assertEquals(List.of("stats of Alice", "Boat Race", "played 2, won 2", "Laps 6",
+                "canyon: played 1, won 1: Fastest lap 1:20.000", "harbor: played 1, won 1: Fastest lap 0:40.000"), sent);
+    }
+
+    @Test
+    void oneStatKeptPerArenaShowsPerArena() {
+        race("harbor", 40_000);
+        race("canyon", 80_000);
+
+        show("bob", StatsFocus.stat("race", LAP.id()));
+
+        assertEquals(List.of("Bob in Boat Race", "canyon: played 1, won 0: Fastest lap 1:21.000", "harbor: played 1, won 0: Fastest lap 0:41.000"), sent);
+    }
+
+    @Test
+    void anArenaShowsAStatKeptPerArenaWithTheOthers() {
+        race("harbor", 40_000);
+
+        show("alice", StatsFocus.arena("race", "harbor"));
+
+        assertEquals(List.of("Alice in Boat Race on harbor", "played 1, won 1", "Fastest lap: 0:40.000", "Laps: 3"), sent);
+    }
+
+    @Test
+    void theBoardOfAStatKeptPerArenaNeedsAnArenaAndNamesThose() {
+        race("harbor", 40_000);
+        race("canyon", 80_000);
+
+        view.top(sender, "race", LAP.id(), Optional.empty(), Optional.empty());
+        view.top(sender, "race", LAP.id(), Optional.empty(), Optional.of("harbor"));
+
+        assertEquals(List.of("Fastest lap in Boat Race needs an arena: /mg leaderboard race fastest-lap arena <arena>, one of canyon, harbor",
+                "top Fastest lap in Boat Race on harbor", "1. Alice 0:40.000", "2. Bob 0:41.000"), sent);
     }
 
     @Test
