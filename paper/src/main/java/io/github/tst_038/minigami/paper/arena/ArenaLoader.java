@@ -8,7 +8,7 @@ import io.github.tst_038.minigami.api.region.Region;
 import io.github.tst_038.minigami.api.region.TeamRegion;
 import io.github.tst_038.minigami.api.registry.IdRegistry;
 import io.github.tst_038.minigami.api.config.ConfigValues;
-import io.github.tst_038.minigami.paper.game.TeamSetup;
+import io.github.tst_038.minigami.paper.game.TeamPalette;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,15 +53,19 @@ public final class ArenaLoader {
     private ArenaLoader() {
     }
 
-    /** Looks up worlds, so run it on the server thread. */
-    public static YamlFiles.Loaded<Arena> load(YamlFiles files, Function<String, World> worlds) {
-        return files.parse(Arena::id, (id, config) -> parse(id, config, worlds));
+    /**
+     * Looks up worlds, so run it on the server thread.
+     *
+     * @param palette the teams games hand out, which spawn tags are offered
+     */
+    public static YamlFiles.Loaded<Arena> load(YamlFiles files, Function<String, World> worlds, TeamPalette palette) {
+        return files.parse(Arena::id, (id, config) -> parse(id, config, worlds, palette));
     }
 
-    private static Arena parse(String id, ConfigReader config, Function<String, World> worlds) {
+    private static Arena parse(String id, ConfigReader config, Function<String, World> worlds, TeamPalette palette) {
         var world = ConfigLocations.world(config, "world", worlds);
         var spawns = config.has("spawns")
-                ? config.sections("spawns").stream().map(spawn -> spawn(spawn, world)).toList()
+                ? config.sections("spawns").stream().map(spawn -> spawn(spawn, world, palette)).toList()
                 : List.<Arena.Spawn>of();
         config.suggest("waiting-spot", List.of(ConfigValues.HERE));
         var waitingSpot = config.has("waiting-spot")
@@ -98,17 +102,18 @@ public final class ArenaLoader {
         return regions;
     }
 
-    private static Arena.Spawn spawn(ConfigReader config, World world) {
+    private static Arena.Spawn spawn(ConfigReader config, World world, TeamPalette palette) {
         var location = ConfigLocations.read(config, world);
-        // A role's id works too; roles belong to games, which are loaded after arenas.
-        config.suggest("team", TeamSetup.IDS);
+        // A role's id works too; roles belong to games, which are loaded after arenas. So does a team the palette no longer
+        // has: the games that play here report such a spawn, rather than the arena being left out.
+        config.suggest("team", palette.ids());
         if (!config.has("team")) {
             return new Arena.Spawn(location, Optional.empty());
         }
         var team = config.string("team");
-        if (!TeamSetup.IDS.contains(team) && !IdRegistry.isValid(team)) {
-            config.problem("team", "'" + team + "' is neither a team (" + String.join(", ", TeamSetup.IDS)
-                    + ") nor a role id in lower case letters, digits and dashes");
+        if (!TeamPalette.isValidId(team)) {
+            config.problem("team", "'" + team + "' can't name a team (" + String.join(", ", palette.ids())
+                    + ") or a role: use lower case letters, digits, dashes and underscores");
         }
         return new Arena.Spawn(location, Optional.of(team));
     }

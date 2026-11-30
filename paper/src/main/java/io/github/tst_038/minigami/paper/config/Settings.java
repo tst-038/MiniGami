@@ -1,6 +1,7 @@
 package io.github.tst_038.minigami.paper.config;
 
 import io.github.tst_038.minigami.paper.game.Start;
+import io.github.tst_038.minigami.paper.game.TeamPalette;
 import java.util.Optional;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
@@ -12,12 +13,26 @@ import org.bukkit.configuration.ConfigurationSection;
  * @param hud the HUD every game has unless it sets its own; read by the game loader, so only its shape is known here
  * @param start how matches start, for every game that doesn't set its own
  * @param partyInviteSeconds how long a party invite can be accepted
+ * @param teamPalette the teams games hand out, in order
+ * @param playerColours where a match shows its players' team colours
  */
 public record Settings(Optional<Location> lobby, int blocksPerTick, ConfigurationSection hud, Start start, int partyInviteSeconds,
-        LeaderboardSettings leaderboards) {
+        LeaderboardSettings leaderboards, TeamPalette teamPalette, PlayerColours playerColours) {
 
     public static final Settings DEFAULTS = new Settings(Optional.empty(), SettingsLoader.DEFAULT_BLOCKS_PER_TICK, SettingsLoader.bundledHud(),
-            Start.DEFAULT, SettingsLoader.DEFAULT_PARTY_INVITE_SECONDS, LeaderboardSettings.DEFAULT);
+            Start.DEFAULT, SettingsLoader.DEFAULT_PARTY_INVITE_SECONDS, LeaderboardSettings.DEFAULT, SettingsLoader.bundledPalette(), PlayerColours.DEFAULT);
+
+    /**
+     * Where a match shows a player's team colour; each part can be left to another plugin that owns it.
+     *
+     * @param nameTag MiniGami's own name tag above the head, in exactly the team colour; off, the vanilla one in the nearest legacy colour
+     * @param tabList the player's tab list name in exactly the team colour, given back after the match; off, left to the server
+     * @param chat the player's display name, which chat plugins show, in exactly the team colour, given back after the match; off, left to the server
+     */
+    public record PlayerColours(boolean nameTag, boolean tabList, boolean chat) {
+
+        public static final PlayerColours DEFAULT = new PlayerColours(true, true, true);
+    }
 
     /**
      * @param size how many players a board shows

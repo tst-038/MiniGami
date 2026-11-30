@@ -7,6 +7,7 @@ import io.github.tst_038.minigami.api.region.Grid;
 import io.github.tst_038.minigami.api.region.Region;
 import io.github.tst_038.minigami.api.region.TeamRegion;
 import io.github.tst_038.minigami.core.clock.MatchClock;
+import io.github.tst_038.minigami.core.colour.ColourMatch;
 import io.github.tst_038.minigami.core.phase.Phase;
 import io.github.tst_038.minigami.core.result.MatchResult;
 import io.github.tst_038.minigami.core.roster.Participant;
@@ -15,8 +16,10 @@ import io.github.tst_038.minigami.core.scope.Scope;
 import io.github.tst_038.minigami.core.score.Scores;
 import io.github.tst_038.minigami.core.stat.Stat;
 import io.github.tst_038.minigami.core.stat.Tally;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -26,6 +29,9 @@ import java.util.function.LongSupplier;
 import java.util.random.RandomGenerator;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.DyeColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -233,7 +239,7 @@ public interface MatchContext {
      */
     void endPhase();
 
-    /** Says how long this untimed phase will take, so the HUD can count down; nothing is ended by it. */
+    /** Says how long this untimed phase will take from now, so the HUD can count down; calling it again restarts the countdown. Nothing is ended by it. */
     default void expectPhaseToTake(long ticks) {
     }
 
@@ -242,6 +248,21 @@ public interface MatchContext {
     /** The name of a team or role of this match, in its colour, as players see it. */
     default Component teamName(String team) {
         return messages().render("team." + team);
+    }
+
+    /** The team's colour, exactly as its name and chat show it. */
+    default TextColor teamColour(String team) {
+        return Objects.requireNonNullElse(teamName(team).color(), NamedTextColor.WHITE);
+    }
+
+    /**
+     * The dye the team's blocks take: the dye nearest its colour. A match gives each of its teams its own, the
+     * nearest one no other team has while one is free.
+     */
+    default DyeColor teamDye(String team) {
+        var dyes = DyeColor.values();
+        var colours = Arrays.stream(dyes).map(dye -> dye.getColor().asRGB()).toList();
+        return dyes[ColourMatch.assign(List.of(teamColour(team).value()), colours).getFirst()];
     }
 
     /** Everyone currently in the match, eliminated players included, for messages to the whole match. */

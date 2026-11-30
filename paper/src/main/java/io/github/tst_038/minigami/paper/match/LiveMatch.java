@@ -32,6 +32,10 @@ import io.github.tst_038.minigami.core.team.RandomRanks;
 import io.github.tst_038.minigami.core.team.RandomRoles;
 import io.github.tst_038.minigami.paper.arena.Arena;
 import io.github.tst_038.minigami.paper.arena.ArenaMaps;
+import io.github.tst_038.minigami.paper.config.Settings.PlayerColours;
+import io.github.tst_038.minigami.core.nametag.NameTags;
+import io.github.tst_038.minigami.paper.namecolour.MatchListNames;
+import io.github.tst_038.minigami.paper.nametag.MatchNameTags;
 import io.github.tst_038.minigami.paper.hud.MatchHud;
 import io.github.tst_038.minigami.paper.hud.MatchValues;
 import io.github.tst_038.minigami.paper.game.Variant;
@@ -65,10 +69,11 @@ import java.util.logging.Level;
 import io.github.tst_038.minigami.paper.permission.PlayPermissions;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.DyeColor;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.damage.DamageSource;
@@ -130,7 +135,11 @@ public final class LiveMatch {
     /** The spawn each team without spawns of its own was given at the start; its players come back there. */
     private final Map<String, Integer> teamHomes = new HashMap<>();
     private final Lives lives = new Lives(this::livesOf);
+    private final TeamColours colours;
     private final ScoreboardTeams scoreboardTeams;
+    /** Empty when the server leaves the name above the head to vanilla or another plugin. */
+    private final Optional<MatchNameTags> nameTags;
+    private final Optional<MatchListNames> listNames;
     private final MatchHud hud;
     /** Participants who quit with a way back, each with the timer that puts them out. */
     private final Map<UUID, MatchClock.Task> away = new HashMap<>();
@@ -162,9 +171,10 @@ public final class LiveMatch {
      * @param arena must be playable
      * @param opening whether it is public and how its teams are formed
      * @param lobby where players wait in a variant that waits in the lobby
+     * @param playerColours where the match shows its players' team colours
      * @throws IllegalArgumentException if the variant waits in the lobby and there is none
      */
-    public LiveMatch(Plugin plugin, Variant variant, Arena arena, Opening opening, Optional<Location> lobby, PlayerSessions sessions, Messages messages,
+    public LiveMatch(Plugin plugin, Variant variant, Arena arena, Opening opening, Optional<Location> lobby, PlayerColours playerColours, PlayerSessions sessions, Messages messages,
             MatchValues values, ArenaMaps maps, MiniGamiBoards boards) {
         this.plugin = plugin;
         this.variant = variant;
@@ -189,7 +199,12 @@ public final class LiveMatch {
                 features.onEnter(phase, scope);
             }
         });
-        this.scoreboardTeams = new ScoreboardTeams(plugin.getServer().getScoreboardManager().getMainScoreboard(), arena.id(), match.scope(), plugin.getLogger());
+        this.colours = teamColours(variant);
+        this.scoreboardTeams = new ScoreboardTeams(plugin.getServer().getScoreboardManager().getMainScoreboard(), arena.id(), colours, playerColours.nameTag(),
+                match.scope(), plugin.getLogger());
+        this.nameTags = playerColours.nameTag() ? Optional.of(new MatchNameTags(plugin, match.scope(), this::wearing, this::teamInMatch)) : Optional.empty();
+        this.listNames = playerColours.tabList() || playerColours.chat()
+                ? Optional.of(new MatchListNames(match.scope(), playerColours.tabList(), playerColours.chat(), this::listColour)) : Optional.empty();
         this.hud = new MatchHud(plugin, boards, this, scoreboardTeams::mirror, values);
         match.onResult(result -> {
             recordEnd();
@@ -285,6 +300,7 @@ public final class LiveMatch {
             }
         });
         protectSpectators(context);
+        nameTags.ifPresent(MatchNameTags::start);
         hud.start();
         match.start();
     }
@@ -301,7 +317,7 @@ public final class LiveMatch {
             event.setCancelled(true);
             if (event.getCause() == EntityDamageEvent.DamageCause.VOID && event.getEntity() instanceof Player player) {
                 var id = player.getUniqueId();
-                player.teleport(respawning.containsKey(id) ? arena.respawningSpot().orElseGet(() -> spawnFor(id)) : arena.spectatorSpot().orElseGet(() -> spawnFor(id)));
+                teleport(player, respawning.containsKey(id) ? arena.respawningSpot().orElseGet(() -> spawnFor(id)) : arena.spectatorSpot().orElseGet(() -> spawnFor(id)));
             }
         });
         context.on(EntityDamageByEntityEvent.class, event -> event.setCancelled(event.isCancelled() || isWatching(event.getDamager())));
@@ -402,17 +418,31 @@ public final class LiveMatch {
         return messages;
     }
 
-    /** The name of a team or role of this match, in its colour. */
+    /** The name of a team or role of this match, in its colour where the name sets none. */
     public Component teamName(String teamId) {
-        return variant.role(teamId).map(Role::displayName).orElseGet(() -> messages.render("team." + teamId));
+        return variant.role(teamId).map(Role::displayName).orElseGet(() -> messages.render("team." + teamId)).colorIfAbsent(teamColour(teamId));
+    }
+
+    public TextColor teamColour(String teamId) {
+        return colours.colour(teamId);
+    }
+
+    public DyeColor teamDye(String teamId) {
+        return colours.dye(teamId);
     }
 
     public Component playerName(Player player) {
-        return teamOf(player.getUniqueId()).map(teamId -> player.name().colorIfAbsent(teamColor(teamId))).orElse(player.name());
+        return teamOf(player.getUniqueId()).map(teamId -> player.name().colorIfAbsent(teamColour(teamId))).orElse(player.name());
     }
 
-    private NamedTextColor teamColor(String teamId) {
-        return variant.role(teamId).map(Role::color).orElseGet(() -> NamedTextColor.NAMES.valueOrThrow(teamId));
+    /** The teams the match is known to have: its roles, then as many palette teams as its most players make, each in its colour; any other team gets its colours when it forms. */
+    private static TeamColours teamColours(Variant variant) {
+        var colours = new LinkedHashMap<String, TextColor>();
+        variant.roles().forEach(role -> colours.put(role.id(), role.color()));
+        var palette = variant.palette();
+        variant.teams().ifPresent(setup -> palette.ids().stream().limit(setup.teamsFor(variant.maxPlayers()))
+                .forEach(id -> colours.putIfAbsent(id, palette.colour(id).orElseThrow())));
+        return new TeamColours(colours, palette.colours());
     }
 
     public Audience audience() {
@@ -521,7 +551,7 @@ public final class LiveMatch {
         if (waitingSpot.isPresent()) {
             saveState(player);
             prepare(player);
-            player.teleport(waitingSpot.get());
+            teleport(player, waitingSpot.get());
         } else {
             claimPlace(id);
         }
@@ -570,6 +600,8 @@ public final class LiveMatch {
             match.eliminate(id);
         }
         restore(id);
+        // Outside the match now, they see the tags as anyone outside it does.
+        nameTags.ifPresent(tags -> tags.update(player));
         messages.send(audience(), "match.left", Placeholder.component("player", player.name()));
         messages.send(player, "match.you-left");
         if (members.isEmpty()) {
@@ -675,7 +707,7 @@ public final class LiveMatch {
         if (waiting) {
             waitingSpot.ifPresent(spot -> {
                 prepare(player);
-                player.teleport(spot);
+                teleport(player, spot);
             });
         } else {
             prepare(player);
@@ -683,7 +715,7 @@ public final class LiveMatch {
             // Their team may have been formed while they were away, so its scoreboard team may not have been made yet.
             team.ifPresent(teamId -> toScoreboardTeam(player, teamId));
             var out = match.roster().find(id).filter(Participant::isAlive).isEmpty();
-            player.teleport(out ? arena.spectatorSpot().orElseGet(() -> spawnFor(id)) : spawnFor(id));
+            teleport(player, out ? arena.spectatorSpot().orElseGet(() -> spawnFor(id)) : spawnFor(id));
             if (out) {
                 setWatching(player);
             } else {
@@ -899,7 +931,7 @@ public final class LiveMatch {
             }
             var player = plugin.getServer().getPlayer(everyone.get(i));
             if (player != null) {
-                player.teleport(arena.spawns().get(spots.get(i)).location());
+                teleport(player, arena.spawns().get(spots.get(i)).location());
             }
         }
         if (!countDown) {
@@ -958,7 +990,7 @@ public final class LiveMatch {
             var player = plugin.getServer().getPlayer(id);
             if (player != null) {
                 var spot = farthestFrom(floor, placed);
-                player.teleport(spot);
+                teleport(player, spot);
                 placed.add(spot);
             }
         }
@@ -999,14 +1031,14 @@ public final class LiveMatch {
         return players;
     }
 
-    /** Splits these players (those the roles left over, if any) as the opening says, handing out team ids in order, and tells each their team. */
+    /** Splits these players (those the roles left over, if any) as the opening says, handing out the palette's teams in order, and tells each their team. */
     private void formTeams(TeamSetup setup, List<UUID> players) {
-        var teams = opening.teams().form(players, setup.teamsFor(players.size()));
+        var teams = opening.teams().form(players, setup.teamsFor(players.size(), variant.palette().size()));
         for (int i = 0; i < teams.size(); i++) {
             if (teams.get(i).isEmpty()) {
                 continue;
             }
-            var teamId = TeamSetup.IDS.get(i);
+            var teamId = variant.palette().id(i);
             putInTeam(teams.get(i), teamId, "match.your-team");
         }
     }
@@ -1054,10 +1086,43 @@ public final class LiveMatch {
         }
     }
 
-    /** A role's team has the role's colour, other teams the colour they are named after. */
     private void toScoreboardTeam(Player player, String teamId) {
-        var role = variant.role(teamId);
-        scoreboardTeams.put(player, teamId, teamName(teamId), teamColor(teamId), role.flatMap(Role::nameTags).orElse(variant.nameTags()).status());
+        scoreboardTeams.put(player, teamId, teamName(teamId), nameTagsOf(teamId));
+        nameTags.ifPresent(tags -> tags.update(player));
+        listNames.ifPresent(names -> names.update(player));
+    }
+
+    /** The colour of a member's team for their tab list and chat names, also while they are out or waiting to respawn; none for anyone else. */
+    private Optional<TextColor> listColour(UUID id) {
+        return members.contains(id) ? teamOf(id).map(this::teamColour) : Optional.empty();
+    }
+
+    /** Who sees the name tags of the team's members: its role's setting, else the game's. */
+    private NameTags nameTagsOf(String teamId) {
+        return variant.role(teamId).flatMap(Role::nameTags).orElse(variant.nameTags());
+    }
+
+    /** A name tag for those playing: in a team, still in, not waiting to respawn, and their events the match's. */
+    private Optional<MatchNameTags.Wearing> wearing(UUID id) {
+        var player = plugin.getServer().getPlayer(id);
+        if (player == null || !isActive(id) || respawning.containsKey(id)) {
+            return Optional.empty();
+        }
+        return match.roster().find(id).filter(Participant::isAlive).flatMap(Participant::team)
+                .map(teamId -> new MatchNameTags.Wearing(teamId, nameTagsOf(teamId), playerName(player)));
+    }
+
+    /** The team of a player whose events are the match's, as a viewer of name tags; anyone else is outside it. */
+    private Optional<String> teamInMatch(UUID id) {
+        return isActive(id) ? teamOf(id) : Optional.empty();
+    }
+
+    /** A player can't carry a passenger to another world, so their name tag comes off first and back once they are there. */
+    private void teleport(Player player, Location to) {
+        if (!player.getWorld().equals(to.getWorld())) {
+            nameTags.ifPresent(tags -> tags.detach(player.getUniqueId()));
+        }
+        player.teleport(to);
     }
 
     private Optional<String> teamOf(UUID id) {
@@ -1129,6 +1194,7 @@ public final class LiveMatch {
         messages.send(audience(), "match.eliminated", Placeholder.component("player", playerName(player)));
         match.eliminate(id);
         stopRespawning(id);
+        nameTags.ifPresent(tags -> tags.update(player));
         hud.out(player);
         return false;
     }
@@ -1199,8 +1265,9 @@ public final class LiveMatch {
         respawning.remove(id);
         var player = plugin.getServer().getPlayer(id);
         if (player != null && members.contains(id) && match.roster().find(id).filter(Participant::isAlive).isPresent()) {
-            player.teleport(spawnFor(id));
+            teleport(player, spawnFor(id));
             setGameMode(player);
+            nameTags.ifPresent(tags -> tags.update(player));
         }
     }
 
@@ -1213,7 +1280,7 @@ public final class LiveMatch {
 
     /** Out of the game: watching from the arena's spectator spot, else from where they are. */
     private void spectate(Player player) {
-        arena.spectatorSpot().ifPresent(player::teleport);
+        arena.spectatorSpot().ifPresent(spot -> teleport(player, spot));
         setWatching(player);
     }
 
@@ -1286,6 +1353,9 @@ public final class LiveMatch {
 
     /** Players who waited in place had nothing changed, so there is nothing to give back. */
     private void restore(UUID id) {
+        // First: their own state may put them back in another world, which a player carrying a tag can't be sent to.
+        nameTags.ifPresent(tags -> tags.detach(id));
+        listNames.ifPresent(names -> names.release(id));
         stopRespawning(id);
         scoreboardTeams.remove(id);
         hud.hide(id);

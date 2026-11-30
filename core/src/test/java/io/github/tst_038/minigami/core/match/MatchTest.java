@@ -61,6 +61,20 @@ class MatchTest {
     }
 
     @Test
+    void expectingAgainRestartsTheCountdown() {
+        var match = match(Phase.untimed("voting"), Phase.untimed("ending"));
+        match.start();
+        match.expectPhaseToTake(10);
+        tick(match, 4);
+        assertEquals(6, match.phaseLeftTicks());
+
+        match.expectPhaseToTake(10);
+        tick(match, 3);
+        assertEquals(10, match.phaseLengthTicks());
+        assertEquals(7, match.phaseLeftTicks());
+    }
+
+    @Test
     void startEntersTheFirstPhaseAndAdvancePhaseMovesOn() {
         var match = match(Phase.untimed("waiting"), Phase.untimed("playing"));
 

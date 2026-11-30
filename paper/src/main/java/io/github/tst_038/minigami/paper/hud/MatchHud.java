@@ -61,6 +61,8 @@ public final class MatchHud {
     public static final String CELEBRATION = "minigami.celebration";
 
     /** The match's values every HUD text can use, next to each stat the match keeps. */
+    /** Not a HUD value: the team's colour as {@code #rrggbb}, for plugins that colour text themselves; empty outside a team. */
+    static final String TEAM_COLOUR = "team-colour";
     static final List<String> VALUES = List.of("game", "arena", "players", "max", "alive", "time", "team", "lives", "points", "level", "levels", "on-level", "rank");
 
     private static final long REFRESH_TICKS = 5;
@@ -320,8 +322,7 @@ public final class MatchHud {
     }
 
     private OptionalLong phaseLeft() {
-        var length = match.match().phaseLengthTicks();
-        return length > 0 ? OptionalLong.of(Math.max(0, length - match.match().phaseElapsedTicks())) : OptionalLong.empty();
+        return match.match().phaseLengthTicks() > 0 ? OptionalLong.of(match.match().phaseLeftTicks()) : OptionalLong.empty();
     }
 
     /** Before the start the time to it, else the time left of a timed phase; nothing in an untimed phase or one without a text. */
@@ -553,9 +554,12 @@ public final class MatchHud {
 
     private void publish(Player viewer) {
         var values = values(viewer).resolver();
+        var colour = match.match().roster().find(viewer.getUniqueId()).flatMap(Participant::team).map(team -> match.teamColour(team).asHexString()).orElse("");
         var names = Stream.of(VALUES.stream(), match.variant().stats().stream().map(Stat::id), roleCounts().keySet().stream(), match.timers().keySet().stream()).flatMap(stream -> stream).distinct();
-        published.put(viewer.getUniqueId(), names.collect(Collectors.toMap(name -> name,
+        var texts = new HashMap<>(names.collect(Collectors.toMap(name -> name,
                 name -> PlaceholderColours.LEGACY.serialize(MiniMessage.miniMessage().deserialize("<" + name + ">", values)))));
+        texts.put(TEAM_COLOUR, colour);
+        published.put(viewer.getUniqueId(), texts);
     }
 
     /** Before the start the time to it, else the time left of a timed phase, else how long the phase has run; nothing while waiting for players. */

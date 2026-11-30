@@ -7,6 +7,7 @@ import io.github.tst_038.minigami.api.loot.LootTables;
 import io.github.tst_038.minigami.core.diagnosis.Check;
 import io.github.tst_038.minigami.paper.arena.Arena;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -20,9 +21,20 @@ import java.util.function.Supplier;
  * @param needsSpawn whether the arena must have a spawn: the game starts players on them, or they wait at one
  * @param usesLoot whether one of its features fills the arena's loot containers
  * @param features its features, to ask for the region groups they rely on and for checks of their own
+ * @param spawnTags the ids a spawn tag may name: the palette's teams and the roles of every game; empty for a game without teams
+ *     or roles, which tags mean nothing to
  */
 public record Hosting(Arena arena, GameType gametype, int mostTeams, boolean hasTeams, boolean changesBlocks, List<String> featureRegions,
-        boolean needsSpawn, boolean usesLoot, List<Feature> features) {
+        boolean needsSpawn, boolean usesLoot, List<Feature> features, Set<String> spawnTags) {
+
+    public Hosting {
+        spawnTags = Set.copyOf(spawnTags);
+    }
+
+    public Hosting(Arena arena, GameType gametype, int mostTeams, boolean hasTeams, boolean changesBlocks, List<String> featureRegions,
+            boolean needsSpawn, boolean usesLoot, List<Feature> features) {
+        this(arena, gametype, mostTeams, hasTeams, changesBlocks, featureRegions, needsSpawn, usesLoot, features, Set.of());
+    }
 
     public Hosting(Arena arena, GameType gametype, int mostTeams, boolean hasTeams, boolean changesBlocks, List<String> featureRegions,
             boolean needsSpawn, boolean usesLoot) {

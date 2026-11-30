@@ -72,6 +72,23 @@ class MessageEditorTest {
         assertEquals(1, reloads.size());
     }
 
+    @Test
+    void aKeyTheConfigAsksForCanBeSetThoughNoFileHasIt() throws Exception {
+        var bundled = yaml("team:\n  red: Red\n");
+        var logger = Logger.getAnonymousLogger();
+        var messages = new Messages(bundled, logger);
+        var withTeams = new MessageEditor(new FileEditor(folder, messages, Runnable::run, Runnable::run, reloads::add, logger), messages, FILE, bundled,
+                () -> List.of("team.red", "team.navy"));
+
+        withTeams.set(Audience.empty(), "team.navy", "Navy");
+        withTeams.set(Audience.empty(), "team.teal", "Teal");
+
+        assertEquals(List.of("team.navy", "team.red"), List.copyOf(withTeams.keys()));
+        assertEquals("Navy", written().getString("team.navy"));
+        assertFalse(written().contains("team.teal"));
+        assertEquals(1, reloads.size());
+    }
+
     private YamlConfiguration written() throws Exception {
         return yaml(Files.readString(folder.resolve(FILE)));
     }

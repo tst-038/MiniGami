@@ -1,6 +1,8 @@
 package io.github.tst_038.minigami.paper.game;
 
+import io.github.tst_038.minigami.paper.config.Settings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,9 +32,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.OptionalInt;
 import java.util.Set;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import io.github.tst_038.minigami.api.colour.ColourNames;
 import io.github.tst_038.minigami.paper.hud.Hud;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.key.Key;
@@ -203,6 +208,9 @@ class GameLoaderTest {
         arenas.register(new Arena("empty", null, List.of(), Optional.empty(), Optional.empty(), Map.of(), Optional.empty()));
     }
 
+    /** The teams games hand out; the bundled palette unless a test sets its own. */
+    private TeamPalette palette = Settings.DEFAULTS.teamPalette();
+
     private YamlFiles.Loaded<Game> load(String yaml) throws Exception {
         return load(yaml, true);
     }
@@ -210,7 +218,7 @@ class GameLoaderTest {
     private YamlFiles.Loaded<Game> load(String yaml, boolean hasLobby) throws Exception {
         var config = new YamlConfiguration();
         config.loadFromString(yaml);
-        return new GameLoader(games, features, statGroups, Hosting.checks(true, () -> io.github.tst_038.minigami.api.loot.LootTables.NONE), Set::of).load(new YamlFiles("games", Map.of("fall", config), List.of()), arenas, hasLobby, hud, CONFIG_START, Set.of("match.joined", "match.left")::contains);
+        return new GameLoader(games, features, statGroups, Hosting.checks(true, () -> io.github.tst_038.minigami.api.loot.LootTables.NONE), Set::of).load(new YamlFiles("games", Map.of("fall", config), List.of()), arenas, hasLobby, hud, CONFIG_START, Set.of("match.joined", "match.left")::contains, palette);
     }
 
     private YamlFiles.Loaded<Game> loadAll(Map<String, String> yamlById) throws Exception {
@@ -220,7 +228,7 @@ class GameLoaderTest {
             config.loadFromString(entry.getValue());
             files.put(entry.getKey(), config);
         }
-        return new GameLoader(games, features, statGroups, Hosting.checks(true, () -> io.github.tst_038.minigami.api.loot.LootTables.NONE), Set::of).load(new YamlFiles("games", files, List.of()), arenas, true, hud, CONFIG_START, Set.of("match.joined", "match.left")::contains);
+        return new GameLoader(games, features, statGroups, Hosting.checks(true, () -> io.github.tst_038.minigami.api.loot.LootTables.NONE), Set::of).load(new YamlFiles("games", files, List.of()), arenas, true, hud, CONFIG_START, Set.of("match.joined", "match.left")::contains, palette);
     }
 
     @Test
@@ -632,7 +640,7 @@ class GameLoaderTest {
                 problems(load("{" + variant + "min-players: 2, max-players: 8, teams: {count: 3}}")));
         assertEquals(List.of("games/fall.yml: teams.count: must be between 2 and 16"),
                 problems(load("{" + variant + "min-players: 2, max-players: 8, teams: {count: 17}}")));
-        assertEquals(List.of("games/fall.yml: teams.size: max-players makes 20 teams; at most 16 are possible"),
+        assertEquals(List.of("games/fall.yml: teams.size: max-players makes 20 teams; the team-palette in config.yml has 16"),
                 problems(load("{" + variant + "min-players: 3, max-players: 40, teams: {size: 2}}")));
         assertEquals(List.of("games/fall.yml: min-players: must be more than the team size (2), so there are at least two teams"),
                 problems(load("{" + variant + "min-players: 2, max-players: 8, teams: {size: 2}}")));
@@ -644,7 +652,7 @@ class GameLoaderTest {
 
         assertEquals(List.of(), problems(load(game + "min-players: 2, max-players: 10, teams: {size: 1}}")));
         assertEquals(List.of(), problems(load(game + "min-players: 2, max-players: 10, teams: {size: 2}}")));
-        assertEquals(List.of("games/fall.yml: teams.size: max-players leaves 18 players for teams, which makes 18 teams; at most 16 are possible"),
+        assertEquals(List.of("games/fall.yml: teams.size: max-players leaves 18 players for teams, which makes 18 teams; the team-palette in config.yml has 16"),
                 problems(load(game + "min-players: 2, max-players: 22, teams: {size: 1}}")));
     }
 
@@ -653,8 +661,39 @@ class GameLoaderTest {
         var game = "{gametype: test, min-players: 5, waiting: arena, arenas: [demo], roles: {seeker: {per: 5}}, teams: {size: 3}, ";
 
         assertEquals(List.of(), problems(load(game + "max-players: 27}")));
-        assertEquals(List.of("games/fall.yml: teams.size: max-players leaves 60 players for teams, which makes 20 teams; at most 16 are possible"),
+        assertEquals(List.of("games/fall.yml: teams.size: max-players leaves 60 players for teams, which makes 20 teams; the team-palette in config.yml has 16"),
                 problems(load(game + "max-players: 75}")));
+    }
+
+    @Test
+    void theTeamPaletteLimitsHowManyTeamsAGameMakes() throws Exception {
+        palette = new TeamPalette(new java.util.LinkedHashMap<>(Map.of("red", NamedTextColor.RED, "blue", NamedTextColor.BLUE)));
+        var variant = "gametype: test, waiting: arena, arenas: [demo], ";
+
+        assertEquals(List.of(), problems(load("{" + variant + "min-players: 2, max-players: 8, teams: {count: 2}}")));
+        assertEquals(List.of("games/fall.yml: teams.count: is more than the 2 teams of the team-palette in config.yml"),
+                problems(load("{" + variant + "min-players: 3, max-players: 8, teams: {count: 3}}")));
+        assertEquals(List.of("games/fall.yml: teams.size: max-players makes 3 teams; the team-palette in config.yml has 2"),
+                problems(load("{" + variant + "min-players: 3, max-players: 6, teams: {size: 2}}")));
+        assertEquals(palette, load("{" + variant + "min-players: 2, max-players: 8, teams: {count: 2}}").entries().find("fall").orElseThrow().base().palette());
+    }
+
+    @Test
+    void aSpawnTaggedForNoTeamOfThePaletteAndNoRoleOfAnyGameIsAFinding() throws Exception {
+        arenas.register(new Arena("tagged", null, List.of(new Arena.Spawn(new Location(null, 0, 64, 0), Optional.of("red")),
+                new Arena.Spawn(new Location(null, 1, 64, 0), Optional.of("aqua")), new Arena.Spawn(new Location(null, 2, 64, 0), Optional.of("seeker"))),
+                Optional.empty(), Optional.empty(), Map.of(), Optional.empty()));
+        var game = "gametype: test, waiting: arena, arenas: [tagged], min-players: 2, max-players: 8, ";
+
+        var loaded = loadAll(Map.of("teams", "{" + game + "teams: {count: 2}}", "roles", "{" + game + "roles: {seeker: {players: 1}, hider: {}}}",
+                "alone", "{" + game + "}"));
+
+        // seeker is the other game's role, so the arena it shares is fine for both; aqua is no team since the palette has none.
+        Function<String, List<String>> findings = id -> loaded.entries().find(id).orElseThrow().base().findings().stream()
+                .map(finding -> finding.code() + " " + finding.values().get("team")).toList();
+        assertEquals(List.of("unknown-spawn-team aqua"), findings.apply("teams"));
+        assertEquals(List.of("unknown-spawn-team aqua"), findings.apply("roles"));
+        assertEquals(List.of(), findings.apply("alone"), "a game without teams or roles doesn't read tags");
     }
 
     @Test
@@ -666,9 +705,22 @@ class GameLoaderTest {
         var variant = loaded.entries().find("fall").orElseThrow().base();
         assertEquals(List.of(
                 new Role("seeker", "Seekers", NamedTextColor.DARK_RED, RoleShare.of(1), OptionalInt.of(0), Optional.empty(), Optional.empty(), Map.of()),
-                new Role("hider", "hider", NamedTextColor.BLUE, RoleShare.rest(), OptionalInt.empty(), Optional.empty(), Optional.empty(), Map.of()),
-                new Role("guard", "guard", NamedTextColor.GREEN, RoleShare.onePer(4), OptionalInt.empty(), Optional.empty(), Optional.empty(), Map.of())), variant.roles());
+                new Role("hider", "hider", palette.colour(1), RoleShare.rest(), OptionalInt.empty(), Optional.empty(), Optional.empty(), Map.of()),
+                new Role("guard", "guard", palette.colour(2), RoleShare.onePer(4), OptionalInt.empty(), Optional.empty(), Optional.empty(), Map.of())), variant.roles());
+        assertEquals(ColourNames.parse("green_dye").orElseThrow(), variant.role("guard").orElseThrow().color(), "a role without a colour takes the palette's by its place");
         assertEquals(Optional.of("Seekers"), variant.role("seeker").map(Role::name));
+    }
+
+    @Test
+    void aRoleColourIsHexATextColourOrADye() throws Exception {
+        var loaded = load("{gametype: test, min-players: 5, max-players: 8, waiting: arena, arenas: [demo], roles: {"
+                + "a: {color: '#102030', players: 1}, b: {color: DARK_RED, players: 1}, c: {color: light_blue, players: 1}, d: {color: green_dye}, e: {color: green, players: 1}}}");
+
+        assertEquals(List.of(), problems(loaded));
+        var variant = loaded.entries().find("fall").orElseThrow().base();
+        assertEquals(List.of(TextColor.color(0x102030), NamedTextColor.DARK_RED, ColourNames.parse("light_blue_dye").orElseThrow(),
+                ColourNames.parse("green_dye").orElseThrow(), NamedTextColor.GREEN), variant.roles().stream().map(Role::color).toList());
+        assertNotEquals(NamedTextColor.GREEN, variant.role("d").orElseThrow().color());
     }
 
     @Test
@@ -877,8 +929,8 @@ class GameLoaderTest {
                 problems(load("{" + variant + "min-players: 2, roles: {a: {players: 1}, b: {per: 5}, c: {}}}")));
         assertEquals(List.of("games/fall.yml: roles.a.per: set either players or per"),
                 problems(load("{" + variant + "min-players: 3, roles: {a: {players: 1, per: 2}, b: {}}}")));
-        assertEquals(List.of("games/fall.yml: roles.a.color: unknown colour 'pink'; colours: " + String.join(", ", NamedTextColor.NAMES.keys())),
-                problems(load("{" + variant + "min-players: 2, roles: {a: {players: 1, color: pink}, b: {}}}")));
+        assertEquals(List.of("games/fall.yml: roles.a.color: unknown colour 'teal'; use " + ColourNames.accepted()),
+                problems(load("{" + variant + "min-players: 2, roles: {a: {players: 1, color: teal}, b: {}}}")));
         assertEquals(List.of("games/fall.yml: roles.Big_One: use lower case letters, digits and dashes"),
                 problems(load("{" + variant + "min-players: 2, roles: {Big_One: {players: 1}, b: {}}}")));
     }
