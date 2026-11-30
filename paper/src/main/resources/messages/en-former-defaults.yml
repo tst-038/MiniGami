@@ -250,6 +250,8 @@ party.not-member:
   - "%prefix%<red><white>%player%</white> is not in your party."
 party.self:
   - "%prefix%<red>You can't do that to yourself."
+race.finished:
+  - "%prefix%%player% <green>finished <gold>#%place%</gold> <gray>in <white>%time%"
 reload.findings:
   - "%prefix%<yellow><white>%findings%</white> arena problem(s) keep games out of arenas; <click:run_command:'/mg doctor'><hover:show_text:'Click to see them'><white>/mg doctor</white></hover></click> lists them."
 reload.skipped:
