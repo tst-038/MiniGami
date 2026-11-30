@@ -17,6 +17,7 @@ import io.github.tst_038.minigami.core.stat.Stat;
 import io.github.tst_038.minigami.paper.arena.Arena;
 import io.github.tst_038.minigami.paper.diagnosis.Hosting;
 import io.github.tst_038.minigami.paper.hud.Hud;
+import io.github.tst_038.minigami.paper.sky.SkyChoices;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -315,7 +316,7 @@ public final class GameLoader {
         }
         var hud = Hud.read(config, game == null ? List.of() : game.phases().stream().map(Phase::id).toList(), knownStats());
         return new Variant(id, variant, game, name, minPlayers, maxPlayers, waiting, lives, nameTags, messages, teams, palette, teamSpawns, spawnOrder, randomSpawns, respawn, respawnSeconds, start, endingSeconds, roles, ranks, quit, playable, findings,
-                features, stats, hud, config.read(GameSettings.ADVANCEMENTS));
+                features, stats, hud, config.read(GameSettings.ADVANCEMENTS), SkyChoices.read(config));
     }
 
     /** Every stat a game or stat group keeps. */

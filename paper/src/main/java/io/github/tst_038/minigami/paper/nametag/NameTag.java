@@ -35,15 +35,13 @@ final class NameTag {
     private final TextDisplay face;
     /** Removes both displays; owned by the match's scope, so they go with it even if nothing else removes them. */
     private final Scope scope;
-    private final List<Removal> removals;
     private TagVisibility.Owner state;
 
-    private NameTag(UUID owner, TextDisplay veil, TextDisplay face, Scope scope, List<Removal> removals, TagVisibility.Owner state) {
+    private NameTag(UUID owner, TextDisplay veil, TextDisplay face, Scope scope, TagVisibility.Owner state) {
         this.owner = owner;
         this.veil = veil;
         this.face = face;
         this.scope = scope;
-        this.removals = removals;
         this.state = state;
     }
 
@@ -74,7 +72,7 @@ final class NameTag {
             scope.close();
             return Optional.empty();
         }
-        var tag = new NameTag(player.getUniqueId(), veil, face, scope, List.of(veilRemoval, faceRemoval), state);
+        var tag = new NameTag(player.getUniqueId(), veil, face, scope, state);
         tag.look(TagVisibility.look(state.sneaking()));
         return Optional.of(tag);
     }
@@ -146,37 +144,17 @@ final class NameTag {
         }
     }
 
-    /** Closing twice is harmless. */
+    /** Closing twice is harmless, as is a display someone else already removed. */
     void remove() {
         scope.close();
     }
 
-    /** Removes the tag while something else is removing one of its displays, which mustn't be removed again from within its own removal. */
-    void removeAround(UUID going) {
-        removals.stream().filter(removal -> removal.display().getUniqueId().equals(going)).forEach(Removal::forget);
-        scope.close();
-    }
+    private record Removal(TextDisplay display) implements AutoCloseable {
 
-    private static final class Removal implements AutoCloseable {
-
-        private final TextDisplay display;
-        private boolean forgotten;
-
-        Removal(TextDisplay display) {
-            this.display = display;
-        }
-
-        TextDisplay display() {
-            return display;
-        }
-
-        void forget() {
-            forgotten = true;
-        }
-
+        /** Removing an entity again only gets the server to log a stack trace. */
         @Override
         public void close() {
-            if (!forgotten) {
+            if (!display.isDead()) {
                 display.remove();
             }
         }

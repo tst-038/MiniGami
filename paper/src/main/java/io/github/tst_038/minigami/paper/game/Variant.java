@@ -10,6 +10,7 @@ import io.github.tst_038.minigami.core.stat.Stat;
 import io.github.tst_038.minigami.core.stat.StatFamily;
 import io.github.tst_038.minigami.paper.arena.Arena;
 import io.github.tst_038.minigami.paper.hud.Hud;
+import io.github.tst_038.minigami.paper.sky.SkyChoices;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -45,10 +46,11 @@ import java.util.stream.Stream;
  * @param statGroups the stat groups it keeps, next to the stats of the game type itself
  * @param hud what players see of a match next to chat
  * @param advancements whether players can earn advancements in its matches
+ * @param sky the skies its matches roll from
  */
 public record Variant(String game, Optional<String> id, GameType gametype, String name, int minPlayers, int maxPlayers, Waiting waiting, int lives,
         NameTags nameTags, Map<String, String> messages, Optional<TeamSetup> teams, TeamPalette palette, TeamSpawns teamSpawns, SpawnOrder spawnOrder, boolean randomSpawns, Respawn respawn, int respawnSeconds, Start start, int endingSeconds, List<Role> roles, List<Rank> ranks, Quit quit, List<Arena> arenas, List<Finding> findings,
-        Map<String, List<Feature>> features, List<StatGroup> statGroups, Hud hud, boolean advancements) {
+        Map<String, List<Feature>> features, List<StatGroup> statGroups, Hud hud, boolean advancements, SkyChoices sky) {
 
     public Variant {
         id.ifPresent(variant -> {

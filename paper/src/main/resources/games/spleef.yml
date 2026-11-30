@@ -12,6 +12,9 @@ max-players: 8
 # in-place: players stay where they are until the start; lobby: they wait in the lobby (/mga lobby set);
 # arena: they wait in the arena. In the lobby and the arena their own state is saved and cleared at once.
 waiting: arena
+# The time of day players see, without changing the world's: a name (day, noon, sunset, night, midnight, sunrise) or
+# ticks from 0 to 23999, or a list to roll one per match. Left out, the world's own time.
+# daytime: [day, sunset, night]
 # How many deaths put a player out; 0 means they always respawn. Without it, the game decides (last-standing: 1).
 # lives: 3
 # Free arenas are picked in this order; each needs a saved map or spawns.
