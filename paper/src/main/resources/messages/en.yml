@@ -390,6 +390,15 @@ stats:
   arena-header: "<dark_gray><strikethrough>      </strikethrough> <gold><bold>%player%</bold></gold><gray> in %game% on <white>%arena%</white> <dark_gray><strikethrough>      </strikethrough>"
   # Under arena-header: %played%, %wins%, %losses%
   arena-record: "<gray>   <white>%played%</white> played <dark_gray>|</dark_gray> <green>%wins%</green> won <dark_gray>|</dark_gray> <red>%losses%</red> lost"
+  # A line per arena the player played a game on, for a game that keeps stats per arena only, such as a race's times: in /mg stats under
+  # the game, in /mg stats <player> <game> under arenas. %arena%, the record there: %played%, %wins%, %losses%, and %stats%: each
+  # stat-inline of those stats, between separators. <open>…</open> shows all their stats on that arena on click
+  arena: "<gray>   <open><hover:show_text:'<gray>Click for all stats on this arena'><yellow>%arena%</yellow></hover></open> <white>%played%</white> played, <green>%wins%</green> won <dark_gray>|</dark_gray> %stats%"
+  # /mg stats <player> <game>: above the arena lines
+  arenas: "<yellow> Per arena <dark_gray>(click one for more)"
+  # /mg leaderboard <game> <stat> for a stat kept per arena only, such as a fastest lap: %stat%, %game%, %command%: the command up to the
+  # arena, %arenas%: the arenas with a board of it
+  arena-stat-top: "%prefix%<white>%stat%</white> <gray>in %game% <gray>only compares on one arena; add one: <white>%command% \\<arena></white><gray>. Arenas: <white>%arenas%</white>."
   # %game%, %arena%, and %arenas%: those it has stats on
   unknown-arena: "%prefix%<red>%game% <red>has no stats on an arena called <white>%arena%</white>; it has: <white>%arenas%</white>."
   # %position%, %amount%

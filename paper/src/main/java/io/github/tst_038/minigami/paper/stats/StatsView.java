@@ -15,6 +15,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -25,7 +26,8 @@ import org.bukkit.entity.Player;
 /**
  * Shows a player's stats, per game, for one game and its variants, or for one game on an arena, and the leaderboards, also per arena. A player online comes
  * from the profile cache; anyone else is looked up by name in the background. A stat's display
- * name is the message {@code stats.name.<stat>}.
+ * name is the message {@code stats.name.<stat>}. A stat the game keeps per arena only, such as a fastest lap, is never shown or ranked over the
+ * whole game: it shows per arena the player played, and its boards need an arena.
  *
  * <p>Call the public methods from the server thread.
  */
@@ -75,7 +77,19 @@ public final class StatsView {
     /** What every variant keeps, since they are counted together under the game. */
     private static Set<String> statIds(Game game) {
         var stats = new TreeSet<String>();
-        game.all().forEach(variant -> variant.stats().forEach(stat -> stats.add(stat.id())));
+        game.stats().forEach(stat -> stats.add(stat.id()));
+        return stats;
+    }
+
+    /** Whether the game keeps the stat per arena only, such as a fastest lap, so it has no amount or board over the whole game. */
+    public boolean perArena(String gameId, String statId) {
+        return stat(gameId, statId).scope() == Stat.Scope.ARENA;
+    }
+
+    /** The stats the loaded game keeps per arena only, by id; none for a game that isn't loaded. */
+    private Set<String> arenaStats(String gameId) {
+        var stats = new TreeSet<String>();
+        games.get().find(gameId).ifPresent(game -> game.stats().stream().filter(stat -> stat.scope() == Stat.Scope.ARENA).forEach(stat -> stats.add(stat.id())));
         return stats;
     }
 
@@ -164,6 +178,13 @@ public final class StatsView {
             messages.send(sender, "stats.unknown-stat", gameName, Placeholder.unparsed("stat", stat));
             return;
         }
+        if (arena.isEmpty() && perArena(gameId, stat)) {
+            var arenas = arenaIds(gameId).stream().filter(on -> !leaderboards.arenaTop(gameId, variantId, on, stat).isEmpty()).toList();
+            messages.send(sender, "stats.arena-stat-top", gameName, Placeholder.component("stat", statName(stat)),
+                    Placeholder.unparsed("command", "/mg leaderboard " + gameId + " " + stat + " arena"),
+                    Placeholder.unparsed("arenas", arenas.isEmpty() ? "-" : String.join(", ", arenas)));
+            return;
+        }
         if (arena.isPresent()) {
             messages.send(sender, "stats.arena-top-header", gameName, Placeholder.component("stat", statName(stat)),
                     Placeholder.unparsed("arena", arena.get()));
@@ -199,7 +220,7 @@ public final class StatsView {
             if (only.isEmpty()) {
                 messages.send(sender, "stats.arena-record", totals(totals));
             }
-            sendStats(sender, id, totals, only);
+            sendStats(sender, id, totals, only, true);
             return;
         }
         if (focus.game().isPresent()) {
@@ -207,11 +228,18 @@ public final class StatsView {
             var game = games.get().find(id);
             var totals = profile.game(id);
             messages.send(sender, "stats.game-header", player, gameName(id));
+            if (only.isPresent() && perArena(id, only.get())) {
+                if (profile.arenas(id).isEmpty()) {
+                    messages.send(sender, "stats.none");
+                }
+                sendArenas(sender, name, id, profile, Set.of(only.get()));
+                return;
+            }
             // A game that is only stored has no record to show until it has been played, as its stats come from another plugin.
             if (only.isEmpty() && (game.isPresent() || totals.played() > 0)) {
                 sendRecord(sender, totals, true);
             }
-            sendStats(sender, id, totals, only);
+            sendStats(sender, id, totals, only, false);
             if (only.isEmpty() && game.isPresent() && !game.get().variants().isEmpty()) {
                 // shortcut: a variant since removed from the game's file isn't listed, though it still counts in the totals above.
                 game.get().all().forEach(variant -> {
@@ -221,6 +249,11 @@ public final class StatsView {
                         sendRecord(sender, played, false);
                     }
                 });
+            }
+            var arenaStats = arenaStats(id);
+            if (only.isEmpty() && !arenaStats.isEmpty() && !profile.arenas(id).isEmpty()) {
+                messages.send(sender, "stats.arenas");
+                sendArenas(sender, name, id, profile, arenaStats);
             }
             return;
         }
@@ -232,18 +265,49 @@ public final class StatsView {
             var totals = profile.game(id);
             messages.send(sender, "stats.game-name", gameName(id));
             sendRecord(sender, totals, false);
-            var kept = totals.stats().keySet().stream().sorted(Comparator.comparing(Stat::id)).map(stat -> messages.render("stats.stat-inline",
-                    Placeholder.component("stat", statName(stat.id())), StatText.amount("amount", stat, totals.stat(stat)))).toList();
+            var kept = totals.stats().keySet().stream().filter(stat -> !perArena(id, stat.id())).sorted(Comparator.comparing(Stat::id))
+                    .map(stat -> inline(id, stat.id(), totals)).toList();
             if (!kept.isEmpty()) {
-                messages.send(sender, "stats.game-stats", Placeholder.component("stats", Component.join(JoinConfiguration.separator(messages.render("stats.separator")), kept)));
+                messages.send(sender, "stats.game-stats", Placeholder.component("stats", joined(kept)));
             }
+            sendArenas(sender, name, id, profile, arenaStats(id));
         });
     }
 
-    /** A line per stat the game keeps or the totals have, or for the one stat only. */
-    private void sendStats(CommandSender sender, String gameId, Totals totals, Optional<String> only) {
+    /**
+     * A line per arena the player played the game on, with their record there and the stats, which the game keeps per arena; a click
+     * shows all their stats on that arena. Nothing without stats.
+     */
+    private void sendArenas(CommandSender sender, String player, String gameId, Profile profile, Set<String> stats) {
+        if (stats.isEmpty()) {
+            return;
+        }
+        for (var arena : profile.arenas(gameId)) {
+            var totals = profile.arena(gameId, arena);
+            messages.send(sender, "stats.arena", Placeholder.unparsed("arena", arena), totals(totals),
+                    Placeholder.component("stats", joined(stats.stream().map(stat -> inline(gameId, stat, totals)).toList())),
+                    Placeholder.styling("open", ClickEvent.runCommand("/mg stats " + player + " " + gameId + " arena " + arena)));
+        }
+    }
+
+    private Component inline(String gameId, String stat, Totals totals) {
+        return messages.render("stats.stat-inline", Placeholder.component("stat", statName(stat)), StatText.amount("amount", stat(gameId, stat), amount(totals, stat)));
+    }
+
+    private Component joined(List<Component> parts) {
+        return Component.join(JoinConfiguration.separator(messages.render("stats.separator")), parts);
+    }
+
+    /**
+     * A line per stat the game keeps or the totals have, or for the one stat only. Over the whole game, not the stats it keeps per arena
+     * only, which only an arena has.
+     */
+    private void sendStats(CommandSender sender, String gameId, Totals totals, Optional<String> only, boolean onArena) {
         var stats = games.get().find(gameId).map(StatsView::statIds).orElseGet(TreeSet::new);
         totals.stats().keySet().forEach(stat -> stats.add(stat.id()));
+        if (!onArena) {
+            stats.removeIf(stat -> perArena(gameId, stat));
+        }
         only.ifPresent(stat -> {
             stats.clear();
             stats.add(stat);
