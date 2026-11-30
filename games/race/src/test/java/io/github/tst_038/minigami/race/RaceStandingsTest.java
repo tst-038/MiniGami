@@ -41,7 +41,9 @@ class RaceStandingsTest {
                     racing: "%place% %player% L%lap% %gap%"
                     finished: "%place% %player% done %time%"
                     out: "%place% %player% out"
-                    gap: "+%gap%"
+                    gap-behind: "behind +%gap%"
+                    gap-ahead: "ahead -%gap%"
+                    gap-leader: "leader %sign%%gap%"
                     own: "> %line%"
                   finished: "%player% #%place% %time% %gap%"
                   finished-gap: "+%gap%"
@@ -51,6 +53,7 @@ class RaceStandingsTest {
                 """);
         gate("finish", 0);
         gate("checkpoint-1", 10);
+        gate("track-point-2-1", 5);
         for (int i = 0; i < racers; i++) {
             join(i);
         }
@@ -88,7 +91,11 @@ class RaceStandingsTest {
     }
 
     private List<String> standings(int viewer) {
-        return match.lines.get(RaceStandings.NAME).apply(players.get(viewer).getUniqueId()).stream().map(RaceStandingsTest::plain).toList();
+        return standings(players.get(viewer).getUniqueId());
+    }
+
+    private List<String> standings(UUID viewer) {
+        return match.lines.get(RaceStandings.NAME).apply(viewer).stream().map(RaceStandingsTest::plain).toList();
     }
 
     private List<String> chat() {
@@ -100,13 +107,46 @@ class RaceStandingsTest {
     }
 
     @Test
-    void racersStandInRaceOrderWithTheGapToTheLeaderAtTheirLastCheckpoint() throws Exception {
+    void aRacerBehindTheViewerIsGreenAndOneAheadIsRed() throws Exception {
         race("laps: 2", 3);
         ride(0, 11);
         match.tick(1);
         ride(1, 11);
 
-        assertEquals(List.of("1 r0 L1", "2 r1 L1 +0:00.100", "> 3 r2 L1"), standings(2));
+        assertEquals(List.of("> 1 r0 L1", "2 r1 L1 behind +0:00.100", "3 r2 L1"), standings(0));
+        assertEquals(List.of("1 r0 L1 ahead -0:00.100", "> 2 r1 L1", "3 r2 L1"), standings(1));
+    }
+
+    @Test
+    void aViewerWithoutAGateInCommonSeesNoGaps() throws Exception {
+        race("laps: 2", 3);
+        ride(0, 11);
+        ride(1, 11);
+
+        assertEquals(List.of("1 r0 L1", "2 r1 L1", "> 3 r2 L1"), standings(2));
+    }
+
+    @Test
+    void aRacerWhoOvertookAfterTheGateGetsASignedGapNotAPlusMinus() throws Exception {
+        race("laps: 2", 3);
+        ride(0, 11);
+        match.tick(1);
+        ride(1, 11);
+        ride(1, 5);
+
+        assertEquals(List.of("> 1 r1 L1", "2 r0 L1 ahead -0:00.100", "3 r2 L1"), standings(1), "r0 reached the gate first");
+        assertEquals(List.of("1 r1 L1 behind +0:00.100", "> 2 r0 L1", "3 r2 L1"), standings(0));
+    }
+
+    @Test
+    void aViewerWhoIsntRacingSeesTheGapToTheLeaderWithItsSign() throws Exception {
+        race("laps: 2", 3);
+        ride(0, 11);
+        match.tick(1);
+        ride(1, 11);
+        ride(1, 5);
+
+        assertEquals(List.of("1 r1 L1", "2 r0 L1 leader -0:00.100", "3 r2 L1"), standings(UUID.randomUUID()));
     }
 
     @Test
@@ -116,8 +156,8 @@ class RaceStandingsTest {
         ride(1, 11);
         ride(2, 11);
 
-        assertEquals(List.of("> 1 r0 L1", "2 r1 L1 +0:00.050"), standings(0));
-        assertEquals(List.of("1 r0 L1", "> 3 r2 L1 +0:00.100"), standings(2), "the last line makes room for the viewer");
+        assertEquals(List.of("> 1 r0 L1", "2 r1 L1 behind +0:00.050"), standings(0));
+        assertEquals(List.of("1 r0 L1 ahead -0:00.100", "> 3 r2 L1"), standings(2), "the last line makes room for the viewer");
         assertEquals(List.of("1 r0 L1", "> 4 r3 L1"), standings(3));
     }
 
