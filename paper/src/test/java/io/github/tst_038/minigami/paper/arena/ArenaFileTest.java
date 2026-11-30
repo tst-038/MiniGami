@@ -1,5 +1,6 @@
 package io.github.tst_038.minigami.paper.arena;
 
+import io.github.tst_038.minigami.paper.config.Settings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -30,7 +31,7 @@ class ArenaFileTest {
     private Arena reload(YamlConfiguration config) throws Exception {
         var saved = new YamlConfiguration();
         saved.loadFromString(config.saveToString());
-        var loaded = ArenaLoader.load(new YamlFiles("arenas", ArenaLoader.LAYOUT, Map.of("winter", saved), List.of()), name -> world);
+        var loaded = ArenaLoader.load(new YamlFiles("arenas", ArenaLoader.LAYOUT, Map.of("winter", saved), List.of()), name -> world, Settings.DEFAULTS.teamPalette());
         assertEquals(List.of(), loaded.problems());
         return loaded.entries().find("winter").orElseThrow();
     }

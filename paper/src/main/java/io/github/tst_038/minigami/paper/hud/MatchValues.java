@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 
 /**
  * The match values each player in a match last saw on their HUD, such as {@code time} or
@@ -14,7 +15,7 @@ public final class MatchValues {
 
     /** The values every match has; a game adds its own stats, roles and timers. */
     public static List<String> builtIn() {
-        return MatchHud.VALUES;
+        return Stream.concat(MatchHud.VALUES.stream(), Stream.of(MatchHud.TEAM_COLOUR)).toList();
     }
 
     private final Map<UUID, Map<String, String>> byPlayer = new ConcurrentHashMap<>();
@@ -31,7 +32,7 @@ public final class MatchValues {
     public String get(UUID player, String name) {
         var values = byPlayer.get(player);
         if (values == null) {
-            return MatchHud.VALUES.contains(name) ? "" : null;
+            return builtIn().contains(name) ? "" : null;
         }
         return values.get(name);
     }

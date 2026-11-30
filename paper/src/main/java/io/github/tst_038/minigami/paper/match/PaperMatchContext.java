@@ -28,6 +28,8 @@ import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.DyeColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -298,6 +300,16 @@ public final class PaperMatchContext implements MatchContext {
     @Override
     public Component teamName(String team) {
         return match.teamName(team);
+    }
+
+    @Override
+    public TextColor teamColour(String team) {
+        return match.teamColour(team);
+    }
+
+    @Override
+    public DyeColor teamDye(String team) {
+        return match.teamDye(team);
     }
 
     @Override

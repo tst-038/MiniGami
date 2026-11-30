@@ -44,7 +44,6 @@ final class Voting implements Feature {
             context.endPhase();
             return;
         }
-        context.expectPhaseToTake(shownPlots.size() * ticksPerBuild);
         var votes = new Votes();
         var shown = new int[1];
         voters(context).forEach(player -> giveVoteItems(context, player));
@@ -105,6 +104,8 @@ final class Voting implements Feature {
     private void show(MatchContext context, TeamRegion plot) {
         var start = plot.region().standingSpot();
         voters(context).forEach(player -> player.teleport(start));
+        // The HUD counts down each build's own vote time, not the whole phase.
+        context.expectPhaseToTake(ticksPerBuild);
         context.messages().send(context.audience(), "build-battle.showing", Placeholder.component("player", name(context, plot)));
     }
 

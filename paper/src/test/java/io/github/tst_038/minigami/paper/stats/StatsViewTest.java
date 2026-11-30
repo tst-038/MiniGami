@@ -1,5 +1,6 @@
 package io.github.tst_038.minigami.paper.stats;
 
+import io.github.tst_038.minigami.paper.config.Settings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -138,7 +139,7 @@ class StatsViewTest {
                 return Set.of(KILLS);
             }
         };
-        return new Variant("tdm", Optional.empty(), type, name, 2, 8, null, 0, null, Map.of(), Optional.empty(), null, false, null, 0, Start.DEFAULT, 0,
+        return new Variant("tdm", Optional.empty(), type, name, 2, 8, null, 0, null, Map.of(), Optional.empty(), Settings.DEFAULTS.teamPalette(), null, false, null, 0, Start.DEFAULT, 0,
                 List.of(), List.of(), null, List.of(), List.of(), Map.of(), List.of(), null, false);
     }
 

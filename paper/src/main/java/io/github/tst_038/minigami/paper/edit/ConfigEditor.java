@@ -462,9 +462,9 @@ public final class ConfigEditor {
         var worlds = plugin.getServer();
         return switch (kind) {
             case CONFIG -> SettingsLoader.load(config.saveToString(), worlds::getWorld).problems();
-            case ARENA -> ArenaLoader.load(new YamlFiles("arenas", ArenaLoader.LAYOUT, Map.of(id, config), List.of()), worlds::getWorld).problems();
-            case GAME -> gameLoader.load(new YamlFiles("games", Map.of(id, config), List.of()), arenas.get(), settings.get().lobby().isPresent(), settings.get().hud(), settings.get().start(), messages::has)
-                    .problems();
+            case ARENA -> ArenaLoader.load(new YamlFiles("arenas", ArenaLoader.LAYOUT, Map.of(id, config), List.of()), worlds::getWorld, settings.get().teamPalette()).problems();
+            case GAME -> gameLoader.load(new YamlFiles("games", Map.of(id, config), List.of()), arenas.get(), settings.get().lobby().isPresent(), settings.get().hud(), settings.get().start(), messages::has,
+                    settings.get().teamPalette()).problems();
             case NIGHT -> NightTemplateLoader.load(new YamlFiles(NightTemplateLoader.FOLDER, Map.of(id, config), List.of()), games.get()).problems();
             case SCHEDULE -> ScheduleLoader.load(new YamlFiles(ScheduleLoader.FOLDER, Map.of(id, config), List.of()), games.get(), rewards).problems();
         };
