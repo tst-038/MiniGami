@@ -295,14 +295,18 @@ race:
   lead-infinite: "%prefix%%player% <gold>takes the lead <gray>on lap %lap%!"
   # The lines of %standings% in a sidebar, a racer each in race order. Every line has %place% and %player% (in their colour)
   standings:
-    # A racer still racing. %lap%/%laps%: the lap they are on (no %laps% with infinite laps), %gap%: how far behind the leader (gap), empty for the leader
+    # A racer still racing. %lap%/%laps%: the lap they are on (no %laps% with infinite laps), %gap%: how far the racer is from the viewer (a gap message), empty for the viewer and before they passed a checkpoint both did
     racing: "<white>%place%. %player% <gray>L%lap% %gap%"
     # A racer who finished. %time%: their race time
     finished: "<white>%place%. %player% <green>✔ %time%"
     # A racer who is out, such as last in an elimination race
     out: "<dark_gray>%place%. <strikethrough>%player%</strikethrough> out"
-    # %gap% of racing. %gap%: how long after the leader the racer passed the last checkpoint they passed
-    gap: "<red>+%gap%"
+    # %gap% of racing for a racer slower than the viewer. %gap%: how much later than the viewer they passed the last checkpoint both passed, always positive
+    gap-behind: "<green>+%gap%"
+    # The same for a racer faster than the viewer. %gap%: how much earlier than the viewer they passed it, always positive
+    gap-ahead: "<red>-%gap%"
+    # The same for a viewer who isn't racing (a spectator, out or finished), against the leader. %gap%: how far the racer is from the leader at the last checkpoint both passed, always positive, %sign%: + for a racer after the leader, - before
+    gap-leader: "<gray>%sign%%gap%"
     # Around the viewer's own line. %line%: the line as above
     own: "<yellow>» </yellow>%line%"
   # To everyone after the first finish, when finish-seconds is set. %seconds%: how long the others have left

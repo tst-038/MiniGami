@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
@@ -68,7 +69,7 @@ final class RaceStandings implements Feature {
         var online = standings.stream().filter(standing -> context.player(standing.racer()).isPresent() && run.racer(standing.racer()).isPresent()).toList();
         int own = IntStream.range(0, online.size()).filter(i -> online.get(i).racer().equals(viewer)).findFirst().orElse(-1);
         return window(online, own, run.settings().standingsLines()).stream().map(standing -> {
-            var line = line(context, standing, leader);
+            var line = line(context, standing, viewer, leader);
             return standing.racer().equals(viewer) ? context.messages().render("race.standings.own", Placeholder.component("line", line)) : line;
         }).toList();
     }
@@ -88,7 +89,7 @@ final class RaceStandings implements Feature {
         return shown;
     }
 
-    private Component line(MatchContext context, Standing standing, Optional<UUID> leader) {
+    private Component line(MatchContext context, Standing standing, UUID viewer, Optional<UUID> leader) {
         var id = standing.racer();
         var racer = run.racer(id).orElseThrow();
         var name = Placeholder.component("player", context.playerName(context.player(id).orElseThrow()));
@@ -100,20 +101,34 @@ final class RaceStandings implements Feature {
             return context.messages().render("race.standings.finished", place, name, Laps.time(racer.progress().reachedTicks()));
         }
         return context.messages().render("race.standings.racing", place, name, Formatter.number("lap", racer.progress().lap()),
-                Laps.laps(run.settings()), gap(context, id, racer, leader));
+                Laps.laps(run.settings()), gap(context, id, racer, viewer, leader));
     }
 
     /**
-     * {@code %gap%}: how long after the leader the racer passed the last gate they passed, empty for the leader and for a racer who
-     * passed none yet.
+     * {@code %gap%}: how far the racer is from the reference at the last gate both passed, empty for the reference itself and
+     * when they have no gate in common yet. A viewer who is racing is the reference, and a racer slower than them is behind, one
+     * faster ahead; for everyone else the leader is, with the sign in {@code %sign%} as it is no judgement of the viewer's.
      */
-    private TagResolver gap(MatchContext context, UUID id, Racer racer, Optional<UUID> leader) {
-        int split = run.position(id).gates() - 1;
-        var behind = leader.filter(first -> !first.equals(id) && split >= 0).flatMap(run::racer).map(first -> first.splits().at(split))
-                .filter(at -> at.isPresent() && racer.splits().at(split).isPresent())
-                .map(at -> racer.splits().at(split).getAsLong() - at.getAsLong());
-        return Placeholder.component("gap", behind.map(millis -> context.messages().render("race.standings.gap",
-                Placeholder.unparsed("gap", Laps.millis(millis)))).orElse(Component.empty()));
+    private TagResolver gap(MatchContext context, UUID id, Racer racer, UUID viewer, Optional<UUID> leader) {
+        boolean relative = racing(context, viewer);
+        var reference = (relative ? Optional.of(viewer) : leader).filter(other -> !other.equals(id));
+        var difference = reference.map(other -> {
+            int split = Math.min(run.position(id).gates(), run.position(other).gates()) - 1;
+            return split < 0 ? OptionalLong.empty() : OptionalLong.of(racer.splits().at(split).orElseThrow() - run.racer(other).orElseThrow().splits().at(split).orElseThrow());
+        }).filter(OptionalLong::isPresent).map(OptionalLong::getAsLong);
+        return Placeholder.component("gap", difference.map(millis -> {
+            var gap = Placeholder.unparsed("gap", Laps.millis(Math.abs(millis)));
+            if (!relative) {
+                return context.messages().render("race.standings.gap-leader", Placeholder.unparsed("sign", millis < 0 ? "-" : "+"), gap);
+            }
+            return context.messages().render(millis < 0 ? "race.standings.gap-ahead" : "race.standings.gap-behind", gap);
+        }).orElse(Component.empty()));
+    }
+
+    /** Whether this viewer is a racer still racing, who sees the gaps to themselves rather than to the leader. */
+    private boolean racing(MatchContext context, UUID viewer) {
+        return run.racer(viewer).map(racer -> !racer.progress().finished()).orElse(false)
+                && context.roster().find(viewer).map(Participant::isAlive).orElse(false);
     }
 
     /** Tells everyone of a new leader: the one racer in first place, once they kept it long enough. */
