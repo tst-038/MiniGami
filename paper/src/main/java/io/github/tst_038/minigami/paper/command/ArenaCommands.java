@@ -51,6 +51,8 @@ final class ArenaCommands {
                         .then(Commands.literal("tp").requires(PLAYER).executes(byPlayer((player, context) -> arenas.teleport(player, arena(context)))))
                         .then(Edits.set(editor, Kind.ARENA, ArenaCommands::arena))
                         .then(Edits.unset(editor, Kind.ARENA, ArenaCommands::arena))
+                        .then(Edits.add(editor, Kind.ARENA, ArenaCommands::arena))
+                        .then(Edits.remove(editor, Kind.ARENA, ArenaCommands::arena))
                         .then(Edits.delete(editor, Kind.ARENA, ArenaCommands::arena))
                         .then(Commands.literal("rename")
                                 .then(Commands.argument("new", StringArgumentType.word())

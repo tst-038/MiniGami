@@ -10,8 +10,8 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 /**
- * One config file a plugin lets admins edit by command, such as its {@code config.yml}: {@code info}, {@code set <key> <value>}
- * and {@code unset <key>} (see {@link io.github.tst_038.minigami.api.command.EditCommands#config}), with the keys and values
+ * One config file a plugin lets admins edit by command, such as its {@code config.yml}: {@code info}, {@code set <key> <value>},
+ * {@code unset <key>}, and {@code add|remove <key> <value>} for one entry of a list (see {@link io.github.tst_038.minigami.api.command.EditCommands#config}), with the keys and values
  * completed from the last load. Hand it each load's result with {@link #loaded}.
  */
 public final class EditableFile {
@@ -67,6 +67,26 @@ public final class EditableFile {
     /** See {@link FileEditor#unset}. */
     public void unset(Audience sender, String key) {
         editor.unset(sender, file, key, check);
+    }
+
+    /** See {@link FileEditor#add}. */
+    public void add(Audience sender, String key, String text) {
+        editor.add(sender, file, key, text, check);
+    }
+
+    /** See {@link FileEditor#remove}. */
+    public void remove(Audience sender, String key, String text) {
+        editor.remove(sender, file, key, text, check);
+    }
+
+    /** The keys holding a list as last loaded, which {@code remove} completes. Any thread. */
+    public List<String> listKeys() {
+        return ConfigLists.keys(load.config());
+    }
+
+    /** The key's entries as last loaded, which {@code remove} completes. Any thread. */
+    public List<String> items(String key) {
+        return ConfigLists.items(load.config(), key);
     }
 
     /** The values as last loaded, each to click to change, then the problems that load found. */

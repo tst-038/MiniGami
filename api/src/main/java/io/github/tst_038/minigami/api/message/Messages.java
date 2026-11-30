@@ -1,6 +1,11 @@
 package io.github.tst_038.minigami.api.message;
 
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SortedSet;
@@ -8,6 +13,7 @@ import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.logging.Logger;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
@@ -15,14 +21,19 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
 
 /**
  * Player-facing text by key, written in MiniMessage or with legacy colour codes such as {@code &c}. Every text can use {@code %prefix%}, plus the
  * placeholders the caller passes, written {@code %name%} like PlaceholderAPI's; {@code <name>} works too.
+ *
+ * <p>A key the texts lack falls back to the api's own text for it, such as {@code edit.set}: the api's commands bring their
+ * wording, and a plugin's file only holds what it words differently.
  */
 public final class Messages {
 
     private static final Pattern PERCENT_NAME = Pattern.compile("%([a-z0-9_-]+)%");
+    private static final ConfigurationSection API_TEXTS = apiTexts();
 
     private volatile ConfigurationSection texts;
     private final Map<String, String> own;
@@ -78,7 +89,8 @@ public final class Messages {
 
     /** Every key with a text, such as for completing the keys a game may give its own wording for. */
     public SortedSet<String> keys() {
-        var keys = base != null ? base.keys() : texts.getKeys(true).stream().filter(texts::isString).collect(Collectors.toCollection(TreeSet::new));
+        var keys = base != null ? base.keys() : Stream.of(API_TEXTS, texts).flatMap(section -> section.getKeys(true).stream().filter(section::isString))
+                .collect(Collectors.toCollection(TreeSet::new));
         keys.addAll(own.keySet());
         return keys;
     }
@@ -110,7 +122,19 @@ public final class Messages {
         if (text != null) {
             return text;
         }
-        return base != null ? base.text(key) : texts.isString(key) ? texts.getString(key) : null;
+        if (base != null) {
+            return base.text(key);
+        }
+        return texts.isString(key) ? texts.getString(key) : API_TEXTS.getString(key);
+    }
+
+    private static ConfigurationSection apiTexts() {
+        try (var in = Objects.requireNonNull(Messages.class.getResourceAsStream("api-messages.yml"), "api-messages.yml");
+                var reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+            return YamlConfiguration.loadConfiguration(reader);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     public void send(Audience audience, String key, TagResolver... placeholders) {

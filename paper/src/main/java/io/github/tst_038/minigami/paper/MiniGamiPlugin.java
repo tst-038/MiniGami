@@ -3,6 +3,7 @@ package io.github.tst_038.minigami.paper;
 import io.github.tst_038.minigami.api.config.ConfigProblem;
 import io.github.tst_038.minigami.api.config.FileEditor;
 import io.github.tst_038.minigami.api.config.YamlFiles;
+import java.util.Map;
 import io.github.tst_038.minigami.api.feature.FeatureFactory;
 import io.github.tst_038.minigami.api.game.GameType;
 import io.github.tst_038.minigami.api.loot.ItemCatalog;
@@ -343,8 +344,12 @@ public final class MiniGamiPlugin extends JavaPlugin {
                 problems.addAll(loadedSchedules.problems());
                 var gametypeOf = new HashMap<String, String>();
                 gameFiles.files().forEach((id, file) -> gametypeOf.put(id, file.getString("gametype", "")));
-                editor.keysLoaded(loadedSettings.keys(), loadedArenas.keys(), loadedGames.keys(), gametypeOf, loadedNights.keys(), loadedSchedules.keys());
-                info.loaded(settingsText, arenaFiles.files(), gameFiles.files(), nightFiles.files(), scheduleFiles.files(), problems);
+                var settingsFile = parsed(settingsText);
+                editor.keysLoaded(loadedSettings.keys(), loadedArenas.keys(), loadedGames.keys(), gametypeOf, loadedNights.keys(), loadedSchedules.keys(),
+                        Map.of(ConfigEditor.Kind.CONFIG, Map.of("", settingsFile), ConfigEditor.Kind.ARENA, Map.copyOf(arenaFiles.files()),
+                                ConfigEditor.Kind.GAME, Map.copyOf(gameFiles.files()), ConfigEditor.Kind.NIGHT, Map.copyOf(nightFiles.files()),
+                                ConfigEditor.Kind.SCHEDULE, Map.copyOf(scheduleFiles.files())));
+                info.loaded(settingsFile, arenaFiles.files(), gameFiles.files(), nightFiles.files(), scheduleFiles.files(), problems);
                 var waiting = new ArrayList<Audience>();
                 for (Audience next; (next = requesters.poll()) != null; ) {
                     waiting.add(next);
@@ -495,5 +500,16 @@ public final class MiniGamiPlugin extends JavaPlugin {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** The settings as read, for completion and info; empty if they don't parse, which the load already reported. */
+    private static YamlConfiguration parsed(String text) {
+        var config = new YamlConfiguration();
+        try {
+            config.loadFromString(text);
+        } catch (InvalidConfigurationException e) {
+            // Already one of the problems.
+        }
+        return config;
     }
 }

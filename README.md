@@ -189,12 +189,13 @@ such as `@a[distance=..10]`; the sender hears one summary for all of them.
 | `/mg schedule list` · `/mg schedule now\|next <schedule> [game] [variant]`, `start\|skip\|cancel\|pause\|resume <schedule>` | helper · mod |
 | `/mg night start <night>`, `begin`, `next`, `skip`, `pause`, `resume`, `end`, `add <players>` (a selector passes staff over), `team <players> <team>`, `kick <players>` | host |
 | `/mg arena list\|create <id>` · `/mg arena <arena> info\|tp\|spawn\|region\|map` | admin |
-| `/mg game list\|create <id> <gametype> <arena>` · `/mg game <game> info\|set\|unset\|variant\|delete` | admin |
+| `/mg game list\|create <id> <gametype> <arena>` · `/mg game <game> info\|set\|unset\|add\|remove\|variant\|delete` | admin |
 | `/mg gametype list\|<id> info` · `/mga options [gametype]` | admin |
 | `/mg kit list\|save <name>\|delete <name>` · `/mg kit preview <name>` (look without taking) · `/mg kit get <name>` (into an empty inventory, to change and save again) | admin |
 | `/mg night list\|info\|create\|delete\|edit` | admin |
 | `/mg schedule info\|create <id> <game> <when>\|delete\|edit` | admin |
-| `/mg lobby set\|tp` · `/mg config info\|set\|unset <key> [value]` | admin |
+| `/mg lobby set\|tp` · `/mg config info\|set\|unset\|add\|remove <key> [value]` | admin |
+| `add <key> <value>` and `remove <key> <value>` after any `set`/`unset` (config, arena, game, variant, night and schedule `edit`) change one entry of a list, so a long list never has to fit in one command | admin |
 | `/mga messages set <key> <text>\|unset <key>\|info <key>` (any message, `prefix` included; `unset` goes back to the bundled text) | admin |
 | `/mga player <player> snapshot [restore]` | admin |
 | `/mg join <game> <players> [variant]` · `/mg leave <players>` (helper) · `/mg schedule join <schedule> <players>` · `/mg reload` · `/mg doctor [game\|arena]` · `/mg debug` | admin |
@@ -432,6 +433,10 @@ rewards:
   draw: team                      # or player
 ```
 
+Change the games one at a time with `/mg schedule edit <schedule> add games spleef` (or `add games { game: spleef, variant: decay }`)
+and `remove games spleef`; tab completion offers the games, and for `remove` the entries the list has. `add` and `remove`
+work the same on every list setting.
+
 A reward is an `item` (with an `amount`), a `command` (run from the console, `%player%` is the winner; it needs a `name`)
 or a `saved` item: one saved with `/mga loot save <name>`, for what `item` can't describe, such as a crate key or an item
 with its own name and enchantments. A saved item takes an `amount` and a `name` too, is given as it is when the reward is
@@ -588,7 +593,7 @@ setup.selection(player, "hill").ifPresentOrElse(hill -> {
 
 ### Commands that edit your files
 
-`io.github.tst_038.minigami.api.config` and `api.command` give your plugin the `set`/`unset`/`info` commands MiniGami has,
+`io.github.tst_038.minigami.api.config` and `api.command` give your plugin the `set`/`unset`/`add`/`remove`/`info` commands MiniGami has,
 for its own config and messages, so admins set everything up in game the same way everywhere:
 
 - `FileEditor(folder, messages, fileIo, serverThread, reload, logger)` is the one write path: `edit(sender, file, change, check)`
@@ -597,18 +602,19 @@ for its own config and messages, so admins set everything up in game the same wa
   `FileEditor.Refusal(messageKey, tags...)` to refuse with a message of yours, or `IllegalArgumentException` to show a problem.
   `set(sender, file, key, text, check)` reads the text as YAML (`5`, `[a, b]`, `{ y: 0 }`, quotes for text, `here` for the
   player's location), makes a single value a list of one where your loader wants a list, and `unset` takes a key out.
+  `add(sender, file, key, text, check)` puts one value at the end of a key's list (starting it if missing) and `remove` takes the
+  first entry matching the text off it, so lists longer than a chat line can be edited.
 - `EditableFile(fileEditor, "config.yml", check)` is one file to edit by command; hand it each load with
   `loaded(config, YamlFiles.keys(config, reader), problems)` so keys and values complete from what your `ConfigReader` asked for.
 - `MessageEditor(fileEditor, messages, "messages/en.yml", bundled)` sets, unsets and shows texts of your messages file; only keys
   it has can be set.
 - `EditCommands.config("config", file, "/myplugin config set ")` and `EditCommands.messages("messages", messageEditor,
-  "/myplugin messages set ")` are the Brigadier nodes; add your permission with `.requires(...)`. `EditCommands.set`/`unset` build
-  the bare nodes for files of your own kind.
+  "/myplugin messages set ")` are the Brigadier nodes; add your permission with `.requires(...)`. `EditCommands.set`/`unset`/`add`/`remove`
+  build the bare nodes for files of your own kind.
 
-Your `messages` need the keys these send: `edit.invalid`, `edit.problem`, `edit.save-failed`, `edit.here-needs-player`,
-`edit.bad-value`, `edit.set`, `edit.unset`, `info.config`, `info.value`, `info.value-inherited`, and for messages
-`edit.message-unknown`, `edit.message-set`, `edit.message-unset`, `edit.message-default`, `edit.message-text` and
-`edit.message-preview`; MiniGami's `messages/en.yml` shows their placeholders.
+The texts these send (`edit.set`, `edit.invalid`, `info.value`, `edit.message-set`, ...) come with the api, in
+`api-messages.yml` next to `Messages`, so your messages file needs none of them; put a key in it only to word that text
+differently, with the same placeholders. `%prefix%` is your own prefix.
 
 ```java
 var files = new FileEditor(getDataPath(), messages, task -> getServer().getAsyncScheduler().runNow(this, t -> task.run()),

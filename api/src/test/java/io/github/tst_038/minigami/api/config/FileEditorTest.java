@@ -91,4 +91,16 @@ class FileEditorTest {
         assertFalse(YamlConfiguration.loadConfiguration(folder.resolve(FILE).toFile()).contains("point.capture-seconds"));
         assertEquals(1, reloads.size());
     }
+
+    @Test
+    void addAndRemoveChangeOneEntryOfAList() throws Exception {
+        Files.writeString(folder.resolve(FILE), "# Played in turn\ngames:\n- spleef\n");
+
+        editor.add(Audience.empty(), FILE, "games", "koth", file -> List.of());
+        assertEquals("# Played in turn\ngames:\n- spleef\n- koth\n", Files.readString(folder.resolve(FILE)));
+
+        editor.remove(Audience.empty(), FILE, "games", "spleef", file -> List.of());
+        assertEquals("# Played in turn\ngames:\n- koth\n", Files.readString(folder.resolve(FILE)));
+        assertEquals(2, reloads.size());
+    }
 }

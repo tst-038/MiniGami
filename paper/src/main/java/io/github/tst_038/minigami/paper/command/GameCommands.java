@@ -9,6 +9,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import io.github.tst_038.minigami.api.command.EditCommands;
 import io.github.tst_038.minigami.paper.edit.ConfigEditor;
 import io.github.tst_038.minigami.paper.edit.GameRenamer;
 import io.github.tst_038.minigami.paper.info.ConfigInfo;
@@ -43,6 +44,8 @@ final class GameCommands {
                         .then(Commands.literal("disable").executes(bySender((sender, context) -> editor.set(sender, Kind.GAME, game(context), "enabled", "false"))))
                         .then(Edits.set(editor, Kind.GAME, GameCommands::game))
                         .then(Edits.unset(editor, Kind.GAME, GameCommands::game))
+                        .then(Edits.add(editor, Kind.GAME, GameCommands::game))
+                        .then(Edits.remove(editor, Kind.GAME, GameCommands::game))
                         .then(Edits.delete(editor, Kind.GAME, GameCommands::game))
                         .then(Commands.literal("rename")
                                 .then(Commands.argument("new", StringArgumentType.word())
@@ -50,7 +53,7 @@ final class GameCommands {
                         .then(variant(editor, info, help)));
     }
 
-    /** {@code variant create <variant> <name>} and {@code variant <variant> info|set|unset|delete}. */
+    /** {@code variant create <variant> <name>} and {@code variant <variant> info|set|unset|add|remove|delete}. */
     private static ArgumentBuilder<CommandSourceStack, ?> variant(ConfigEditor editor, ConfigInfo info, Command<CommandSourceStack> help) {
         var key = Commands.argument("key", StringArgumentType.word()).suggests(suggest(context -> editor.variantKeys(game(context))));
         return Commands.literal("variant")
@@ -74,6 +77,11 @@ final class GameCommands {
                                         .suggests(suggest(context -> editor.variantKeys(game(context))))
                                         .executes(bySender((sender, context) -> editor.unsetVariant(sender, game(context), variant(context),
                                                 string(context, "key"))))))
+                        .then(EditCommands.add(context -> editor.variantKeys(game(context)), (context, name) -> editor.values(Kind.GAME, game(context), name),
+                                (sender, context, name, value) -> editor.addVariant(sender, game(context), variant(context), name, value)))
+                        .then(EditCommands.remove(context -> editor.variantListKeys(game(context), variant(context)),
+                                (context, name) -> editor.variantItems(game(context), variant(context), name),
+                                (sender, context, name, value) -> editor.removeVariant(sender, game(context), variant(context), name, value)))
                         .then(Commands.literal("delete")
                                 .executes(bySender((sender, context) -> editor.deleteVariant(sender, game(context), variant(context))))));
     }

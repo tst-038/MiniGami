@@ -21,9 +21,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
  * {@link io.github.tst_038.minigami.api.command.EditCommands#messages}). Only keys the bundled file or the admin's has can be set,
  * {@code prefix} among them, and those the plugin's config asks for, such as the name of a team it adds. Written through {@link FileEditor}, so the plugin reloads afterwards and its {@link Messages} with it.
  *
- * <p>Besides {@link FileEditor}'s, the plugin's messages need {@code edit.message-unknown}, {@code edit.message-default}
- * ({@code %key%}), {@code edit.message-set}, {@code edit.message-unset} ({@code %key%}, {@code %file%}), {@code edit.message-text}
- * ({@code %key%}, {@code %text%}, {@code <set>}) and {@code edit.message-preview} ({@code %preview%}).
+ * <p>Its texts, such as {@code edit.message-set}, come with the api like {@link FileEditor}'s, and can be set like any other.
  */
 public final class MessageEditor {
 
