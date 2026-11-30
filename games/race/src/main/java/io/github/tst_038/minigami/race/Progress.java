@@ -1,6 +1,5 @@
 package io.github.tst_038.minigami.race;
 
-import java.util.Comparator;
 import java.util.OptionalInt;
 
 /**
@@ -52,9 +51,6 @@ final class Progress {
         record Ignored() implements Pass {
         }
     }
-
-    /** Further along first: more points, and of those with the same, who got there first. */
-    static final Comparator<Progress> AHEAD_FIRST = Comparator.comparingInt(Progress::points).reversed().thenComparingLong(progress -> progress.reachedAt);
 
     private static final Pass IGNORED = new Pass.Ignored();
 
@@ -137,6 +133,11 @@ final class Progress {
     /** The gates that counted, over all laps. */
     int points() {
         return lapsDone * gates + next;
+    }
+
+    /** The index of the gate they need next, which ends the section they are riding. */
+    int nextGate() {
+        return next;
     }
 
     /** The lap they are on, from 1; the last one once they finished. */

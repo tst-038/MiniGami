@@ -4,12 +4,16 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import org.bukkit.Location;
 
-/** One racer during the race: how far they are and how fast so far, where they go back to, and how they have been moving. */
+/**
+ * One racer during the race: how far they are and where that puts them in the race order, how fast so far, where they go back
+ * to, and how they have been moving.
+ */
 final class Racer {
 
     private final Progress progress;
     private final Splits splits;
     private final SpeedMeter speed = new SpeedMeter();
+    private final TrackPoints trackPoints = new TrackPoints();
     private final Location start;
     private Location checkpoint;
     private Optional<Point> last = Optional.empty();
@@ -47,6 +51,15 @@ final class Racer {
 
     SpeedMeter speed() {
         return speed;
+    }
+
+    TrackPoints trackPoints() {
+        return trackPoints;
+    }
+
+    /** Where they are on the course, as the race order sees it. */
+    TrackPosition position() {
+        return trackPoints.position(progress.points());
     }
 
     /** Where they are sent back to: where they were when they last passed a gate that counted, or their start. */

@@ -77,14 +77,21 @@ final class RaceFixture {
 
     /** The racer passes the checkpoint and then the finish, as the racer who completes the next lap. */
     void completeLap(Racer racer, long tick) {
-        var progress = run.racer(racer.id()).orElseThrow().progress();
-        progress.pass(0, tick);
-        progress.pass(1, tick + 1);
+        pass(racer, 0, tick);
+        pass(racer, 1, tick + 1);
     }
 
     /** The racer passes the checkpoint only. */
     void passCheckpoint(Racer racer, long tick) {
-        run.racer(racer.id()).orElseThrow().progress().pass(0, tick);
+        pass(racer, 0, tick);
+    }
+
+    /** The racer passes the gate and, if it counted, is as far along as the race order sees it, as passing it in the race does. */
+    private void pass(Racer racer, int gate, long tick) {
+        var racing = run.racer(racer.id()).orElseThrow();
+        if (racing.progress().pass(gate, tick) instanceof Progress.Pass.Through) {
+            racing.trackPoints().gate(run.reached());
+        }
     }
 
     static String plain(Component component) {

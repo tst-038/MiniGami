@@ -31,6 +31,8 @@ final class RaceRun {
     private final Map<UUID, Racer> racers = new HashMap<>();
     private final Optional<Boats> boats;
     private Course course;
+    /** Goes up every time a racer reaches a gate or track point, so it tells which of two racers got where they are first. */
+    private long positionsReached;
 
     RaceRun(RaceSettings settings) {
         this.settings = settings;
@@ -42,7 +44,7 @@ final class RaceRun {
      * on it to compare with once they are read.
      */
     void begin(MatchContext context) {
-        course = Course.of(context.regions(Course.CHECKPOINT), context.region(Course.FINISH).orElseThrow());
+        course = Course.of(context.regions(Course.CHECKPOINT), context.region(Course.FINISH).orElseThrow(), context.regions(Course.TRACK_POINT));
         long now = context.clock().elapsedTicks();
         for (var player : context.players()) {
             racers.put(player.getUniqueId(), new Racer(progress(now), spotOf(player)));
@@ -100,10 +102,20 @@ final class RaceRun {
         return context.roster().alive().stream().map(Participant::id).allMatch(id -> racing(id).isEmpty());
     }
 
-    /** How the racer stands among all racers, from 1: of those as far along, whoever got there first is ahead. */
+    /** How the racer stands among all racers by their {@link TrackPosition}, from 1; racers as far along share a place. */
     int place(UUID id) {
-        var progress = racers.get(id).progress();
-        return 1 + (int) racers.values().stream().filter(other -> Progress.AHEAD_FIRST.compare(other.progress(), progress) < 0).count();
+        var position = position(id);
+        return 1 + (int) racers.values().stream().filter(other -> TrackPosition.AHEAD_FIRST.compare(other.position(), position) < 0).count();
+    }
+
+    /** Where the racer is on the course, as the race order sees it; nowhere for someone who didn't line up. */
+    TrackPosition position(UUID id) {
+        return racer(id).map(Racer::position).orElse(TrackPosition.NOWHERE);
+    }
+
+    /** A racer reached a gate or track point: when, as {@link TrackPosition#reached} counts it. */
+    long reached() {
+        return ++positionsReached;
     }
 
     int racers() {
@@ -111,15 +123,16 @@ final class RaceRun {
     }
 
     /**
-     * Puts a racer back on tick {@code now} where they last passed a gate that counted, in their boat if they race in one, and still. One who
-     * was flying glides again once the client has them there: until then the server still has them where they were, which
-     * may be on the ground, and stops a glide begun now on the next tick.
+     * Puts a racer back on tick {@code now} where they last passed a gate that counted, in their boat if they race in one, and still,
+     * and as far along the course as they were there. One who was flying glides again once the client has them there: until then
+     * the server still has them where they were, which may be on the ground, and stops a glide begun now on the next tick.
      */
     void sendBack(Player player, long now) {
         racer(player.getUniqueId()).ifPresent(racer -> {
             boolean wasFlying = racer.hasFlown() && wearsElytra(player);
             put(player, racer.checkpoint());
             racer.interrupt(now);
+            racer.trackPoints().back();
             if (wasFlying) {
                 racer.glideAgain(GLIDE_TRIES);
             }
