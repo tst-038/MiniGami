@@ -801,6 +801,12 @@ night:
   next-up: "%prefix%<gray>Up next: %game%<gray>. Start it with <white>/mga night next</white> or skip it with <white>/mga night skip</white>."
   # %game%: the name of the game skipped
   skipped: "%prefix%<yellow>Skipped %game%<yellow>."
+  # Told to the hosts when the last game ended or was skipped, and when next, begin, skip or team is used after that
+  playlist-done: "%prefix%<gold>The playlist is done. <gray>Close the night with <white>/mga night end</white>."
+  # To the night's players when the last game ended or was skipped
+  playlist-over: "%prefix%<gold>That was the last game! <gray>Stay here: the host will close the night."
+  # join or add, once the playlist is done. Players who left can't come back either
+  playlist-done-closed: "%prefix%<red>The playlist of the night is done, so nobody can join any more."
   no-game-playing: "%prefix%<red>No game of the night is being played."
   paused: "%prefix%<green>Paused the game."
   resumed: "%prefix%<green>Resuming the game."
@@ -843,6 +849,8 @@ night:
     teams: "<gray>Teams: <white>%count%"
     # %number%, %total%: the next game's place in the playlist
     progress: "<gray>Game: <white>%number%/%total%"
+    # Shown instead of the progress once the playlist is done
+    done: "<gold>Playlist done"
     # %place%, %name%, %points%, %tied%
     line: "<gray>%tied%%place%. <white>%name% <gold>%points%"
 
