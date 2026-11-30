@@ -7,6 +7,8 @@ max-players: 12
 waiting: arena
 # Only teammates see a hider's name tag, so nobody is found by their tag through a wall; seekers set their own below.
 name-tags: teammates
+# Hiding in the dark: the time of day players see, without changing the world's; a list rolls one per match.
+# daytime: [night, midnight]
 hide-seconds: 20
 seek-seconds: 120
 roles:

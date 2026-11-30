@@ -1,5 +1,6 @@
 package io.github.tst_038.minigami.paper.match;
 
+import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import io.github.tst_038.minigami.api.ban.MiniGamiBans;
 import io.github.tst_038.minigami.api.board.MiniGamiBoards;
 import io.github.tst_038.minigami.api.feature.Feature;
@@ -16,6 +17,7 @@ import io.github.tst_038.minigami.api.region.Grid;
 import io.github.tst_038.minigami.api.region.Region;
 import io.github.tst_038.minigami.api.region.TeamRegion;
 import io.github.tst_038.minigami.core.clock.MatchClock;
+import io.github.tst_038.minigami.paper.sky.Sky;
 import io.github.tst_038.minigami.core.life.Lives;
 import io.github.tst_038.minigami.core.match.Match;
 import io.github.tst_038.minigami.core.phase.Phase;
@@ -172,6 +174,8 @@ public final class LiveMatch {
     private long goAt;
     private final List<Feature> starting;
     private boolean prepared;
+    /** Rolled once, so everyone in the match sees the same; shown to whoever has their state saved by it. */
+    private final Sky sky;
 
     /**
      * @param arena must be playable
@@ -195,6 +199,7 @@ public final class LiveMatch {
             case ARENA -> Optional.of(arena.waitingSpot().orElseGet(() -> arena.spawns().isEmpty() ? arena.area().getFirst().standingSpot() : arena.spawns().getFirst().location()));
         };
         this.sessions = sessions;
+        this.sky = variant.sky().roll(ThreadLocalRandom.current());
         this.messages = messages.over(variant.messages());
         var rules = variant.gametype().rules();
         var phaseFeatures = features(variant, rules.features());
@@ -282,6 +287,12 @@ public final class LiveMatch {
         context.on(PlayerDeathEvent.class, this::onDeath);
         // Last word on where they come back, over spawn plugins that set it at a lower priority.
         context.on(PlayerRespawnEvent.class, EventPriority.HIGHEST, this::onRespawn);
+        // A death may leave the player a fresh entity, which shows the world's time again.
+        context.on(PlayerPostRespawnEvent.class, event -> {
+            if (isActive(event.getPlayer().getUniqueId())) {
+                sky.apply(event.getPlayer());
+            }
+        });
         context.on(EntityDamageByEntityEvent.class, event -> {
             if (event.getDamager().getScoreboardTags().contains(MatchHud.CELEBRATION)) {
                 event.setCancelled(true);
@@ -1371,8 +1382,21 @@ public final class LiveMatch {
                 .map(regions -> new Floors(regions.stream().flatMap(region -> Standable.floors(region).keySet().stream()).toList()));
     }
 
+    /**
+     * The match takes the player over: their state is saved and they see the match's sky. Closing the restore, on any way
+     * out of the match or at its end, gives both back.
+     */
     private void saveState(Player player) {
-        var restore = sessions.take(player);
+        var state = sessions.take(player);
+        // Only after the take, which may refuse: then nothing was changed that needs giving back.
+        var view = sky.show(player);
+        AutoCloseable restore = () -> {
+            try {
+                view.close();
+            } finally {
+                state.close();
+            }
+        };
         match.scope().register(restore);
         restores.put(player.getUniqueId(), restore);
     }

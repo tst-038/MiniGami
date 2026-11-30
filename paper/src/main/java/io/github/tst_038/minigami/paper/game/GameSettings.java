@@ -10,6 +10,7 @@ import io.github.tst_038.minigami.api.registry.IdRegistry;
 import io.github.tst_038.minigami.api.stat.StatGroup;
 import io.github.tst_038.minigami.core.phase.Phase;
 import io.github.tst_038.minigami.paper.hud.HudSettings;
+import io.github.tst_038.minigami.paper.sky.SkyChoices;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -100,7 +101,7 @@ final class GameSettings {
         var phases = game.map(type -> type.phases().stream().map(Phase::id).toList()).orElse(List.of());
         var perPhase = features(phases);
         var all = new ArrayList<Setting<?>>(List.of(gametype(), NAME, MIN_PLAYERS, MAX_PLAYERS, WAITING, LIVES, NAME_TAGS, messages(), TEAMS,
-                SPAWNS, Start.setting(), RESPAWN_SECONDS, ENDING_SECONDS, REGION, ARENAS, stats(), ADVANCEMENTS, QUIT, HudSettings.setting(phases),
+                SPAWNS, Start.setting(), RESPAWN_SECONDS, ENDING_SECONDS, REGION, ARENAS, stats(), ADVANCEMENTS, SkyChoices.DAYTIME, QUIT, HudSettings.setting(phases),
                 Setting.of(ROLES, Kind.each("role", () -> game.map(GameType::roles).orElse(List.of()), Kind.section(RoleSettings.role(perPhase))),
                         "the roles, handed out in this order").orElse(Map.of()),
                 Setting.of(RANKS, Kind.each("rank", () -> game.map(GameType::ranks).orElse(List.of()), Kind.section(RoleSettings.rank(perPhase))),
