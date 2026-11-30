@@ -1,6 +1,7 @@
 package io.github.tst_038.minigami.race;
 
 import java.util.Comparator;
+import java.util.OptionalInt;
 
 /**
  * How far one racer is: the gate they need next, the laps they have done and when. Gates count only in order: one
@@ -8,7 +9,7 @@ import java.util.Comparator;
  * it); one ahead means they missed those in between, which sends them back once they missed too many.
  *
  * <p>Every gate that counts is a point, so the points say how far along a racer is, and those of a racer who finished
- * are the most there are.
+ * are the most there are. A race without a lap limit never finishes.
  */
 final class Progress {
 
@@ -41,7 +42,7 @@ final class Progress {
     private static final Pass IGNORED = new Pass.Ignored();
 
     private final int gates;
-    private final int laps;
+    private final OptionalInt laps;
     private final int missable;
     private final long start;
     private int next;
@@ -51,11 +52,12 @@ final class Progress {
 
     /**
      * @param gates the gates of a lap, the finish included
+     * @param laps how many laps the race has; empty for no limit
      * @param missable how many gates in a row may be missed before it sends them back; fewer missed just don't count yet
      * @param start the tick the race began
      */
-    Progress(int gates, int laps, int missable, long start) {
-        if (gates < 2 || laps < 1 || missable < 1) {
+    Progress(int gates, OptionalInt laps, int missable, long start) {
+        if (gates < 2 || laps.orElse(1) < 1 || missable < 1) {
             throw new IllegalArgumentException("A race needs two gates, a lap and a gate that may be missed");
         }
         this.gates = gates;
@@ -89,12 +91,12 @@ final class Progress {
     }
 
     boolean finished() {
-        return lapsDone == laps;
+        return laps.isPresent() && lapsDone == laps.getAsInt();
     }
 
-    /** The gates that count in the whole race, over all laps: the points of a racer who finished. */
-    int allPoints() {
-        return laps * gates;
+    /** The gates that count in the whole race, over all laps: the points of a racer who finished; empty without a lap limit. */
+    OptionalInt allPoints() {
+        return laps.isPresent() ? OptionalInt.of(laps.getAsInt() * gates) : OptionalInt.empty();
     }
 
     /** How long after the start they last passed a gate that counted, in ticks; 0 before they passed one. */
@@ -109,7 +111,7 @@ final class Progress {
 
     /** The lap they are on, from 1; the last one once they finished. */
     int lap() {
-        return Math.min(lapsDone + 1, laps);
+        return laps.isPresent() ? Math.min(lapsDone + 1, laps.getAsInt()) : lapsDone + 1;
     }
 
     /** The checkpoints of this lap they passed, the finish not counted; all of them once they finished. */

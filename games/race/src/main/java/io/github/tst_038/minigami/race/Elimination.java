@@ -11,8 +11,10 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 
 /**
- * A race in which the last racer is out every time the leader completes a lap; the last one left wins, or whoever finishes
- * first. Otherwise a plain race ({@link FirstToFinish}): the eliminated place after those still in, by how far they got.
+ * A race in which the last racers (one by default, {@code eliminate-per-lap} in all) are out every time the leader completes
+ * a lap; the last one left wins, or whoever finishes first. With infinite laps it goes on until one racer is left. At least
+ * one racer always stays in. Otherwise a plain race ({@link FirstToFinish}): the eliminated place after those still in, by how
+ * far they got.
  */
 final class Elimination implements RaceMode {
 
@@ -30,7 +32,7 @@ final class Elimination implements RaceMode {
         return race.features();
     }
 
-    /** The first racer to complete a lap puts the last one still racing out, as long as someone else is left racing. */
+    /** The first racer to complete a lap puts the last ones still racing out, as long as someone is left racing. */
     @Override
     public void lapped(MatchContext context, Player player, int lap) {
         if (lap <= lapsLed) {
@@ -41,12 +43,16 @@ final class Elimination implements RaceMode {
         if (racing.size() < 2) {
             return;
         }
-        var last = racing.stream().max(Comparator.comparingInt(racer -> run.place(racer.getUniqueId()))).orElseThrow();
-        run.boats().ifPresent(boats -> boats.free(last));
-        context.eliminate(last);
-        context.messages().send(context.audience(), "race.eliminated", Placeholder.component("player", context.playerName(last)),
-                Formatter.number("lap", lap));
-        if (racing.size() == 2) {
+        int out = Math.min(run.settings().eliminatePerLap(), racing.size() - 1);
+        // Last first, so the one who was further behind places lower.
+        var last = racing.stream().sorted(Comparator.comparingInt((Player racer) -> run.place(racer.getUniqueId())).reversed()).limit(out).toList();
+        for (var racer : last) {
+            run.boats().ifPresent(boats -> boats.free(racer));
+            context.eliminate(racer);
+            context.messages().send(context.audience(), "race.eliminated", Placeholder.component("player", context.playerName(racer)),
+                    Formatter.number("lap", lap));
+        }
+        if (racing.size() - out == 1) {
             context.endPhase();
         }
     }
