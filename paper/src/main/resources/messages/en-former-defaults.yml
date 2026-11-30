@@ -1,0 +1,321 @@
+# Texts that earlier releases shipped in messages/en.yml and that it words differently now, per key, oldest first.
+# A server keeps the messages/en.yml it was installed with. On load, a text there that equals one listed here for its key was
+# never edited, so it is replaced by the current text; any other text was edited by the admin and is kept.
+#
+# Whenever you change a text in messages/en.yml, append the text it had in the last release to its key here (add the key if it
+# is not here yet), written exactly as it was. FormerDefaultsTest fails until you do. Never remove entries: a server that
+# skipped releases may still have any of them.
+arena.created:
+  - "%prefix%<green>Created arena <white>%arena%</white> in <white>%world%</white>. Add spawns with <white>/mg arena %arena% spawn add</white>."
+arena.info-loot:
+  - "<gray> - <white>%count%</white> loot containers; see <white>/mg arena %arena% loot list</white>"
+arena.info-no-map:
+  - "<gray> - no saved map; save one from a WorldEdit selection with <white>/mg arena %arena% map save</white>"
+arena.loot.marking:
+  - "%prefix%<green>Right click containers of <white>%arena%</white> to fill them from <white>%table%</white>; sneak and right click to stop one. <white>/mg arena %arena% loot mark off</white> ends this."
+arena.loot.none:
+  - "%prefix%<gray><white>%arena%</white> has no loot containers yet; look at a chest and use <white>/mg arena %arena% loot add <table></white>."
+arena.map.none:
+  - "%prefix%<red><white>%arena%</white> has no saved map; save one with <white>/mg arena %arena% map save</white>."
+arena.no-spawns:
+  - "%prefix%<gray><white>%arena%</white> has no spawns yet; add one with <white>/mg arena %arena% spawn add</white>."
+arena.region.invalid-name:
+  - "%prefix%<red><white>%region%</white> can't be a region name: use lower case letters, digits and dashes."
+arena.region.no-schematic:
+  - "%prefix%<red>Region <white>%region%</white> has no schematic; select one and use <white>/mg arena <arena> region %region% schematic</white>."
+arena.region.none:
+  - "%prefix%<gray><white>%arena%</white> has no regions yet; select one with WorldEdit and save it with <white>/mg arena %arena% region %name% set</white>."
+arena.region.schematic-pasted:
+  - "%prefix%<green>Pasted what region <white>%region%</white> turns into. The arena's map reset (<white>/mg arena map reset</white>) undoes it."
+arena.terrain.placed:
+  - "%prefix%<green>The land is in <white>%arena%</white>; <white>/mg arena %arena% map reset</white> puts the old blocks back."
+arena.unknown-team:
+  - "%prefix%<red><white>%team%</white> is neither a team (<white>%teams%</white>) nor a role id in lower case letters, digits and dashes."
+build-battle.free-build:
+  - "%prefix%<gold>Build anything you like!</gold> <gray>You have %seconds% seconds; stay on your plot."
+build-battle.own-build:
+  - "%prefix%<red>You can't vote on your own team's build."
+build-battle.score:
+  - "<gray> - <white>%player%</white>: <gold>%points%</gold> points"
+build-battle.showing:
+  - "%prefix%<yellow>Now scoring the build of <white>%player%</white>. Click an item in your hotbar to vote."
+build-battle.theme:
+  - "%prefix%<gold>Build: <white>%theme%</white>!</gold> <gray>You have %seconds% seconds; stay on your plot."
+build-battle.voted:
+  - "%prefix%<green>You gave this build <white>%score%</white>."
+debug.summary:
+  - "%prefix%<gray>Matches: <white>%matches%</white>, listeners: <white>%listeners%</white>, players with saved state: <white>%snapshots%</white>"
+diagnosis.no-loot-points:
+  - "<yellow>it fills loot containers but the arena has none; set them with /mg arena <id> loot add"
+doctor.reload:
+  - "<gray>   Its file changed since the last load; <white>/mg reload</white> to load it."
+domination.capturing:
+  - "%team% <gray>%seconds%/%needed%s"
+domination.contested:
+  - "<red>contested"
+domination.free:
+  - "<gray>free"
+domination.taken:
+  - "%prefix%%team% <gray>took %point%<gray>!"
+hide-and-seek.hiding:
+  - "%prefix%<green>Hide! <gray>The hunt starts in <white>%seconds%</white> seconds."
+hide-and-seek.seeking:
+  - "%prefix%<red>The hunt is on! <gray>Last <white>%seconds%</white> seconds to win."
+hud.title.lose:
+  - "<red><bold>GAME OVER"
+hud.title.lose-subtitle:
+  - "<gray>You placed <white>#%place%"
+hud.title.lose-subtitle-unplaced:
+  - "<gray>Better luck next time"
+hud.title.out-subtitle:
+  - "<gray>You are spectating now"
+  - "<gray>You're spectating now"
+hud.title.podium-subtitle:
+  - "<gray>On the podium, well played!"
+hud.title.start-subtitle:
+  - "<gray>Good luck"
+info.setting:
+  - "<gray> - <white>%key%</white>: %values%"
+info.setting-required:
+  - "<gray> - <white>%key%</white> <red>(required)</red>: %values%"
+info.status.disabled:
+  - "<gray>disabled; /mg game %id% enable"
+info.status.no-arenas:
+  - "<yellow>no playable arena: its arenas lack spawns, the game's regions, or a saved map (needed when blocks change)"
+  - "<yellow>no playable arena; /mg doctor %id% says why"
+info.status.not-loaded:
+  - "<yellow>not loaded; /mg reload"
+join.already-in-match:
+  - "%prefix%<red>%player% is already in a match; leave it first with <white>/mg leave</white>."
+join.failed:
+  - "%prefix%<red>%player% can't join right now: their things from an earlier match still need to be given back. Rejoining the server does that, or staff can with <white>/mg player %player% snapshot restore</white>."
+  - "%prefix%<red>%player% can't join: items from a previous match weren't returned. Relog, or staff: <white>/mg player %player% snapshot restore</white>"
+join.match-full:
+  - "%prefix%<red>%game%<red> is full or has started already."
+join.name-a-player:
+  - "%prefix%<red>Name who should join: <white>/mg join %game% [variant] %player%</white>."
+  - "%prefix%<red>Who should join? <white>/mg join %game% [variant] %player%</white>"
+  - "%prefix%<red>Who should join? <white>/mga join %game% %player% [variant]</white>"
+join.no-free-arena:
+  - "%prefix%<red>All arenas of %game%<red> are busy or full. Try again later."
+join.not-allowed:
+  - "%prefix%<red>%player% may not play this game."
+join.party-leader-only:
+  - "%prefix%<red>You are in a party: only your party leader can join a game, for the whole party."
+join.party-too-big:
+  - "%prefix%<red>Your party of %size% is too big for this game, which holds %max% players."
+join.party-too-big-for-team:
+  - "%prefix%<red>Your party of %size% does not fit in one team of this game (%team% players at most)."
+join.unknown-game:
+  - "%prefix%<red>There is no game called <white>%game%</white>."
+join.unknown-variant:
+  - "%prefix%<red>%game%<red> has no variant called <white>%variant%</white>. It has: <white>%variants%</white>"
+kit.deleted:
+  - "%prefix%<green>Deleted kit <white>%name%</white>. A game that uses it reports that on the next <white>/mg reload</white>."
+kit.none:
+  - "%prefix%<gray>There are no saved kits. Save your inventory with <white>/mg kit save [name]</white>."
+leave.not-in-match:
+  - "%prefix%<red>You are not in a match."
+list.none:
+  - "%prefix%<gray>There are no games to join right now."
+lobby.none:
+  - "%prefix%<red>No lobby is set; set one with <white>/mg lobby set</white>."
+  - "%prefix%<red>No lobby set. Use <white>/mg lobby set</white>."
+loot.deleted:
+  - "%prefix%<green>Deleted item <white>%name%</white>. A table that uses it reports that on the next <white>/mg reload</white>."
+match.admin.cannot-end:
+  - "%prefix%<red><white>%match%</white> hasn't started or is already ending; stop it instead with <white>/mg match %match% stop</white>."
+match.admin.paused:
+  - "%prefix%<green>Paused <white>%match%</white>; resume it with <white>/mg match %match% resume</white>."
+match.away:
+  - "%prefix%<yellow>%player%</yellow> <gray>left; they have <white>%seconds%</white> seconds to come back."
+match.away-expired:
+  - "%prefix%<red>%player%</red> didn't come back in time and is out!"
+match.back:
+  - "%prefix%<yellow>%player%</yellow> <gray>is back."
+match.countdown:
+  - "<yellow>Ending in <gold>%seconds%</gold>"
+match.died-quitting:
+  - "<red>%player%</red> <gray>died by quitting the match"
+match.eliminated:
+  - "%prefix%<red>%player%</red> is out!"
+match.joined:
+  - "%prefix%<yellow>%player%</yellow> joined <gray>(%players%/%needed%)"
+match.left:
+  - "%prefix%<yellow>%player%</yellow> left the match."
+match.no-winner:
+  - "%prefix%<gray>The match ended without a winner."
+match.paused:
+  - "%prefix%<yellow>An admin paused the match; nobody can move or get hurt."
+match.resumed:
+  - "%prefix%<green>The match goes on!"
+match.start-cancelled:
+  - "%prefix%<red>Not enough players anymore, start cancelled."
+match.starting:
+  - "%prefix%<green>Enough players! Starting in %seconds% seconds."
+match.stopped:
+  - "%prefix%<red>An admin stopped the match; you get your own things back."
+match.switched-role:
+  - "%prefix%<white>%player%</white> <gray>is now one of the %team%<gray>."
+match.winner:
+  - "%prefix%<gold>%player%</gold> wins the match!"
+match.winner-team:
+  - "%prefix%%team% <gold>wins the match!"
+match.your-role:
+  - "%prefix%<gray>You are one of the %team%<gray>."
+match.your-team:
+  - "%prefix%<gray>You are in team %team%<gray>."
+night.already-begun:
+  - "%prefix%<red>The night has begun already; play the next game with <white>/mg night next</white>."
+  - "%prefix%<red>The night has begun. Use <white>/mg night next</white>."
+night.already-joined:
+  - "%prefix%<red>You are in the night already."
+night.already-running:
+  - "%prefix%<red>%name%<red> is running already; end it first with <white>/mg night end</white>."
+night.busy:
+  - "%prefix%<red>These players are in another match: <white>%players%</white>. Retry with <white>/mg night next</white>."
+night.game-running:
+  - "%prefix%<red>A game is being played; skip it with <white>/mg night skip</white> or wait for it to end."
+night.game-starting:
+  - "%prefix%<gold>Game %number% of %total%: %game%"
+night.join-failed:
+  - "%prefix%<red>%player% can't join right now: their things from an earlier match still need to be given back. Retry with <white>/mg night next</white>."
+night.joined:
+  - "%prefix%<green>You joined %name%<green>. <gray>(%count% players)"
+night.left:
+  - "%prefix%<yellow>You left the night; your points stay."
+night.missing-game:
+  - "%prefix%<red>The game <white>%game%</white> of the playlist doesn't exist (anymore), or has no such variant. Skip it with <white>/mg night skip</white>."
+night.next-up:
+  - "%prefix%<gray>Up next: %game%<gray>. Play it with <white>/mg night next</white>, or skip it with <white>/mg night skip</white>."
+  - "%prefix%<gray>Up next: %game%<gray>. Start it with <white>/mg night next</white> or skip it with <white>/mg night skip</white>."
+night.no-free-arena:
+  - "%prefix%<red>All arenas of %game%<red> are busy. Retry with <white>/mg night next</white> when one is free."
+night.nobody:
+  - "%prefix%<red>Nobody is in the night yet."
+night.none:
+  - "%prefix%<red>No game night is running. A host starts one with <white>/mg night start [night]</white>."
+night.not-allowed:
+  - "%prefix%<red>%player% may not join game nights."
+  - "%prefix%<red>%player% can't join game nights."
+night.not-begun:
+  - "%prefix%<red>The night has not begun; start it with <white>/mg night begin</white>."
+night.not-joined:
+  - "%prefix%<red>You are not in the night."
+night.not-ready:
+  - "%prefix%<red>No arena is set up for %game%<red> yet. Fix it, then retry with <white>/mg night next</white>, or skip it."
+night.open-failed:
+  - "%prefix%<red>The game could not be opened; see the server log. Retry with <white>/mg night next</white> or skip it."
+night.opened:
+  - "%prefix%<green>Sign-up for %name%<green> is open. When everyone has joined, play the first game with <white>/mg night begin</white>."
+  - "%prefix%<green>Sign-up for %name%<green> is open. Start with <white>/mg night begin</white>."
+night.party-leader-only:
+  - "%prefix%<red>You are in a party: only your party leader can join the night, for the whole party."
+night.party-too-big:
+  - "%prefix%<red>Your party of %size% is too big for this night, whose teams hold %team% players."
+night.team-name:
+  - "Team %team%"
+night.too-few:
+  - "%prefix%<red>Only %size% players of the night are online, but this game needs %min%. Retry with <white>/mg night next</white> or skip it."
+night.unknown:
+  - "%prefix%<red>There is no game night called <white>%night%</white>. There are: <white>%nights%</white>"
+night.you-were-moved:
+  - "%prefix%<gray>You are in <white>%team%</white> <gray>now."
+night.your-team:
+  - "%prefix%<gray>You are in <white>%team%</white> <gray>with <white>%members%</white><gray>."
+party.invite:
+  - "%prefix%<white>%leader%</white> <gold>invited you to their party. <accept><hover:show_text:'Click to join'><green><bold>[Join]</bold></green></hover></accept>"
+party.invite-expired:
+  - "%prefix%<gray>The invite from <white>%leader%</white> to <white>%player%</white> has run out."
+party.invite-in-party:
+  - "%prefix%<red><white>%player%</white> is already in a party."
+party.invited:
+  - "%prefix%<green>Invited <white>%player%</white> to your party. The invite runs out in a minute."
+  - "%prefix%<green>Invited <white>%player%</white><green>. <gray>The invite expires in a minute."
+party.joined:
+  - "%prefix%<green>You joined the party of <white>%leader%</white>."
+party.kicked:
+  - "%prefix%<red>You were kicked from the party by <white>%leader%</white>."
+party.leave-first:
+  - "%prefix%<red>You are in a party already; leave it first with <white>/mg party leave</white>."
+party.new-leader:
+  - "%prefix%<white>%player%</white> <gold>leads the party now."
+party.no-invite:
+  - "%prefix%<red>You have no open invite from <white>%leader%</white>; it may have run out."
+party.none:
+  - "%prefix%<red>You are not in a party. Start one with <white>/mg party invite [player]</white>."
+party.not-leader:
+  - "%prefix%<red>Only the leader of the party can do that."
+party.not-member:
+  - "%prefix%<red><white>%player%</white> is not in your party."
+party.self:
+  - "%prefix%<red>You can't do that to yourself."
+race.finished:
+  - "%prefix%%player% <green>finished <gold>#%place%</gold> <gray>in <white>%time%"
+reload.findings:
+  - "%prefix%<yellow><white>%findings%</white> arena problem(s) keep games out of arenas; <click:run_command:'/mg doctor'><hover:show_text:'Click to see them'><white>/mg doctor</white></hover></click> lists them."
+reload.skipped:
+  - "%prefix%<yellow><white>%problems%</white> file(s) have problems and were left out. <white>/mg reload</white> shows them again:"
+schedule.call:
+  - "%prefix%%name%<gold>: %game%<gold> is open! Needs %needed% players, %seconds%s to join. <join><hover:show_text:'Click to join'><green><bold>[Join]</bold></green></hover></join>"
+schedule.no-arena:
+  - "%prefix%<red>No arena is free for %game%<red> right now; try again in a moment."
+schedule.no-call:
+  - "%prefix%<red>No scheduled game is open to join right now."
+schedule.not-enough-players:
+  - "%prefix%<red>Not enough players joined %game%<red> in time."
+schedule.not-paused:
+  - "%prefix%<red>%name%<red> isn't paused."
+schedule.reminder:
+  - "%prefix%%name%<gold>: still %seconds%s to join %game%<gold>. <join><hover:show_text:'Click to join'><green><bold>[Join]</bold></green></hover></join>"
+schedule.reward:
+  - "%prefix%<gold>You won <white>%reward%</white><gold> in %game%<gold>!"
+snapshot.restore-hint:
+  - "<gray> Give it back with <white>/mg player %player% snapshot restore</white>."
+snapshot.restore-last-hint:
+  - "<gray> Put it back with <white>/mg player %player% snapshot restore</white>; their current state is kept, so doing it again undoes it."
+start.nothing-to-start:
+  - "%prefix%<red>There is no match waiting for players."
+stats.failed:
+  - "%prefix%<red>Could not load the stats; see the server log."
+stats.game-header:
+  - "%prefix%<gold>%player%</gold><gray> in %game%<gray>:"
+stats.game-stats:
+  - "<gray>    %stats%"
+stats.header:
+  - "%prefix%<gold>%player%</gold><gray>'s stats:"
+stats.loading:
+  - "%prefix%<gray>The stats of %player% are still loading; try again in a moment."
+stats.name-a-player:
+  - "%prefix%<red>Name a player: <white>/mg stats %player%</white>."
+stats.stat:
+  - "<gray> - %stat%: <white>%amount%"
+stats.top-entry:
+  - "<gray> %position%. <white>%player%</white>: <gold>%amount%"
+stats.top-header:
+  - "%prefix%<gold>Top %stat%</gold> <gray>in %game%<gray>:"
+stats.unknown-player:
+  - "%prefix%<red>Nobody called <white>%player%</white> has played here."
+stats.variant:
+  - "<gray> - %variant%<gray>: %played% played, %wins% won, average place %place%, %minutes% min"
+  - "<gray> - %variant%<gray>: %played% played, %wins% won, %losses% lost, average place %place%, %minutes% min"
+team-deathmatch.kills:
+  - "%prefix%%team% <gray>has <gold>%kills%</gold> kills."
+team.black:
+  - "<black>Black"
+team.blue:
+  - "<blue>Blue"
+team.gray:
+  - "<gray>Gray"
+team.green:
+  - "<green>Green"
+team.red:
+  - "<red>Red"
+team.white:
+  - "<white>White"
+team.yellow:
+  - "<yellow>Yellow"
+the-wall.dropped:
+  - "%prefix%<red>The walls are coming down! <gray>Last team standing wins."
+the-wall.preparing:
+  - "%prefix%<green>Gather and prepare! <gray>The walls drop in <white>%minutes%</white> minutes; until then dying costs nothing."

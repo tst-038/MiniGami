@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 
 import io.github.tst_038.minigami.api.config.ConfigReader;
 import io.github.tst_038.minigami.api.game.GameType;
+import io.github.tst_038.minigami.core.stat.Stat;
 import java.util.List;
 import java.util.Set;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -23,7 +24,7 @@ class RaceTest {
         assertEquals(List.of("finish"), game.regions());
         assertEquals(List.of("checkpoint"), game.regionGroups());
         assertEquals(120 * 20L, game.phases().get(1).durationTicks());
-        assertEquals(5, game.features().get(Race.RACING).size());
+        assertEquals(6, game.features().get(Race.RACING).size(), "every race's four, the finish line and the standings");
     }
 
     @Test
@@ -56,5 +57,15 @@ class RaceTest {
 
         assertEquals(Set.of(Race.FASTEST_LAP, Race.BEST_TIME, Race.TOP_SPEED, Race.FINISHES, Race.LAPS), game.stats());
         assertEquals(java.util.Optional.empty(), game.pointsStat());
+        assertEquals(Set.of(Race.SECTIONS), game.statFamilies());
+    }
+
+    @Test
+    void timesSpeedsAndSectionsAreKeptPerCourseAndCountsOverTheGame() {
+        for (var stat : List.of(Race.FASTEST_LAP, Race.BEST_TIME, Race.TOP_SPEED, Race.SECTIONS.member(1))) {
+            assertEquals(Stat.Scope.COURSE, stat.scope(), stat.id());
+        }
+        assertEquals(Stat.Scope.GAME, Race.FINISHES.scope());
+        assertEquals(Stat.Scope.GAME, Race.LAPS.scope());
     }
 }

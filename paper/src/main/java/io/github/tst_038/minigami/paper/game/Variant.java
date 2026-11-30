@@ -7,6 +7,7 @@ import io.github.tst_038.minigami.api.stat.StatGroup;
 import io.github.tst_038.minigami.core.diagnosis.Finding;
 import io.github.tst_038.minigami.core.phase.Phase;
 import io.github.tst_038.minigami.core.stat.Stat;
+import io.github.tst_038.minigami.core.stat.StatFamily;
 import io.github.tst_038.minigami.paper.arena.Arena;
 import io.github.tst_038.minigami.paper.hud.Hud;
 import java.util.List;
@@ -29,6 +30,7 @@ import java.util.stream.Stream;
  * @param teams empty when everyone plays on their own or it has roles
  * @param palette the teams it hands out, in order; kept with it, so a match plays with the palette its game was checked against
  * @param teamSpawns whether a team starts and respawns at one spawn or spread over all; spawns tagged for a team always go to it
+ * @param spawnOrder whether the spawns not tagged for a team are used from the first of the arena's list on, rather than at random; at the start only
  * @param roles in the order they are handed out; empty when it has none
  * @param ranks in the order they are handed out within each team; empty when it has none
  * @param respawn where a player who comes back is put down
@@ -45,7 +47,7 @@ import java.util.stream.Stream;
  * @param advancements whether players can earn advancements in its matches
  */
 public record Variant(String game, Optional<String> id, GameType gametype, String name, int minPlayers, int maxPlayers, Waiting waiting, int lives,
-        NameTags nameTags, Map<String, String> messages, Optional<TeamSetup> teams, TeamPalette palette, TeamSpawns teamSpawns, boolean randomSpawns, Respawn respawn, int respawnSeconds, Start start, int endingSeconds, List<Role> roles, List<Rank> ranks, Quit quit, List<Arena> arenas, List<Finding> findings,
+        NameTags nameTags, Map<String, String> messages, Optional<TeamSetup> teams, TeamPalette palette, TeamSpawns teamSpawns, SpawnOrder spawnOrder, boolean randomSpawns, Respawn respawn, int respawnSeconds, Start start, int endingSeconds, List<Role> roles, List<Rank> ranks, Quit quit, List<Arena> arenas, List<Finding> findings,
         Map<String, List<Feature>> features, List<StatGroup> statGroups, Hud hud, boolean advancements) {
 
     public Variant {
@@ -89,6 +91,17 @@ public record Variant(String game, Optional<String> id, GameType gametype, Strin
     public Set<Stat> stats() {
         return Stream.concat(gametype.stats().stream(), statGroups.stream().flatMap(group -> group.stats().stream()))
                 .collect(Collectors.toUnmodifiableSet());
+    }
+
+    /** The families of stats a match of it keeps every member of: the game type's. */
+    public Set<StatFamily> statFamilies() {
+        return gametype.statFamilies();
+    }
+
+    /** The stat by its id as a match of it keeps it: one of {@link #stats()} or a member of one of its families. */
+    public Optional<Stat> stat(String id) {
+        return stats().stream().filter(stat -> stat.id().equals(id)).findFirst()
+                .or(() -> statFamilies().stream().flatMap(family -> family.member(id).stream()).findFirst());
     }
 
     public Optional<Rank> rank(String id) {

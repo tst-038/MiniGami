@@ -1,19 +1,28 @@
 package io.github.tst_038.minigami.race;
 
 import java.util.Optional;
+import java.util.OptionalLong;
 import org.bukkit.Location;
 
-/** One racer during the race: how far they are and how fast so far, where they go back to, and how they have been moving. */
+/**
+ * One racer during the race: how far they are and where that puts them in the race order, how fast so far, where they go back
+ * to, and how they have been moving.
+ */
 final class Racer {
 
     private final Progress progress;
     private final Splits splits;
     private final SpeedMeter speed = new SpeedMeter();
+    private final TrackPoints trackPoints = new TrackPoints();
     private final Location start;
     private Location checkpoint;
     private Optional<Point> last = Optional.empty();
     private boolean flown;
     private int glideTries;
+    /** The tick they were last put somewhere; none yet. */
+    private long putAt = Long.MIN_VALUE;
+    private OptionalLong gap = OptionalLong.empty();
+    private long flashUntil;
 
     /** @param start where they started, which is where they go back to until they pass a checkpoint */
     Racer(Progress progress, Location start) {
@@ -44,6 +53,15 @@ final class Racer {
         return speed;
     }
 
+    TrackPoints trackPoints() {
+        return trackPoints;
+    }
+
+    /** Where they are on the course, as the race order sees it. */
+    TrackPosition position() {
+        return trackPoints.position(progress.points());
+    }
+
     /** Where they are sent back to: where they were when they last passed a gate that counted, or their start. */
     Location checkpoint() {
         return checkpoint.clone();
@@ -51,6 +69,25 @@ final class Racer {
 
     void passed(Location at) {
         checkpoint = at.clone();
+    }
+
+    /** How far behind their best run they were at the last gate that counted, negative when ahead; empty without a best to compare with. */
+    OptionalLong gap() {
+        return gap;
+    }
+
+    void gap(OptionalLong gap) {
+        this.gap = gap;
+    }
+
+    /** A one-off action bar was shown on {@code now}: the live bar waits {@code ticks} for them to read it. */
+    void flash(long now, long ticks) {
+        flashUntil = now + ticks;
+    }
+
+    /** Whether the live bar may show on tick {@code now}, rather than a one-off action bar still being read. */
+    boolean showsLiveBar(long now) {
+        return now >= flashUntil;
     }
 
     /** Where they were on the last tick; empty right after the start or being put somewhere. */
@@ -67,12 +104,24 @@ final class Racer {
         return flown;
     }
 
-    /** They were put somewhere rather than moved there, so neither the way there nor its speed counts. */
-    void interrupt() {
+    /**
+     * They were put somewhere on this tick rather than moved there, so neither the way there nor its speed counts, nor the section
+     * they were riding.
+     */
+    void interrupt(long tick) {
+        putAt = tick;
         last = Optional.empty();
         speed.interrupt();
         flown = false;
         glideTries = 0;
+    }
+
+    /**
+     * Whether they rode the section cleanly: they weren't put anywhere after it began, such as sent back to the gate it began at,
+     * so its time is how long they took through it. Being put somewhere as it began, as on the start line, is no part of it.
+     */
+    boolean rodeCleanly(Progress.Section section) {
+        return putAt <= section.from();
     }
 
     /** They should glide again, for at most this many ticks of trying. */

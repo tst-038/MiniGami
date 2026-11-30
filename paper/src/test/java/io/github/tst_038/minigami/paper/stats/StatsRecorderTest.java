@@ -190,6 +190,22 @@ class StatsRecorderTest {
     }
 
     @Test
+    void aStatKeptPerArenaGetsNoTotalsOverTheGameOrPerDay() {
+        var lap = Stat.lowest("fastest-lap", Stat.Unit.MILLIS).perCourse();
+        for (var arena : List.of("short", "long")) {
+            recorder.record(new MatchRecord("race", "boat-race", Optional.empty(), arena, START, START.plusSeconds(90),
+                    new MatchResult(List.of(new Placement(1, List.of(alice)))),
+                    List.of(new Entry(alice, Optional.empty(), false, Map.of(lap, arena.equals("short") ? 20_000L : 60_000L, KILLS, 1L))))).join();
+        }
+
+        assertEquals(List.of("alice kills 2"), withNames(rows("SELECT player, stat, amount FROM player_stat_totals")));
+        assertEquals(List.of("kills", "played", "wins"), rows("SELECT DISTINCT stat FROM player_daily_stats ORDER BY stat"));
+        assertEquals(List.of("long 60000", "short 20000"), rows("SELECT arena, amount FROM player_arena_stats WHERE stat = 'fastest-lap' ORDER BY arena"));
+        assertEquals(List.of("fastest-lap 20000", "fastest-lap 60000", "kills 1", "kills 1"),
+                rows("SELECT stat, amount FROM match_stats ORDER BY stat, amount"));
+    }
+
+    @Test
     void matchesAlreadyPlayedAreCountedPerArenaWhenTheTableIsAdded() {
         storage.close();
         oldDatabase(folder.resolve("old.db"), 8, """

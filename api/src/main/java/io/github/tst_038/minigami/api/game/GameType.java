@@ -5,6 +5,7 @@ import io.github.tst_038.minigami.api.config.setting.Setting;
 import io.github.tst_038.minigami.api.feature.Feature;
 import io.github.tst_038.minigami.core.phase.Phase;
 import io.github.tst_038.minigami.core.stat.Stat;
+import io.github.tst_038.minigami.core.stat.StatFamily;
 import io.github.tst_038.minigami.core.win.WinCondition;
 import java.util.List;
 import java.util.Map;
@@ -140,6 +141,14 @@ public interface GameType {
      * such as the time a player held the hill. Every game of this type keeps them, next to its stat groups.
      */
     default Set<Stat> stats() {
+        return Set.of();
+    }
+
+    /**
+     * The stats the game's own code counts of which the arena decides how many there are, such as a race's time through each
+     * section of its course: every member of these families is kept like one of {@link #stats()}.
+     */
+    default Set<StatFamily> statFamilies() {
         return Set.of();
     }
 

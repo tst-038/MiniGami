@@ -190,7 +190,8 @@ public interface MatchContext {
      * as a fastest lap, offers the amount, which is kept if it is better. Unlike points it
      * never decides the match. Ignored once the match has a result: the record is settled then.
      *
-     * @throws IllegalArgumentException if the game doesn't keep the stat: it is neither the game's own nor in one of the game's stat groups
+     * @throws IllegalArgumentException if the game doesn't keep the stat: it is neither the game's own, nor a member of one of its stat
+     *         families, nor in one of the game's stat groups
      */
     void count(UUID id, Stat stat, long amount);
 
@@ -208,6 +209,14 @@ public interface MatchContext {
 
     /** Like {@link #showText(String, Component)}, with a text that may differ per viewer (given by their id). */
     default void showText(String name, java.util.function.Function<UUID, Component> text) {
+    }
+
+    /**
+     * Shows lines of the game in the HUD, as the value {@code %name%} that a sidebar text can use on a line of its own, which then
+     * becomes these lines, until this phase's features end. They may differ per viewer (given by their id); none leaves the line out.
+     * Used within a longer line, it shows nothing.
+     */
+    default void showLines(String name, java.util.function.Function<UUID, List<Component>> lines) {
     }
 
     /**

@@ -121,10 +121,88 @@ for every game under `start:` in `config.yml`, or for one game or variant with `
 | `paint` | Paint the canvas with a brush: every block you hold is a point, painting over another team's block takes it from them. Most blocks wins. | a `canvas` region and a saved map |
 | `king` | Two teams, each with a King. While the King lives, the team respawns; when the King falls, deaths are final. Last team standing wins; at time-up a living King, then more living members, then more kills. | spawns |
 | `item-race` | A long scramble in a huge arena: loot the starter chests, then find the match's one random target item and right click a deposit with it. First player or team to hand it in wins; time up means nobody does. Deaths are final, PvP is on. | spawns, loot containers, a `deposit` region (any number, `deposit-…`), a `border` region if the game sets a border, and a saved map |
-| `race` | Race round a course of checkpoints to the finish, for one lap or more: on foot, in a boat (`vehicle: boat`) or flying with an elytra from the kit. Skipping checkpoints, using the reset item, landing (`reset-on-landing`) or falling (`reset-drop`) puts a racer back at their last checkpoint, boat and all. Three modes (`mode:`): `race`, where finishers place in the order they finished and the others by how far they got; `elimination`, where the racer in last place is out every time the leader completes a lap; and `time-trial`, where racers go as often as they like until the time is up, every finish starting them over, and their fastest run counts. Each racer's best run per arena is kept with its split times: at every checkpoint and lap they see how far ahead (green) or behind (red) their personal best they are, and finishing faster tells them it's a new personal best. Keeps `fastest-lap`, `best-time`, `top-speed`, `finishes` and `laps`. See `boat-race.yml` and `elytra-race.yml`. | spawns behind the finish, `checkpoint-1`, `checkpoint-2`, … regions in order and a `finish` region |
+| `race` | Race round a course of checkpoints to the finish, for one lap or more: on foot, in a boat (`vehicle: boat`) or flying with an elytra from the kit. Skipping checkpoints, using the reset item, landing (`reset-on-landing`) or falling (`reset-drop`) puts a racer back at their last checkpoint, boat and all. Three modes (`mode:`): `race`, where finishers place in the order they finished and the others by how far they got; `elimination`, where the racer in last place is out every time the leader completes a lap (`eliminate-per-lap:` sets how many of the last racers, 1 by default, with at least one always staying in) and which, with `laps: infinite`, goes on until one racer is left, or until `play-seconds` is up, when whoever got furthest wins (only elimination can have infinite laps; a number of laps there needs 2 or more); and `time-trial`, where racers go as often as they like until the time is up, every finish starting them over, and their fastest run counts. Each racer's best run per arena is kept with its split times: at every checkpoint and lap they see how far ahead (green) or behind (red) their personal best they are, and finishing faster tells them it's a new personal best. While racing, an action bar shows each racer their race time, lap time, lap, checkpoint and the split of the last checkpoint, refreshed every other tick (`live-bar: false` turns it off; the text is `race.bar`, or `race.bar-infinite` without a lap limit); a checkpoint, missed or sent-back bar replaces it for two seconds. The HUD texts `%lap%`, `%checkpoint%`, `%place%`, `%race-time%` and `%lap-time%` work in the game's sidebar and boss bar and, with PlaceholderAPI, as `%mg_match_lap%`, `%mg_match_checkpoint%`, `%mg_match_place%`, `%mg_match_race-time%` and `%mg_match_lap-time%` (the times in whole seconds, `m:ss`; the HUD refreshes 4 times a second). Keeps `fastest-lap`, `best-time`, `top-speed` and the fastest time through each section of the course (`section-1`, `section-2`, …) per variant on an arena, and `finishes` and `laps`. A section is the stretch between two gates in a row of a lap: section 1 from the start (or the finish, on later laps) to `checkpoint-1`, section 2 from there to `checkpoint-2`, and the last from the last checkpoint to the finish, so an arena with 3 checkpoints has 4 sections. A section only counts when it was ridden cleanly: being sent back (reset item, missed checkpoint, landing, falling, dying) or teleported during it leaves it out. Optional track points between the checkpoints keep the place live when racers overtake mid-section (see [Race courses](#race-courses)). Everyone hears who takes the lead, begins the final lap and finishes, and `%standings%` shows the race order in the sidebar (see [Race announcements and standings](#race-announcements-and-standings)). See `boat-race.yml` and `elytra-race.yml`. | spawns behind the finish (numbered in grid order: set `spawns: { order: in-order }`, as both example games do, and racers line up from spawn 1), `checkpoint-1`, `checkpoint-2`, … regions in order and a `finish` region; optionally `track-point-<section>-<n>` regions |
 | `the-wall` | Teams prepare behind walls; the walls drop and a border closes in. | team spawns, `quarter-1`…`quarter-4`, `fighting` and `border` regions, `wall…` regions and a saved map |
 
 `/mg gametype <id> info` lists a game type's phases, settings and what its arenas need.
+
+### Race courses
+
+A race course is made of regions in the arena: `checkpoint-1`, `checkpoint-2`, … in the order they are ridden, and the
+`finish`, which also ends each lap. A lap has a section per gate: section 1 from the start (or the finish) to
+`checkpoint-1`, section 2 from there to `checkpoint-2`, and the last from the last checkpoint to the finish.
+
+Racers are ordered (the `%place%` in the HUD, who is out in an elimination race, and how racers who didn't finish place)
+by the checkpoints they passed, and of those at the same checkpoint, by who got there first. On a long section that means
+the place only changes at the next checkpoint. **Track points** make it change on the way: regions
+`track-point-<section>-<n>` along a section, numbered from 1 in the order they are ridden. Of two racers in the same section,
+the one who passed more of its track points is ahead, and of those who passed as many, whoever got there first.
+
+Track points are no checkpoints: they give no points, no split times or section times, nothing is said when a racer
+passes one, and missing one never sends a racer back. A racer who skips one is counted as having passed it once they pass
+the next one, riding back through them gains nothing, and a racer sent back to their last checkpoint has passed none of
+its section's track points again. Courses without track points race exactly as before.
+
+Put them where racers can overtake, closer together on bends: the order between two track points is by who passed the
+last one first, so they decide how live the place is. For a course with 2 checkpoints (3 sections), select each area
+with WorldEdit and run:
+
+```
+/mg arena harbor region checkpoint-1 set
+/mg arena harbor region checkpoint-2 set
+/mg arena harbor region finish set
+/mg arena harbor region track-point-1-1 set     (section 1: start to checkpoint-1)
+/mg arena harbor region track-point-1-2 set
+/mg arena harbor region track-point-2-1 set     (section 2: checkpoint-1 to checkpoint-2)
+/mg arena harbor region track-point-3-1 set     (section 3: checkpoint-2 to the finish)
+/mg doctor harbor
+```
+
+Make track points as wide as the course, like the checkpoints, so nobody rides around them. `/mg doctor` tells you about
+a track point without its section and number (`track-point-hairpin`), one in a section the course doesn't have (`track-point-4-1`
+with 2 checkpoints) and a number skipped in a section (`track-point-2-1` and `track-point-2-3` without `track-point-2-2`).
+
+### Race announcements and standings
+
+Everyone in a race, racers who are out and spectators too, hears how the others are doing. Which of it is told is the
+game setting `announce`, a list of:
+
+| Announcement | Tells everyone | Message |
+|---|---|---|
+| `lead` | a racer took the lead, once they kept it for 3 seconds; swapping places back and forth within that time says nothing, nor does the first leader right after the start | `race.lead` |
+| `final-lap` | a racer began the last lap, with their place and last lap time | `race.final-lap` |
+| `laps` | a racer began a lap, with their place and last lap time; also the last one when `final-lap` is left out | `race.lap-started` |
+| `finish` | a racer finished, with their place, time and, after the winner, how far behind the winner; without it only the racer is told | `race.finished` |
+
+The default is `announce: [lead, final-lap, finish]`: lap after lap of every racer would fill the chat in a race of many
+racers, while the lead and the final lap tell the story. `announce: []` announces nothing; `announce: [lead, laps, final-lap, finish]`
+everything. Lap announcements go to everyone but the racer, who gets their own lap message. In a race with `laps: infinite`, which has no
+total and so no final lap, `race.lap-started-infinite` and `race.lead-infinite` are used instead. The lead isn't announced in a time
+trial, where the fastest run is.
+
+`%standings%` on a sidebar line of its own lists the racers in race order (the order of `%place%`): their place, name in
+their colour, then the lap they are on and how far behind the leader they passed their last checkpoint, or their race time
+once they finished, or that they are out. Racers who are out come last. It shows at most `standings-lines` racers (default 5),
+the viewer's own line always among them, marked: when they are further back, the last line is theirs. A sidebar shows at most 15
+lines in all, so keep `standings-lines` and the other lines within that, or the viewer's line may be cut off. Spectators see the
+first. The lines are the messages `race.standings.racing`, `.finished`, `.out`, `.gap` and `.own`. `boat-race.yml` and
+`elytra-race.yml` show it below the other lines:
+
+```
+Time: 2:41
+Lap: 3/3
+Checkpoint: 1/4
+Place: 2/5
+Finish closes: 0:48
+
+1. Alex ✔ 2:03.450
+» 2. Sam L3 +0:04.200
+3. Robin L2 +0:11.950
+4. Kim L2 +0:12.300
+5. Jo out
+```
+
+A time trial has no standings: racers there each ride their own runs, and `%place%` is their fastest.
 
 ## Features per phase
 
@@ -229,6 +307,8 @@ Each line names the arena, the game, the reason and, when a command fixes it, th
 | changes blocks but WorldEdit isn't installed | install WorldEdit or FastAsyncWorldEdit |
 | fewer spawns than teams (a warning: teams share spawns) | `/mg arena <arena> spawn add` |
 | spawns tagged for no team or role, such as an old team id (a warning: they are no team's own) | `/mg arena <arena> spawn list`, then `spawn remove <number>` and `spawn add <team>` |
+| race: a checkpoint without its number, or a number skipped | `/mg arena <arena> region checkpoint-<n> set` (and `remove` the wrongly named one) |
+| race: a track point without its section and number, in a section the course doesn't have, or a number skipped in its section | `/mg arena <arena> region track-point-<section>-<n> set` (and `remove` the wrongly named one); see [Race courses](#race-courses) |
 
 When a join fails, players hear whether the game is busy (all its arenas are in use), not ready (no arena is set up for
 it) or can't be played (its file didn't load); staff with `minigami.admin` also get the reasons. Startup and
@@ -271,6 +351,11 @@ settings until they end.
 Every message can also be changed in game: `/mga messages set prefix <gold>[Games]</gold>` (MiniMessage or `&` colour codes),
 `/mga messages info <key>` shows the text as written and as players see it, and `/mga messages unset <key>` brings back the
 bundled text. Keys complete as you type. The file keeps its comments, and the messages reload at once.
+
+When you update MiniGami, texts you never edited follow the new wording: a text in `messages/en.yml` that still is one an earlier
+version shipped is replaced by the new default on startup or reload (the log says how many). Texts you changed are kept; if one
+uses a `%placeholder%` its default no longer has, the log warns about it. A text you set to exactly an old default counts as
+unedited, so change it a little, or set it again after an update, if you want to pin it.
 
 The example files are only written on the first start, when their folder doesn't exist yet. After that they are yours
 to change or delete.
@@ -321,6 +406,25 @@ darker than before. Teams 5 to 16 are new ids: `aqua`, `light_purple`, `gold`, `
     white: white, dark_green: dark_green, dark_blue: dark_blue, dark_aqua: dark_aqua, dark_purple: dark_purple, gray: gray,
     dark_gray: dark_gray, black: black, dark_red: dark_red }
   ```
+
+### Spawns
+
+A game's `spawns:` section says where players start and come back:
+
+```yaml
+spawns:
+  mode: arena          # arena | random; left out: the arena's spawns, or random places if it has none and the game type allows
+  teams: together      # together (default): a team shares one spawn | spread: every player takes the next one
+  order: random        # random (default): any spawn | in-order: from spawn 1 on, for a starting grid
+  respawn: spawns      # spawns (default) | highest-floor
+```
+
+A spawn's number is its place in the arena's list: `/mg arena <arena> spawn list` (also in `info`) shows them as 1, 2, 3, ...
+in the order they were added. `spawn add` appends to the end, and `spawn remove <number>` renumbers those after it, so to
+reorder a grid, remove and re-add the spawns from the one that moves on. With `order: in-order`, players take the spawns not
+tagged for a team from spawn 1 on, so fewer players than spawns fill the front of the grid. Who stands where stays random, so
+nobody is always on pole. Teams keep their own tagged spawns, `teams: together` still puts a team on one spawn (the teams take
+spawns 1, 2, ... in random order), and `respawn` is unchanged: coming back is not part of the grid.
 
 ### Name tags
 
@@ -415,6 +519,15 @@ Run it with `/mg night start <id>`, then `begin` and `next`. Players join with `
 one player whatever their permission; `add @a` (any selector, such as `@a[distance=..30]`) signs up those it picks who
 may join, except staff (`minigami.helper` or `minigami.host`), who join themselves or are added by name.
 
+The night does not end by itself. After the last game (played or skipped) the players stay in the night's lobby, protected as
+between games, with the standings on their sidebar, and everyone hears the standings and that the host will close the
+night; the hosts are told to use `/mg night end`. Until then `next`, `begin`, `skip` and `team` only point the host to `end`,
+and nobody can join or be added any more (players already in can still `leave`, be kicked, or look at `standings`).
+`/mg night end` then reports the final standings, saves the night, disbands the parties that were its teams and gives
+everyone their own state back. Schedules stay paused until it is ended, and `%mg_night_game%` stays at the last game's
+number while `%mg_night_current%` is empty. A night left open when the plugin is disabled or reloaded is cleaned up as before,
+without being saved.
+
 ## Schedules and rewards
 
 A schedule opens a game at set times and sends everyone online a clickable call to join.
@@ -468,7 +581,30 @@ Any waiting match, scheduled or not, also starts with `/mg match <match> start` 
 MiniGami keeps `wins`, `played`, `kills` and `deaths` per game and per variant, and games keep their own, such as a race's
 fastest lap. Check them with `/mg stats` and `/mg leaderboard`. A stat that keeps a best, such as a time or a top speed,
 keeps the best ever rather than adding up, and its leaderboard ranks it the right way round (the lowest time first).
-Every stat is kept per arena too, since a time only compares on the same map: add `arena <arena>` to either command.
+Every stat is kept per arena too: add `arena <arena>` to either command.
+
+Some stats only mean something on one course: one arena, played in one variant of the game. A race's `fastest-lap`,
+`best-time`, `top-speed` and section times are such stats: a time trial's run of one lap is no race of three laps, and an
+elimination race is ridden differently again, so they are kept per variant on each arena and never added up over variants.
+`/mg stats` shows them under the game with a line per arena and variant the player raced (their record there and those
+stats; click a line for everything on that arena). `/mg stats <player> <game> arena <arena>` shows the record there, then
+a group per variant with its times and its sections on one line:
+
+```
+ Race 4 played, 1 won
+   best race time: 1:35.000
+   fastest lap: 0:30.500
+   top speed (blocks/s): 21.40
+   section 1: 0:12.300 | section 2: 0:09.150 | section 3: 0:08.700
+ Time trial 6 played, 2 won
+   ...
+```
+
+Their leaderboards need an arena, and the game itself counts as a variant of its own there:
+`/mg leaderboard boat-race fastest-lap arena harbor` is the race's own board, `/mg leaderboard boat-race section-2 arena
+harbor time-trial` the time trial's. They have no boards over the game, an arena's variants added up, a week or a month,
+and can't be changed with `/mg stats add|set`. Amounts stored over the whole game before an update that made a stat kept
+per course stay in the database, but are no longer shown.
 
 With PlaceholderAPI installed:
 
@@ -485,7 +621,17 @@ With PlaceholderAPI installed:
 | `%mg_match_<role>%` / `%mg_match_<role>-out%` | Members of a role of the game who are alive / out, such as `%mg_match_hider%` and `%mg_match_hider-out%` |
 | `%mg_night_<value>%` | A value of the running game night, such as `%mg_night_place%` |
 
-Without a variant, all of a game's variants are added up.
+Without a variant, all of a game's variants are added up. A stat kept per course, such as a race's times, only works in
+the `%mg_arena_<arena>_…%` forms (the others stay as typed), and there it is never added up: without a variant it is the
+game itself, with one that variant. Section times are the stats `section-<n>`, such as:
+
+| Placeholder | |
+|---|---|
+| `%mg_arena_harbor_stat_boat-race_section-2%` | The viewer's fastest time through section 2 of `harbor` in the race itself |
+| `%mg_arena_harbor_stat_boat-race_time-trial_section-2%` | The same in the `time-trial` variant |
+| `%mg_arena_harbor_top_boat-race_section-1_1_name%` / `…_value%` | Who is fastest through section 1, and their time |
+| `%mg_arena_harbor_top_boat-race_time-trial_best-time_1_value%` | The best time-trial run on `harbor` |
+ `/mga placeholders <game>` lists the ones that exist for a game.
 
 ## Bans
 
@@ -562,7 +708,8 @@ top of a saved item too. Loot table items and saved items take the same keys.
 `io.github.tst_038.minigami.core.stat.Stat`), lets your plugin keep stats that show up in MiniGami's stats commands,
 leaderboards (all time, weekly and monthly) and `%mg_...%` placeholders. Pick a game id no MiniGami game uses (lower
 case letters, digits and dashes) and call it from the server thread. Amounts are added as of today, negative ones take
-away, and `played` and `wins` are MiniGami's own and refused. Storing happens in the background and failures are
+away, and `played` and `wins` are MiniGami's own and refused, as are stats kept per course (`Stat.perCourse()`), since these
+amounts have no arena or variant. Storing happens in the background and failures are
 logged by MiniGami. Profiles of players who are online and the leaderboards load the change again on the next server tick, in the background.
 
 Give each stat a display name in MiniGami's `messages/en.yml`, as `stats.name.<stat>` (`seconds-on-hill` in the
@@ -720,6 +867,11 @@ Requires Java 25. The Gradle wrapper downloads everything else.
 The plugin jar ends up in `paper/build/libs/`. `./gradlew runServer` starts a local Paper test server with the plugin.
 `./gradlew publishToMavenLocal` publishes `minigami-api` and `minigami-core` for other plugins to compile against, and
 `minigami-plugin`, the plugin jar, for their test servers. Publishing a GitHub release puts the same on GitHub Packages.
+
+Changing a text in `paper/src/main/resources/messages/en.yml` means appending the text it had in the last release to its key in
+`messages/en-former-defaults.yml` (the header there says why); servers keep the file they were installed with, and the old text
+is how an unedited one is told apart from an admin's. `BundledFormerDefaultsTest` fails until you do (it compares with the last
+`v*` tag, so it is skipped in a checkout without tags).
 
 The project is split into modules: `core` (game logic, no server code), `api` (what games and features build on),
 `features`, `stats`, `gamenight`, the `games/*`, and `paper` (the plugin itself).

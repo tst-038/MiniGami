@@ -258,11 +258,19 @@ public final class MatchHud {
                 lines.addAll(scores(viewer));
             } else if (line.equals(Hud.FLOORS)) {
                 lines.addAll(floorLines(viewer));
+            } else if (gameLines(line).isPresent()) {
+                lines.addAll(gameLines(line).get().apply(viewer.getUniqueId()));
             } else if (!values.hides(line)) {
                 lines.add(text(viewer, line, values));
             }
         }
         return lines.size() > MAX_LINES ? List.copyOf(lines.subList(0, MAX_LINES)) : List.copyOf(lines);
+    }
+
+    /** The game's own lines a line stands for when it is just their {@code %name%}, such as a race's standings. */
+    private Optional<java.util.function.Function<UUID, List<Component>>> gameLines(String line) {
+        var name = NAMED.matcher(line);
+        return name.matches() ? Optional.ofNullable(match.lines().get(name.group(1))) : Optional.empty();
     }
 
     /** During the countdown before the start, the starting texts if there are any, else the phase's. */
@@ -556,7 +564,7 @@ public final class MatchHud {
     private void publish(Player viewer) {
         var values = values(viewer).resolver();
         var colour = match.match().roster().find(viewer.getUniqueId()).flatMap(Participant::team).map(team -> match.teamColour(team).asHexString()).orElse("");
-        var names = Stream.of(VALUES.stream(), match.variant().stats().stream().map(Stat::id), roleCounts().keySet().stream(), match.timers().keySet().stream()).flatMap(stream -> stream).distinct();
+        var names = Stream.of(VALUES.stream(), match.variant().stats().stream().map(Stat::id), roleCounts().keySet().stream(), match.timers().keySet().stream(), match.texts().keySet().stream()).flatMap(stream -> stream).distinct();
         var texts = new HashMap<>(names.collect(Collectors.toMap(name -> name,
                 name -> PlaceholderColours.LEGACY.serialize(MiniMessage.miniMessage().deserialize("<" + name + ">", values)))));
         texts.put(TEAM_COLOUR, colour);

@@ -7,6 +7,8 @@ import io.github.tst_038.minigami.core.schedule.Cron;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -14,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
@@ -137,6 +140,27 @@ public final class ConfigReader {
     }
 
     /**
+     * A whole number within the bounds, or the word that stands for none, such as {@code infinite}.
+     *
+     * @return the number; empty for the word
+     */
+    public OptionalInt integerOr(String key, String word, int min, int max) {
+        suggest(key, List.of(String.valueOf(min), word));
+        var value = value(key);
+        if (value == null) {
+            return OptionalInt.of(min);
+        }
+        if (word.equals(value)) {
+            return OptionalInt.empty();
+        }
+        if (!(value instanceof Integer)) {
+            problem(key, "must be a whole number or " + word);
+            return OptionalInt.of(min);
+        }
+        return OptionalInt.of(integer(key, min, max));
+    }
+
+    /**
      * A whole number such as {@code 3}, or a range such as {@code 2-4}, within the bounds. When the
      * upper bound is {@link Integer#MAX_VALUE} an open range such as {@code 60-} is also accepted.
      */
@@ -200,6 +224,18 @@ public final class ConfigReader {
         }
         problem(key, "must be one of: " + Arrays.stream(constants).map(ConfigReader::configName).collect(Collectors.joining(", ")));
         return constants[0];
+    }
+
+    /** Some of the enum's constants, written as for {@link #choice}; unknown ones are problems and left out. */
+    public <E extends Enum<E>> Set<E> choices(String key, Class<E> type) {
+        var constants = type.getEnumConstants();
+        suggest(key, Arrays.stream(constants).map(ConfigReader::configName).toList());
+        var chosen = EnumSet.noneOf(type);
+        for (String text : strings(key)) {
+            Arrays.stream(constants).filter(constant -> configName(constant).equals(text)).findFirst().ifPresentOrElse(chosen::add,
+                    () -> problem(key, "unknown '" + text + "'; may be: " + Arrays.stream(constants).map(ConfigReader::configName).collect(Collectors.joining(", "))));
+        }
+        return Collections.unmodifiableSet(chosen);
     }
 
     public List<String> strings(String key) {

@@ -47,6 +47,7 @@ import io.github.tst_038.minigami.paper.game.Rank;
 import io.github.tst_038.minigami.paper.game.Respawn;
 import io.github.tst_038.minigami.paper.game.Role;
 import io.github.tst_038.minigami.paper.game.TeamSetup;
+import io.github.tst_038.minigami.paper.game.SpawnOrder;
 import io.github.tst_038.minigami.paper.game.TeamSpawns;
 import io.github.tst_038.minigami.paper.session.PlayerSessions;
 import java.time.Instant;
@@ -414,6 +415,13 @@ public final class LiveMatch {
 
     public Map<String, java.util.function.Function<UUID, net.kyori.adventure.text.Component>> texts() {
         return texts;
+    }
+
+    /** Named lines of the game for the sidebar, each standing in for a line that is just {@code %name%}. */
+    private final Map<String, java.util.function.Function<UUID, List<net.kyori.adventure.text.Component>>> lines = new LinkedHashMap<>();
+
+    public Map<String, java.util.function.Function<UUID, List<net.kyori.adventure.text.Component>>> lines() {
+        return lines;
     }
 
     /** Whether anyone may join it through public play; a private match only gets the players its opener puts in. */
@@ -955,7 +963,11 @@ public final class LiveMatch {
         if (scattered) {
             scatter(everyone);
         }
-        var spots = scattered ? List.<Integer>of() : SpawnPlan.assign(everyone.stream().map(this::teamOf).toList(), spawnTags, together, ThreadLocalRandom.current());
+        var teams = everyone.stream().map(this::teamOf).toList();
+        var random = ThreadLocalRandom.current();
+        var spots = scattered ? List.<Integer>of()
+                : variant.spawnOrder() == SpawnOrder.IN_ORDER ? SpawnPlan.assignInOrder(teams, spawnTags, together, random)
+                : SpawnPlan.assign(teams, spawnTags, together, random);
         for (int i = 0; variant.gametype().usesSpawns() && !scattered && i < everyone.size(); i++) {
             var team = teamOf(everyone.get(i));
             if (together && team.isPresent() && !SpawnPlan.hasOwn(team.get(), spawnTags)) {

@@ -17,6 +17,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -40,6 +41,8 @@ class LeaderboardsTest {
     private final UUID bob = UUID.randomUUID();
     private final UUID carol = UUID.randomUUID();
     private final List<Runnable> serverThread = new ArrayList<>();
+    /** The stats each loaded game keeps, by its id. */
+    private final Map<String, Set<Stat>> declared = new HashMap<>();
     @TempDir
     private Path folder;
     private Storage storage;
@@ -52,7 +55,7 @@ class LeaderboardsTest {
         storage = new SqliteStorage(folder.resolve("stats.db"), new Migrations(getClass().getClassLoader(), "storage/sqlite"), "Test storage", LOGGER);
         profiles = new PlayerProfiles(storage, serverThread::add, Clock.systemUTC(), LOGGER);
         recorder = new StatsRecorder(storage, profiles, TODAY, LOGGER);
-        leaderboards = new Leaderboards(storage, serverThread::add, LOGGER, TODAY, id -> Optional.empty(), () -> 2);
+        leaderboards = new Leaderboards(storage, serverThread::add, LOGGER, TODAY, id -> Optional.empty(), () -> 2, (game, stat) -> declared.getOrDefault(game, Set.of()).stream().filter(kept -> kept.id().equals(stat)).findFirst());
     }
 
     @AfterEach
@@ -180,6 +183,52 @@ class LeaderboardsTest {
         assertTrue(leaderboards.arenaTop("tdm", Optional.empty(), "nowhere", lap.id()).isEmpty());
         assertEquals(Set.of("long", "short"), leaderboards.arenas("tdm"));
         assertEquals(Set.of(Stat.WINS, Stat.PLAYED, lap.id()), leaderboards.stats("tdm"));
+    }
+
+    @Test
+    void aStatTheGameKeepsPerCourseHasBoardsPerVariantOnAnArenaOnlyEvenFromRowsStoredOverTheGame() {
+        var lap = Stat.lowest("fastest-lap", Stat.Unit.MILLIS);
+        // Stored while the game still kept it over every arena, so it has totals over the game and per day too.
+        lap(START, Optional.empty(), "short", Map.of(alice, 20_000L), lap);
+        lap(Instant.parse("2026-11-24T20:00:00Z"), Optional.of("night"), "long", Map.of(alice, 90_000L), lap);
+        declared.put("tdm", Set.of(lap.perCourse()));
+        leaderboards.refresh();
+        settle();
+
+        assertTrue(leaderboards.top("tdm", Optional.empty(), lap.id()).isEmpty());
+        assertTrue(leaderboards.top("tdm", Optional.of("night"), lap.id()).isEmpty());
+        assertTrue(leaderboards.top(Period.WEEK, "tdm", Optional.empty(), lap.id()).isEmpty());
+        assertEquals(List.of(new Entry(alice, Optional.empty(), 90_000)), leaderboards.arenaTop("tdm", Optional.of("night"), "long", lap.id()));
+        assertTrue(leaderboards.arenaTop("tdm", Optional.empty(), "long", lap.id()).isEmpty(), "the game itself never rode there");
+        assertEquals(List.of(new Entry(alice, Optional.empty(), 20_000)), leaderboards.arenaTop("tdm", Optional.empty(), "short", lap.id()));
+        assertEquals(Optional.of(Stat.Scope.COURSE), leaderboards.stat("tdm", lap.id()).map(Stat::scope));
+        assertEquals(Set.of(Stat.WINS, Stat.PLAYED, lap.id()), leaderboards.stats("tdm"));
+    }
+
+    @Test
+    void aRaceTimeOnAnArenaIsNeverMixedWithTheTimeOfAShorterVariant() {
+        var lap = Stat.lowest("fastest-lap", Stat.Unit.MILLIS).perCourse();
+        var time = Stat.lowest("best-time", Stat.Unit.MILLIS).perCourse();
+        declared.put("boat-race", Set.of(lap, time));
+        // The race itself: 3 laps of about 30 s.
+        race(Optional.empty(), Map.of(time, 90_000L, lap, 29_500L));
+        // Its time trial on the same arena: 1 lap, so its run is a lap.
+        race(Optional.of("time-trial"), Map.of(time, 29_000L, lap, 29_000L));
+        profiles.join(alice, "Alice");
+        leaderboards.refresh();
+        settle();
+        var onLake = profiles.of(alice).orElseThrow().arena("boat-race", Optional.empty(), "lake");
+
+        assertEquals(List.of(new Entry(alice, Optional.of("Alice"), 90_000)), leaderboards.arenaTop("boat-race", Optional.empty(), "lake", time.id()),
+                "the race's own best time, not the time trial's run of a lap");
+        assertEquals(90_000, onLake.stat(time));
+        assertEquals(List.of(new Entry(alice, Optional.of("Alice"), 29_000)),
+                leaderboards.arenaTop("boat-race", Optional.of("time-trial"), "lake", time.id()));
+    }
+
+    private void race(Optional<String> variant, Map<Stat, Long> stats) {
+        recorder.record(new MatchRecord("race", "boat-race", variant, "lake", START, START.plusSeconds(120),
+                new MatchResult(List.of(new Placement(1, List.of(alice)))), List.of(new MatchRecord.Entry(alice, Optional.empty(), false, stats)))).join();
     }
 
     private void lap(Instant start, Optional<String> variant, Map<UUID, Long> laps, Stat lap) {

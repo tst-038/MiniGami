@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -108,6 +110,11 @@ public final class Kind<T> {
         return plain((config, key) -> config.integer(key, min, max), () -> List.of(String.valueOf(min)));
     }
 
+    /** A whole number within the bounds, or this word for none, such as {@code infinite}; the word reads as an empty value. */
+    public static Kind<OptionalInt> integerOr(String word, int min, int max) {
+        return plain((config, key) -> config.integerOr(key, word, min, max), () -> List.of(String.valueOf(min), word));
+    }
+
     public static Kind<Double> decimal() {
         return plain(ConfigReader::decimal, List::of);
     }
@@ -119,6 +126,12 @@ public final class Kind<T> {
     /** One of the enum's constants, written in lower case with dashes: {@code IN_PLACE} is {@code in-place}. */
     public static <E extends Enum<E>> Kind<E> choice(Class<E> type) {
         return plain((config, key) -> config.choice(key, type), () -> Arrays.stream(type.getEnumConstants())
+                .map(constant -> constant.name().toLowerCase(Locale.ROOT).replace('_', '-')).toList());
+    }
+
+    /** A list of the enum's constants, each written as for {@link #choice}; every constant is offered. */
+    public static <E extends Enum<E>> Kind<Set<E>> choices(Class<E> type) {
+        return plain((config, key) -> config.choices(key, type), () -> Arrays.stream(type.getEnumConstants())
                 .map(constant -> constant.name().toLowerCase(Locale.ROOT).replace('_', '-')).toList());
     }
 

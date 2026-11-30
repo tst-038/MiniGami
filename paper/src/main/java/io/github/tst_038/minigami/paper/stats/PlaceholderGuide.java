@@ -49,10 +49,28 @@ public final class PlaceholderGuide {
         }
         messages.send(sender, "placeholders.game-header", Placeholder.unparsed("game", gameId),
                 Placeholder.unparsed("variants", String.join(", ", stats.variantIds(gameId))));
+        var families = stats.statFamilies(gameId);
+        for (var family : families) {
+            course(sender, gameId, family + "-<n>");
+        }
         for (var stat : stats.boardStats(gameId)) {
+            if (families.stream().anyMatch(family -> stat.startsWith(family + "-") && stats.perCourse(gameId, stat))) {
+                // Listed with its family.
+                continue;
+            }
+            if (stats.perCourse(gameId, stat)) {
+                course(sender, gameId, stat);
+                continue;
+            }
             line(sender, "%mg_stat_" + gameId + "_" + stat + "%", "placeholders.own");
             line(sender, "%mg_top_" + gameId + "_" + stat + "_" + FIRST_PLACE + "_name%", "placeholders.top");
         }
+    }
+
+    /** A stat kept per course: nothing over the whole game, and per arena the game's own or a variant's. */
+    private void course(CommandSender sender, String gameId, String stat) {
+        line(sender, "%mg_arena_<arena>_stat_" + gameId + "[_<variant>]_" + stat + "%", "placeholders.own-course");
+        line(sender, "%mg_arena_<arena>_top_" + gameId + "[_<variant>]_" + stat + "_" + FIRST_PLACE + "_name%", "placeholders.top-course");
     }
 
     private void line(CommandSender sender, String placeholder, String what, TagResolver... values) {

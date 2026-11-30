@@ -6,18 +6,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.tst_038.minigami.core.result.Placement;
 import io.github.tst_038.minigami.core.roster.Roster;
 import io.github.tst_038.minigami.core.score.Scores;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class FinishOrderTest {
 
-    private final FinishOrder win = new FinishOrder();
+    private final Map<UUID, TrackPosition> positions = new HashMap<>();
+    private final FinishOrder win = new FinishOrder(id -> positions.getOrDefault(id, TrackPosition.NOWHERE));
     private final Roster roster = new Roster();
     private final Scores scores = new Scores();
     private final UUID alice = UUID.randomUUID();
     private final UUID bob = UUID.randomUUID();
     private final UUID carol = UUID.randomUUID();
+    private long reached;
 
     {
         roster.add(alice);
@@ -25,10 +29,16 @@ class FinishOrderTest {
         roster.add(carol);
     }
 
-    /** A racer passes a gate, which the match checks right away. */
+    /** A racer passes a gate. */
     private void pass(UUID racer) {
-        scores.add(racer, 1);
-        win.check(roster, scores);
+        var position = positions.getOrDefault(racer, TrackPosition.NOWHERE);
+        positions.put(racer, new TrackPosition(position.gates() + 1, 0, ++reached));
+    }
+
+    /** A racer passes a track point after the last gate they passed. */
+    private void passTrackPoint(UUID racer) {
+        var position = positions.getOrDefault(racer, TrackPosition.NOWHERE);
+        positions.put(racer, new TrackPosition(position.gates(), position.trackPoints() + 1, ++reached));
     }
 
     @Test
@@ -54,6 +64,17 @@ class FinishOrderTest {
         pass(bob);
         pass(bob);
         pass(alice);
+
+        assertEquals(List.of(new Placement(1, List.of(bob)), new Placement(2, List.of(alice)), new Placement(3, List.of(carol))),
+                win.finalResult(roster, scores).placements());
+    }
+
+    @Test
+    void ofThoseAtTheSameGateWhoPassedMoreTrackPointsPlacesHigher() {
+        pass(alice);
+        pass(bob);
+        passTrackPoint(bob);
+        passTrackPoint(carol);
 
         assertEquals(List.of(new Placement(1, List.of(bob)), new Placement(2, List.of(alice)), new Placement(3, List.of(carol))),
                 win.finalResult(roster, scores).placements());

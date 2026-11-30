@@ -10,6 +10,8 @@ import java.util.regex.Pattern;
  *
  * <p>A stat is known by its id: two stats with the same id are equal, whatever they say about combining and showing amounts,
  * so a stat can be looked up by {@code new Stat(id)}. What it says about them comes from where it is declared, or from storage.
+ * Its {@link Scope} comes only from where it is declared: storage keeps every stat per variant on an arena too, but doesn't say which only
+ * mean something there.
  */
 public final class Stat {
 
@@ -83,23 +85,46 @@ public final class Stat {
         }
     }
 
+    /** Over what a stat's amounts mean something together. */
+    public enum Scope {
+        /** Over the whole game, every arena together, such as kills or laps ridden. */
+        GAME,
+        /**
+         * On one course only: one arena in one variant of the game, the game itself counting as a variant of its own. Such as a
+         * fastest lap, which only compares on the same track ridden the same way: kept, shown and ranked per variant on an arena,
+         * never as one amount over the game, over an arena's variants or over the days.
+         */
+        COURSE
+    }
+
     private final String id;
     private final Aggregate aggregate;
     private final Unit unit;
+    private final Scope scope;
 
     /** A stat whose amounts are added up and shown as a number. */
     public Stat(String id) {
         this(id, Aggregate.SUM, Unit.COUNT);
     }
 
-    /** @param id lower case letters, digits and dashes; also the key of its display name in the messages */
+    /**
+     * A stat over the whole game.
+     *
+     * @param id lower case letters, digits and dashes; also the key of its display name in the messages
+     */
     public Stat(String id, Aggregate aggregate, Unit unit) {
+        this(id, aggregate, unit, Scope.GAME);
+    }
+
+    /** @param id lower case letters, digits and dashes; also the key of its display name in the messages */
+    public Stat(String id, Aggregate aggregate, Unit unit, Scope scope) {
         if (!VALID_ID.matcher(id).matches()) {
             throw new IllegalArgumentException("Invalid stat id '" + id + "': use lower case letters, digits and dashes");
         }
         this.id = id;
         this.aggregate = aggregate;
         this.unit = unit;
+        this.scope = scope;
     }
 
     /** A stat that keeps a participant's lowest amount, such as their fastest time. */
@@ -122,6 +147,15 @@ public final class Stat {
 
     public Unit unit() {
         return unit;
+    }
+
+    public Scope scope() {
+        return scope;
+    }
+
+    /** This stat, kept per course only, such as {@code Stat.lowest("fastest-lap", Unit.MILLIS).perCourse()}. */
+    public Stat perCourse() {
+        return new Stat(id, aggregate, unit, Scope.COURSE);
     }
 
     /** Whether MiniGami keeps this stat itself from the results of the matches ({@link #WINS} and {@link #PLAYED}), so nothing may count it. */

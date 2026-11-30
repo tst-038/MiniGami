@@ -15,9 +15,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.AfterEach;
@@ -33,6 +35,8 @@ class StatPlaceholdersTest {
     private final UUID alice = UUID.randomUUID();
     private final UUID bob = UUID.randomUUID();
     private final List<Runnable> serverThread = new ArrayList<>();
+    /** The stats each loaded game keeps, by its id. */
+    private final Map<String, Set<Stat>> declared = new HashMap<>();
     @TempDir
     private Path folder;
     private Storage storage;
@@ -45,7 +49,7 @@ class StatPlaceholdersTest {
         storage = new SqliteStorage(folder.resolve("stats.db"), new Migrations(getClass().getClassLoader(), "storage/sqlite"), "Test storage", LOGGER);
         var today = Clock.fixed(START.plusSeconds(3600), ZoneOffset.UTC);
         profiles = new PlayerProfiles(storage, serverThread::add, today, LOGGER);
-        leaderboards = new Leaderboards(storage, serverThread::add, LOGGER, today, id -> Optional.empty(), () -> 10);
+        leaderboards = new Leaderboards(storage, serverThread::add, LOGGER, today, id -> Optional.empty(), () -> 10, (game, stat) -> declared.getOrDefault(game, Set.of()).stream().filter(kept -> kept.id().equals(stat)).findFirst());
         placeholders = new StatPlaceholders(leaderboards, profiles);
         profiles.join(alice, "Alice");
         profiles.join(bob, "Bob");
@@ -121,6 +125,25 @@ class StatPlaceholdersTest {
         assertEquals("5", placeholders.resolve(Optional.of(alice), "arena_arena-1_stat_spleef_kills"));
         assertEquals("1", placeholders.resolve(Optional.of(alice), "arena_arena-1_stat_spleef_duos_wins"));
         assertEquals("0", placeholders.resolve(Optional.of(alice), "arena_arena-2_stat_spleef_kills"));
+    }
+
+    @Test
+    void aStatTheGameKeepsPerCourseHasOnlyTheArenaFormsOfTheGameItselfOrAVariant() {
+        declared.put("spleef", Set.of(new Stat("kills").perCourse()));
+        leaderboards.refresh();
+        storage.submit(connection -> null).join();
+        List.copyOf(serverThread).forEach(Runnable::run);
+
+        for (var mixed : List.of("stat_spleef_kills", "stat_spleef_duos_kills", "weekly_stat_spleef_kills", "top_spleef_kills_1_name",
+                "monthly_top_spleef_kills_1_value")) {
+            assertNull(placeholders.resolve(Optional.of(alice), mixed), mixed);
+        }
+        assertEquals("3", placeholders.resolve(Optional.of(alice), "arena_arena-1_stat_spleef_kills"), "the game itself, not its variants added up");
+        assertEquals("Alice", placeholders.resolve(Optional.empty(), "arena_arena-1_top_spleef_kills_1_name"));
+        assertEquals("3", placeholders.resolve(Optional.empty(), "arena_arena-1_top_spleef_kills_1_value"));
+        assertEquals("2", placeholders.resolve(Optional.of(alice), "arena_arena-1_stat_spleef_duos_kills"));
+        assertEquals("Bob", placeholders.resolve(Optional.empty(), "arena_arena-1_top_spleef_duos_kills_1_name"));
+        assertEquals("2", placeholders.resolve(Optional.of(alice), "stat_spleef_played"), "played stays over the game");
     }
 
     @Test

@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.Executor;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
 import java.util.logging.Level;
@@ -27,7 +28,8 @@ import org.bukkit.event.Listener;
 
 /**
  * The best players per game and stat, wins included, over the whole game and per variant, for all time and for this week and this month,
- * and per arena for all time, for a stat that depends on the map, such as a fastest lap.
+ * and per arena for all time. A stat a loaded game keeps per course only, such as a fastest lap, has boards per variant on an arena only,
+ * where the boards without a variant are the game's own, not its variants added up.
  * Read from storage in the background whenever {@link #refresh()} is called, every few minutes, and kept in memory in between, so showing a
  * board never waits on the database. Refreshed again after each match, and when the date changes, which moves the weekly and monthly
  * boards on. Refresh from the server thread; read from any.
@@ -55,20 +57,28 @@ public final class Leaderboards implements Listener {
     private final Clock clock;
     private final Function<UUID, Optional<String>> cachedName;
     private final IntSupplier size;
+    private final BiFunction<String, String, Optional<Stat>> declaredStats;
+    /** The variant of the rows of the game itself, as stored. */
+    private static final String OWN = "";
+
     private volatile Map<Board, Ranking> boards = Map.of();
 
     /**
      * @param clock tells today, in the server's time zone, which is where a week or a month starts
      * @param cachedName the name the server knows for a player whose name isn't stored; must not block
      * @param size how many players a board shows; read on each refresh, so a reload applies to the next one
+     * @param declaredStats the stat of a game and stat id as the loaded game keeps it, a member of a stat family too; empty for a game
+     *     that isn't loaded or doesn't keep it. Asked on the server thread as a refresh lands, so a board's stat is as its game declares it now
      */
-    public Leaderboards(Storage storage, Executor serverThread, Logger logger, Clock clock, Function<UUID, Optional<String>> cachedName, IntSupplier size) {
+    public Leaderboards(Storage storage, Executor serverThread, Logger logger, Clock clock, Function<UUID, Optional<String>> cachedName, IntSupplier size,
+            BiFunction<String, String, Optional<Stat>> declaredStats) {
         this.storage = storage;
         this.serverThread = serverThread;
         this.logger = logger;
         this.clock = clock;
         this.cachedName = cachedName;
         this.size = size;
+        this.declaredStats = declaredStats;
     }
 
     /**
@@ -87,7 +97,10 @@ public final class Leaderboards implements Listener {
         return entries(new Board(period, game, variant, Optional.empty(), stat));
     }
 
-    /** Best first, of all time on the arena only; otherwise as {@link #top(String, Optional, String)}. */
+    /**
+     * Best first, of all time on the arena only; otherwise as {@link #top(String, Optional, String)}, but for a stat kept per course an
+     * empty variant is the game itself.
+     */
     public List<Entry> arenaTop(String game, Optional<String> variant, String arena, String stat) {
         return entries(new Board(Period.ALL_TIME, game, variant, Optional.of(arena), stat));
     }
@@ -98,7 +111,7 @@ public final class Leaderboards implements Listener {
     }
 
     /**
-     * The stat of the game's boards by its id, as stored: how its amounts make one and show. Empty if the game has no board of it, as
+     * The stat of the game's boards by its id, as its loaded game declares it, otherwise as stored: how its amounts make one and show. Empty if the game has no board of it, as
      * of the last refresh.
      */
     public Optional<Stat> stat(String game, String stat) {
@@ -138,16 +151,43 @@ public final class Leaderboards implements Listener {
             if (failure != null) {
                 logger.log(Level.SEVERE, "Could not load the leaderboards", failure);
             } else {
-                read.replaceAll((board, ranking) -> new Ranking(ranking.stat(), ranking.entries().stream()
-                        .map(entry -> entry.name().isPresent() ? entry : new Entry(entry.id(), cachedName.apply(entry.id()), entry.amount()))
-                        .toList()));
-                boards = read;
+                var kept = new HashMap<Board, Ranking>();
+                read.forEach((board, ranking) -> {
+                    var stat = declared(board.game(), ranking.stat());
+                    var named = new Ranking(stat, ranking.entries().stream()
+                            .map(entry -> entry.name().isPresent() ? entry : new Entry(entry.id(), cachedName.apply(entry.id()), entry.amount()))
+                            .toList());
+                    courseBoard(board, stat).ifPresent(on -> kept.put(on, named));
+                });
+                boards = kept;
             }
         }, serverThread);
     }
 
+    /** The stat as its loaded game declares it, which says whether it is kept per course; as stored for a game that isn't loaded. */
+    private Stat declared(String game, Stat stored) {
+        return declaredStats.apply(game, stored.id()).orElse(stored);
+    }
+
+    /**
+     * The board as it is shown, for the stat as declared; empty for one that isn't. The rows of the game itself on an arena
+     * ({@link #OWN}) make the board without a variant of a stat kept per course, and none of any other stat, which adds the variants up
+     * there instead. A stat kept per course has no board over the variants of an arena, nor over the game: rows stored before it was kept
+     * per course add it up over the game, which mixes courses.
+     */
+    private static Optional<Board> courseBoard(Board board, Stat stat) {
+        var own = board.variant().filter(OWN::equals).isPresent();
+        if (stat.scope() != Stat.Scope.COURSE) {
+            return own ? Optional.empty() : Optional.of(board);
+        }
+        if (board.arena().isEmpty() || board.variant().isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(own ? new Board(board.period(), board.game(), Optional.empty(), board.arena(), board.stat()) : board);
+    }
+
     // Ties keep a stable order by player, so a board doesn't shuffle between refreshes. A whole game's rows have no variant;
-    // the game itself ('') gets no board of its own. Rows of every arena together have no arena. Amounts of 0 are left out:
+    // the game itself ('') only has rows of its own per arena, for the stats kept per course. Rows of every arena together have no arena. Amounts of 0 are left out:
     // nothing to rank for one that is added up, and none yet for one that keeps the lowest or highest.
     // shortcut: every board is read on each refresh; read only boards someone looked at once there are many games and players.
     private Map<Board, Ranking> read(Connection connection) throws SQLException {
@@ -171,7 +211,7 @@ public final class Leaderboards implements Listener {
                 SELECT player, game, NULL, arena, stat, aggregate, unit, %1$s FROM player_arena_stats
                     GROUP BY player, game, arena, stat, aggregate, unit HAVING %1$s > 0
                 UNION ALL
-                SELECT player, game, variant, arena, stat, aggregate, unit, amount FROM player_arena_stats WHERE amount > 0 AND variant <> ''"""
+                SELECT player, game, variant, arena, stat, aggregate, unit, amount FROM player_arena_stats WHERE amount > 0"""
                 .formatted(StatRows.COMBINED_AMOUNT), List.of(Stat.WINS, Stat.WINS, Stat.PLAYED, Stat.PLAYED), read);
         var today = LocalDate.now(clock);
         for (var period : List.of(Period.WEEK, Period.MONTH)) {

@@ -12,15 +12,19 @@ final class FirstToFinish implements RaceMode {
 
     private final RaceRun run;
     private final FinishLine finishLine;
+    private final FinishOrder order;
+    private final RaceStandings standings;
 
     FirstToFinish(RaceRun run) {
         this.run = run;
         this.finishLine = new FinishLine(run);
+        this.order = new FinishOrder(run::position);
+        this.standings = new RaceStandings(run, order);
     }
 
     @Override
     public List<Feature> features() {
-        return List.of(finishLine);
+        return List.of(finishLine, standings);
     }
 
     @Override
@@ -35,6 +39,6 @@ final class FirstToFinish implements RaceMode {
 
     @Override
     public WinCondition winCondition() {
-        return new FinishOrder();
+        return order;
     }
 }
