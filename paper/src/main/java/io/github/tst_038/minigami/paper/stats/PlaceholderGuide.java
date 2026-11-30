@@ -50,6 +50,12 @@ public final class PlaceholderGuide {
         messages.send(sender, "placeholders.game-header", Placeholder.unparsed("game", gameId),
                 Placeholder.unparsed("variants", String.join(", ", stats.variantIds(gameId))));
         for (var stat : stats.boardStats(gameId)) {
+            if (stats.perArena(gameId, stat)) {
+                // Nothing over the whole game.
+                line(sender, "%mg_arena_<arena>_stat_" + gameId + "_" + stat + "%", "placeholders.own-arena");
+                line(sender, "%mg_arena_<arena>_top_" + gameId + "_" + stat + "_" + FIRST_PLACE + "_name%", "placeholders.top-arena");
+                continue;
+            }
             line(sender, "%mg_stat_" + gameId + "_" + stat + "%", "placeholders.own");
             line(sender, "%mg_top_" + gameId + "_" + stat + "_" + FIRST_PLACE + "_name%", "placeholders.top");
         }

@@ -128,6 +128,22 @@ class StatPlaceholdersTest {
     }
 
     @Test
+    void aStatTheGameKeepsPerArenaOnlyHasOnlyTheArenaForms() {
+        declared.put("spleef", Set.of(new Stat("kills").perArena()));
+        leaderboards.refresh();
+        storage.submit(connection -> null).join();
+        List.copyOf(serverThread).forEach(Runnable::run);
+
+        for (var mixed : List.of("stat_spleef_kills", "stat_spleef_duos_kills", "weekly_stat_spleef_kills", "top_spleef_kills_1_name",
+                "monthly_top_spleef_kills_1_value")) {
+            assertNull(placeholders.resolve(Optional.of(alice), mixed), mixed);
+        }
+        assertEquals("5", placeholders.resolve(Optional.of(alice), "arena_arena-1_stat_spleef_kills"));
+        assertEquals("Alice", placeholders.resolve(Optional.empty(), "arena_arena-1_top_spleef_kills_1_name"));
+        assertEquals("2", placeholders.resolve(Optional.of(alice), "stat_spleef_played"), "played stays over the game");
+    }
+
+    @Test
     void whatIsNotOursStaysAsTyped() {
         assertNull(placeholders.resolve(Optional.empty(), "top_spleef_kills_first_name"));
         assertNull(placeholders.resolve(Optional.empty(), "top_spleef_kills_0_name"));
