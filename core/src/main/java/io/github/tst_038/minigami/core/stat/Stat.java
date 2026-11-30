@@ -10,7 +10,8 @@ import java.util.regex.Pattern;
  *
  * <p>A stat is known by its id: two stats with the same id are equal, whatever they say about combining and showing amounts,
  * so a stat can be looked up by {@code new Stat(id)}. What it says about them comes from where it is declared, or from storage.
- * Its {@link Scope} comes only from where it is declared: storage keeps every stat per arena too, but doesn't say which only mean something there.
+ * Its {@link Scope} comes only from where it is declared: storage keeps every stat per variant on an arena too, but doesn't say which only
+ * mean something there.
  */
 public final class Stat {
 
@@ -89,8 +90,9 @@ public final class Stat {
         /** Over the whole game, every arena together, such as kills or laps ridden. */
         GAME,
         /**
-         * On one arena only, such as a fastest lap, which only compares on the same course: kept, shown and ranked per arena, never
-         * as one amount over the game.
+         * On one course only: one arena in one variant of the game, the game itself counting as a variant of its own. Such as a
+         * fastest lap, which only compares on the same track ridden the same way: kept, shown and ranked per variant on an arena,
+         * never as one amount over the game, over an arena's variants or over the days.
          */
         COURSE
     }
@@ -151,7 +153,7 @@ public final class Stat {
         return scope;
     }
 
-    /** This stat, kept per arena only, such as {@code Stat.lowest("fastest-lap", Unit.MILLIS).perCourse()}. */
+    /** This stat, kept per course only, such as {@code Stat.lowest("fastest-lap", Unit.MILLIS).perCourse()}. */
     public Stat perCourse() {
         return new Stat(id, aggregate, unit, Scope.COURSE);
     }
