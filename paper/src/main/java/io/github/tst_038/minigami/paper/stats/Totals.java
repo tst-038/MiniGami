@@ -12,7 +12,7 @@ import java.util.OptionalDouble;
  * @param placed the matches they got a place in, out of {@code played}
  * @param placeSum their places added up, over the matches they got one in
  * @param left the matches they left before the end
- * @param stats only the stats above 0
+ * @param stats only the stats that have an amount: above 0 for one that is added up
  */
 public record Totals(long played, long wins, long placed, long placeSum, long left, Duration timePlayed, Map<Stat, Long> stats) {
 
@@ -33,7 +33,7 @@ public record Totals(long played, long wins, long placed, long placeSum, long le
 
     public Totals plus(Totals other) {
         var summed = new HashMap<>(stats);
-        other.stats.forEach((stat, amount) -> summed.merge(stat, amount, Long::sum));
+        other.stats.forEach((stat, amount) -> summed.merge(stat, amount, stat.aggregate()::combine));
         return new Totals(played + other.played, wins + other.wins, placed + other.placed, placeSum + other.placeSum,
                 left + other.left, timePlayed.plus(other.timePlayed), summed);
     }

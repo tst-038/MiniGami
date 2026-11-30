@@ -46,6 +46,23 @@ class TallyTest {
     }
 
     @Test
+    void aStatThatKeepsTheBestKeepsTheFirstAmountAndThenOnlyBetterOnes() {
+        var tally = new Tally();
+        var lap = Stat.lowest("fastest-lap", Stat.Unit.MILLIS);
+        var speed = Stat.highest("top-speed", Stat.Unit.HUNDREDTHS);
+
+        tally.add(alice, lap, 41_000);
+        tally.add(alice, lap, 39_500);
+        tally.add(alice, lap, 40_200);
+        tally.add(alice, speed, 950);
+        tally.add(alice, speed, 1210);
+        tally.add(alice, speed, 1100);
+
+        assertEquals(39_500, tally.of(alice, lap));
+        assertEquals(1210, tally.of(alice, speed));
+    }
+
+    @Test
     void statIdsFollowTheIdRules() {
         assertThrows(IllegalArgumentException.class, () -> new Stat("Hill Time"));
         assertEquals("hill-seconds", hill.id());

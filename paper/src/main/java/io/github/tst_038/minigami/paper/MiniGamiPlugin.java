@@ -73,6 +73,7 @@ import io.github.tst_038.minigami.paper.presence.PlayerPresence;
 import io.github.tst_038.minigami.paper.session.PlayerSessions;
 import io.github.tst_038.minigami.paper.session.SnapshotAdmin;
 import io.github.tst_038.minigami.paper.session.SnapshotStore;
+import io.github.tst_038.minigami.paper.stats.BestRuns;
 import io.github.tst_038.minigami.paper.stats.DayRollover;
 import io.github.tst_038.minigami.paper.stats.Leaderboards;
 import io.github.tst_038.minigami.paper.stats.PlayerProfiles;
@@ -117,7 +118,8 @@ public final class MiniGamiPlugin extends JavaPlugin {
 
     /** Example games written to games/ on the first start only; admins change or delete them like any other game. */
     static final List<String> EXAMPLE_GAMES = List.of("spleef.yml", "king-of-the-hill.yml", "domination.yml", "team-deathmatch.yml",
-            "hide-and-seek.yml", "infection.yml", "build-battle.yml", "the-wall.yml", "shifting-maze.yml", "tnt-run.yml", "pole-duel.yml", "paint.yml", "king.yml", "item-race.yml");
+            "hide-and-seek.yml", "infection.yml", "build-battle.yml", "the-wall.yml", "shifting-maze.yml", "tnt-run.yml", "pole-duel.yml", "paint.yml", "king.yml", "item-race.yml",
+            "boat-race.yml", "elytra-race.yml");
 
     /** Example loot tables written to loot/ the first time the folder is missing, which games and loot points can use as they are. */
     static final List<String> EXAMPLE_LOOT = List.of("junk.yml", "common.yml", "rare.yml", "op.yml", "chest.yml", "christmas/junk.yml", "christmas/rare.yml",
@@ -226,7 +228,7 @@ public final class MiniGamiPlugin extends JavaPlugin {
         maps = new ArenaMaps(this, messages, () -> settings.blocksPerTick(), setup);
         gameLoader = new GameLoader(gametypes, features, statGroups, Hosting.checks(maps.hasWorldEdit(), () -> lootTables), messages::keys);
         doctor = new Doctor(messages, getLogger(), () -> games);
-        var running = new RunningMatches(this, () -> settings.lobby(), () -> settings.playerColours(), sessions, messages, matches, maps, matchValues, boards, bans);
+        var running = new RunningMatches(this, () -> settings.lobby(), () -> settings.playerColours(), sessions, messages, matches, maps, matchValues, boards, bans, new BestRuns(storage, serverThread, getLogger()));
         getServer().getPluginManager().registerEvents(running, this);
         var publicMatches = new PublicMatches(this, () -> games, messages, running, parties, bans, doctor);
         var nightReport = new NightReport(getServer(), messages, () -> settings.teamPalette());

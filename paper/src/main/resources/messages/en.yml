@@ -250,6 +250,42 @@ item-race:
   # HUD lines (%item%, %item1% to %item5%) for one target; handed in or still to find
   entry-done: "<green>✔ <strikethrough>%item%"
   entry-open: "<white>%item%"
+race:
+  # When the race starts. %laps%: laps to ride, %checkpoints%: checkpoints in a lap
+  go: "%prefix%<green>Go! <gray>%laps% lap(s), %checkpoints% checkpoint(s) a lap. Pass them in order."
+  # Action bar on passing a checkpoint. %checkpoint%: which one, %checkpoints%: how many a lap has, %delta%: how the racer
+  # compares with their best run on this course there (delta-ahead or delta-behind), empty without one
+  checkpoint: "<green>Checkpoint <white>%checkpoint%</white><gray>/%checkpoints% %delta%"
+  # To the racer on completing a lap that isn't the last. %lap%: the lap done, %laps%: how many, %time%: how long it took,
+  # %delta%: as for checkpoint
+  lap: "%prefix%<gray>Lap <white>%lap%</white>/%laps% in <gold>%time%</gold> %delta%"
+  # %delta% when the racer is ahead of their best run at a split, or behind it. %gap%: by how much
+  delta-ahead: "<green>-%gap%"
+  delta-behind: "<red>+%gap%"
+  # To the racer on finishing faster than ever on this course, or for the first time. %time%: their race time, %delta%: by
+  # how much they beat their old best, empty the first time
+  personal-best: "%prefix%<gold>New personal best! <white>%time%</white> %delta%"
+  # To everyone when a racer finishes. %player%, %place%: their finishing place, %time%: their race time
+  finished: "%prefix%%player% <green>finished <gold>#%place%</gold> <gray>in <white>%time%"
+  # To everyone after the first finish, when finish-seconds is set. %seconds%: how long the others have left
+  closing: "%prefix%<yellow>The others have <white>%seconds%</white> seconds to finish!"
+  # Elimination race, to everyone when the leader completes a lap and the last racer is out. %player%: who is out, %lap%: the lap done
+  eliminated: "%prefix%%player% <red>was last when the leader finished lap %lap% and is out!"
+  # Time trial, to the racer after every run, as they start over. %time%: this run, %best%: their fastest, %place%: where that puts them
+  run-done: "%prefix%<gray>Run in <white>%time%</white>, fastest <gold>%best%</gold>, place <white>#%place%</white>. <green>Go again!"
+  # Time trial, to everyone when a run is the fastest of all so far. %player%, %time%
+  fastest-run: "%prefix%%player% <gold>set the fastest run: <white>%time%"
+  # Action bar to a racer who skipped too many checkpoints and was sent back. %missed%: how many they skipped
+  missed: "<red>You missed %missed% checkpoint(s)! <gray>Back to the last one."
+  # Action bar to a racer put back at their last checkpoint by the reset item, landing or falling
+  sent-back: "<yellow>Back to your last checkpoint"
+  # The name of the item that puts a racer back at their last checkpoint (reset-item)
+  reset-item: "<yellow>Back to checkpoint <gray>(right click)"
+  # HUD values %lap%, %checkpoint% and %place%, per racer. Each may use %lap%, %laps%, %checkpoint% (checkpoints passed this lap),
+  # %checkpoints%, %place% and %racers%
+  hud-lap: "<white>%lap%<gray>/%laps%"
+  hud-checkpoint: "<white>%checkpoint%<gray>/%checkpoints%"
+  hud-place: "<white>%place%<gray>/%racers%"
 king:
   # At the start, to the King's team. %king%: the King
   chosen: "%prefix%<gold>%king% <gray>is your King! Keep them alive: <white>while the King lives, you come back."
@@ -348,6 +384,14 @@ stats:
   # %amount%
   stat: "<gray>   %stat%: <white>%amount%"
   top-header: "<dark_gray><strikethrough>      </strikethrough> <gold><bold>Top %stat%</bold></gold><gray> in %game% <dark_gray><strikethrough>      </strikethrough>"
+  # /mg leaderboard <game> <stat> arena <arena>: %stat%, %game%, %arena%
+  arena-top-header: "<dark_gray><strikethrough>      </strikethrough> <gold><bold>Top %stat%</bold></gold><gray> in %game% on <white>%arena%</white> <dark_gray><strikethrough>      </strikethrough>"
+  # /mg stats <player> <game> arena <arena>: %player%, %game%, %arena%
+  arena-header: "<dark_gray><strikethrough>      </strikethrough> <gold><bold>%player%</bold></gold><gray> in %game% on <white>%arena%</white> <dark_gray><strikethrough>      </strikethrough>"
+  # Under arena-header: %played%, %wins%, %losses%
+  arena-record: "<gray>   <white>%played%</white> played <dark_gray>|</dark_gray> <green>%wins%</green> won <dark_gray>|</dark_gray> <red>%losses%</red> lost"
+  # %game%, %arena%, and %arenas%: those it has stats on
+  unknown-arena: "%prefix%<red>%game% <red>has no stats on an arena called <white>%arena%</white>; it has: <white>%arenas%</white>."
   # %position%, %amount%
   top-entry: "<gold> %position%. <white>%player%</white> <dark_gray>-</dark_gray> <yellow>%amount%"
   top-none: "<gray> Nobody yet."
@@ -355,6 +399,8 @@ stats:
   unknown-name: "<dark_gray>unknown player"
   admin:
     changed: "%prefix%<gray>%player%<gray>'s <white>%stat%</white> in <white>%game%</white> is now <gold>%amount%</gold>."
+    # A stat that keeps the best amount, such as a fastest lap, isn't added up; give it its amount with set. %stat%
+    not-added-up: "%prefix%<red><white>%stat%</white> keeps the best amount, so it can't be added to; use set."
     confirm: "%prefix%<red>That can't be undone. Add <white>confirm</white> at the end of the command to do it."
     reset-player: "%prefix%<gray>Cleared the <white>%game%</white> stats of <white>%player%</white> (* is every game)."
     reset-game: "%prefix%<gray>Cleared everyone's stats in <white>%game%</white>."
@@ -376,6 +422,11 @@ stats:
     items-handed-in: "items handed in"
     king-kills: "kings killed"
     captures: "hills captured"
+    fastest-lap: "fastest lap"
+    best-time: "best race time"
+    top-speed: "top speed (blocks/s)"
+    finishes: "races finished"
+    laps: "laps ridden"
 
 lobby:
   none: "%prefix%<red>No lobby set. Use <white>/mga lobby set</white>."
@@ -844,6 +895,8 @@ placeholders:
   top-value: "<gray>the amount on a leaderboard place"
   top-weekly: "<gray>the name on a leaderboard place of this week, from Monday; <white>_value</white><gray> the amount"
   top-monthly: "<gray>the name on a leaderboard place of this month; <white>_value</white><gray> the amount"
+  own-arena: "<gray>your own amount on that arena"
+  top-arena: "<gray>the name on a leaderboard place of that arena; <white>_value</white><gray> the amount"
   match: "<gray>your match, with \\<value> one of: <white>%values%</white><gray>; a game adds its own stats, roles and timers"
   night: "<gray>the game night, with \\<value> one of: <white>%values%</white>"
   hint: "<gray>/mga placeholders <white>\\<game></white> lists the ones that exist for a game."
@@ -912,5 +965,9 @@ diagnosis:
   anchor-below-sea: "<red>a spawn at <white>%at%</white> in <white>%area%</white> lies below the terrain's sea level (%sea%)"
   # %spawns%, %teams%
   few-team-spawns: "<yellow>it has %spawns% spawn(s) for up to %teams% teams, so some teams share a spawn"
+  # %region%: a checkpoint region whose name doesn't end in its number
+  race-checkpoint-unnumbered: "<red>region <white>%region%</white> needs its number in the course, as in checkpoint-1"
+  # %region%: the checkpoint the course lacks between the first and the last
+  race-checkpoint-missing: "<red>the course skips <white>%region%</white>; number the checkpoints from 1 without gaps"
   # %team%: what the spawns are tagged for, such as a team the team-palette in config.yml no longer has; %spawns%: how many
   unknown-spawn-team: "<yellow>%spawns% spawn(s) are tagged for <white>%team%</white>, which is no team or role, so they are no team's own; remove them and add them again for a team"

@@ -9,6 +9,7 @@ import io.github.tst_038.minigami.api.region.TeamRegion;
 import io.github.tst_038.minigami.core.clock.MatchClock;
 import io.github.tst_038.minigami.core.colour.ColourMatch;
 import io.github.tst_038.minigami.core.phase.Phase;
+import io.github.tst_038.minigami.core.record.Run;
 import io.github.tst_038.minigami.core.result.MatchResult;
 import io.github.tst_038.minigami.core.roster.Participant;
 import io.github.tst_038.minigami.core.roster.Roster;
@@ -19,6 +20,7 @@ import io.github.tst_038.minigami.core.stat.Tally;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -184,7 +186,8 @@ public interface MatchContext {
     Tally stats();
 
     /**
-     * Adds to a participant's stat for the record, or takes away when negative. Unlike points it
+     * Adds to a participant's stat for the record, or takes away when negative; for a stat that keeps the lowest or highest, such
+     * as a fastest lap, offers the amount, which is kept if it is better. Unlike points it
      * never decides the match. Ignored once the match has a result: the record is settled then.
      *
      * @throws IllegalArgumentException if the game doesn't keep the stat: it is neither the game's own nor in one of the game's stat groups
@@ -226,6 +229,23 @@ public interface MatchContext {
      */
     default void startLives(UUID id) {
         endRespawns(id);
+    }
+
+    /**
+     * The best run each of these players made before on the course of this match: its game, or variant, on its arena. One
+     * who has none isn't in the map. None by default.
+     *
+     * @return completes on the server thread, once they are read
+     */
+    default CompletableFuture<Map<UUID, Run>> bestRuns(Collection<UUID> ids) {
+        return CompletableFuture.completedFuture(Map.of());
+    }
+
+    /**
+     * Offers a participant's run on the course of this match, which is kept as their best if it {@linkplain Run#replaces replaces}
+     * the one kept so far, or they had none. Kept nowhere by default.
+     */
+    default void offerRun(UUID id, Run run) {
     }
 
     /** Counts one more of the stat for the participant. */

@@ -2,6 +2,7 @@ package io.github.tst_038.minigami.paper.stats;
 
 import io.github.tst_038.minigami.core.stat.Period;
 import io.github.tst_038.minigami.core.stat.Stat;
+import io.github.tst_038.minigami.paper.stats.Profile.ArenaId;
 import io.github.tst_038.minigami.paper.stats.Profile.VariantId;
 import io.github.tst_038.minigami.core.storage.Storage;
 import java.sql.Connection;
@@ -176,44 +177,66 @@ public final class PlayerProfiles implements Listener {
     }
 
     /**
-     * What they did from that day on, added up from the days. Only played, wins and the stats are kept per day, so the places, the
-     * matches left and the time played are 0 in it.
+     * What they did from that day on, made one from the days the way each stat combines. Only played, wins and the stats are kept per
+     * day, so the places, the matches left and the time played are 0 in it.
      */
     private static Profile read(Connection connection, UUID id, LocalDate first) throws SQLException {
-        var amounts = new HashMap<VariantId, Map<String, Long>>();
-        try (var select = connection.prepareStatement(
-                "SELECT game, variant, stat, SUM(amount) FROM player_daily_stats WHERE player = ? AND day >= ? GROUP BY game, variant, stat")) {
+        var amounts = new HashMap<VariantId, Map<Stat, Long>>();
+        try (var select = connection.prepareStatement("SELECT game, variant, stat, aggregate, unit, " + StatRows.COMBINED_AMOUNT
+                + " FROM player_daily_stats WHERE player = ? AND day >= ? GROUP BY game, variant, stat, aggregate, unit")) {
             select.setString(1, id.toString());
             select.setLong(2, first.toEpochDay());
             try (var rows = select.executeQuery()) {
                 while (rows.next()) {
                     amounts.computeIfAbsent(variantId(rows.getString(1), rows.getString(2)), key -> new HashMap<>())
-                            .put(rows.getString(3), rows.getLong(4));
+                            .put(StatRows.stat(rows.getString(3), rows.getString(4), rows.getString(5)), rows.getLong(6));
                 }
             }
         }
         var byVariant = new HashMap<VariantId, Totals>();
-        amounts.forEach((key, byStat) -> {
-            var stats = new HashMap<Stat, Long>();
-            byStat.forEach((stat, amount) -> {
-                if (amount > 0 && !new Stat(stat).keptByMiniGami()) {
-                    stats.put(new Stat(stat), amount);
-                }
-            });
-            byVariant.put(key, new Totals(byStat.getOrDefault(Stat.PLAYED, 0L), byStat.getOrDefault(Stat.WINS, 0L), 0, 0, 0,
-                    Duration.ZERO, stats));
+        amounts.forEach((key, byStat) -> byVariant.put(key, ofStats(byStat)));
+        return new Profile(byVariant, Map.of());
+    }
+
+    /**
+     * Totals from rows that keep played and wins as stats, as the days and arenas do: the places, the matches left and the time
+     * played are 0 in them.
+     */
+    private static Totals ofStats(Map<Stat, Long> byStat) {
+        var stats = new HashMap<Stat, Long>();
+        byStat.forEach((stat, amount) -> {
+            if (amount > 0 && !stat.keptByMiniGami()) {
+                stats.put(stat, amount);
+            }
         });
-        return new Profile(byVariant);
+        return new Totals(byStat.getOrDefault(new Stat(Stat.PLAYED), 0L), byStat.getOrDefault(new Stat(Stat.WINS), 0L), 0, 0, 0,
+                Duration.ZERO, stats);
+    }
+
+    private static Map<ArenaId, Totals> readArenas(Connection connection, UUID id) throws SQLException {
+        var amounts = new HashMap<ArenaId, Map<Stat, Long>>();
+        try (var select = connection.prepareStatement("SELECT game, variant, arena, stat, aggregate, unit, amount FROM player_arena_stats WHERE player = ?")) {
+            select.setString(1, id.toString());
+            try (var rows = select.executeQuery()) {
+                while (rows.next()) {
+                    amounts.computeIfAbsent(new ArenaId(variantId(rows.getString(1), rows.getString(2)), rows.getString(3)), key -> new HashMap<>())
+                            .put(StatRows.stat(rows.getString(4), rows.getString(5), rows.getString(6)), rows.getLong(7));
+                }
+            }
+        }
+        var byArena = new HashMap<ArenaId, Totals>();
+        amounts.forEach((key, byStat) -> byArena.put(key, ofStats(byStat)));
+        return byArena;
     }
 
     private static Profile read(Connection connection, UUID id) throws SQLException {
         var stats = new HashMap<VariantId, Map<Stat, Long>>();
-        try (var select = connection.prepareStatement("SELECT game, variant, stat, amount FROM player_stat_totals WHERE player = ?")) {
+        try (var select = connection.prepareStatement("SELECT game, variant, stat, aggregate, unit, amount FROM player_stat_totals WHERE player = ?")) {
             select.setString(1, id.toString());
             try (var rows = select.executeQuery()) {
                 while (rows.next()) {
                     stats.computeIfAbsent(variantId(rows.getString(1), rows.getString(2)), key -> new HashMap<>())
-                            .put(new Stat(rows.getString(3)), rows.getLong(4));
+                            .put(StatRows.stat(rows.getString(3), rows.getString(4), rows.getString(5)), rows.getLong(6));
                 }
             }
         }
@@ -231,6 +254,6 @@ public final class PlayerProfiles implements Listener {
         }
         // Stats can exist without a match record, from an admin edit for instance: they still show, on totals of nothing played.
         stats.forEach((key, amounts) -> byVariant.computeIfAbsent(key, ignored -> new Totals(0, 0, 0, 0, 0, Duration.ZERO, amounts)));
-        return new Profile(byVariant);
+        return new Profile(byVariant, readArenas(connection, id));
     }
 }

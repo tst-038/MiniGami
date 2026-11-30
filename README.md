@@ -121,6 +121,7 @@ for every game under `start:` in `config.yml`, or for one game or variant with `
 | `paint` | Paint the canvas with a brush: every block you hold is a point, painting over another team's block takes it from them. Most blocks wins. | a `canvas` region and a saved map |
 | `king` | Two teams, each with a King. While the King lives, the team respawns; when the King falls, deaths are final. Last team standing wins; at time-up a living King, then more living members, then more kills. | spawns |
 | `item-race` | A long scramble in a huge arena: loot the starter chests, then find the match's one random target item and right click a deposit with it. First player or team to hand it in wins; time up means nobody does. Deaths are final, PvP is on. | spawns, loot containers, a `deposit` region (any number, `deposit-…`), a `border` region if the game sets a border, and a saved map |
+| `race` | Race round a course of checkpoints to the finish, for one lap or more: on foot, in a boat (`vehicle: boat`) or flying with an elytra from the kit. Skipping checkpoints, using the reset item, landing (`reset-on-landing`) or falling (`reset-drop`) puts a racer back at their last checkpoint, boat and all. Three modes (`mode:`): `race`, where finishers place in the order they finished and the others by how far they got; `elimination`, where the racer in last place is out every time the leader completes a lap; and `time-trial`, where racers go as often as they like until the time is up, every finish starting them over, and their fastest run counts. Each racer's best run per arena is kept with its split times: at every checkpoint and lap they see how far ahead (green) or behind (red) their personal best they are, and finishing faster tells them it's a new personal best. Keeps `fastest-lap`, `best-time`, `top-speed`, `finishes` and `laps`. See `boat-race.yml` and `elytra-race.yml`. | spawns behind the finish, `checkpoint-1`, `checkpoint-2`, … regions in order and a `finish` region |
 | `the-wall` | Teams prepare behind walls; the walls drop and a border closes in. | team spawns, `quarter-1`…`quarter-4`, `fighting` and `border` regions, `wall…` regions and a saved map |
 
 `/mg gametype <id> info` lists a game type's phases, settings and what its arenas need.
@@ -173,7 +174,9 @@ such as `@a[distance=..10]`; the sender hears one summary for all of them.
 | `/mg join <game> [variant]` | Join a game |
 | `/mg leave` | Leave your match or queue |
 | `/mg stats [player] [game] [stat]` | Stats |
+| `/mg stats <player> <game> arena <arena>` | Stats on one arena |
 | `/mg leaderboard <game> [stat] [variant]` | Leaderboard |
+| `/mg leaderboard <game> <stat> arena <arena> [variant]` | Leaderboard of one arena |
 | `/mg party invite\|accept\|leave\|kick\|disband\|list` | Parties |
 | `/mg night join\|leave\|standings` | Game nights |
 | `/mg schedule join` | Join the game a schedule just opened |
@@ -462,8 +465,10 @@ Any waiting match, scheduled or not, also starts with `/mg match <match> start` 
 
 ## Stats and placeholders
 
-MiniGami keeps `wins`, `played`, `kills` and `deaths` per game and per variant. Check them with `/mg stats` and
-`/mg leaderboard`.
+MiniGami keeps `wins`, `played`, `kills` and `deaths` per game and per variant, and games keep their own, such as a race's
+fastest lap. Check them with `/mg stats` and `/mg leaderboard`. A stat that keeps a best, such as a time or a top speed,
+keeps the best ever rather than adding up, and its leaderboard ranks it the right way round (the lowest time first).
+Every stat is kept per arena too, since a time only compares on the same map: add `arena <arena>` to either command.
 
 With PlaceholderAPI installed:
 
@@ -474,6 +479,7 @@ With PlaceholderAPI installed:
 | `%mg_top_<game>[_<variant>]_<stat>_<place>_name%` / `…_value%` | A place on the leaderboard |
 | `%mg_weekly_top_<game>[_<variant>]_<stat>_<place>_name%` / `…_value%` | A place on the leaderboard of this week (from Monday), in the server's time |
 | `%mg_monthly_top_<game>[_<variant>]_<stat>_<place>_name%` / `…_value%` | A place on the leaderboard of this month |
+| `%mg_arena_<arena>_stat_…%` / `%mg_arena_<arena>_top_…%` | As above, on that arena only, of all time |
 | `%mg_match_<value>%` | A value of the viewer's match, such as `%mg_match_time%` |
 | `%mg_match_team-colour%` | The colour of the viewer's team as `#rrggbb`, empty outside a team, for plugins that colour text themselves |
 | `%mg_match_<role>%` / `%mg_match_<role>-out%` | Members of a role of the game who are alive / out, such as `%mg_match_hider%` and `%mg_match_hider-out%` |

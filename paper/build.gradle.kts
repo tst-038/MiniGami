@@ -20,6 +20,7 @@ dependencies {
     implementation(project(":games:paint"))
     implementation(project(":games:king"))
     implementation(project(":games:item-race"))
+    implementation(project(":games:race"))
     // Optional at runtime: arenas are reset from schematics only when WorldEdit or FAWE is installed.
     compileOnly(libs.worldedit.bukkit) { isTransitive = false }
     compileOnly(libs.worldedit.core) { isTransitive = false }

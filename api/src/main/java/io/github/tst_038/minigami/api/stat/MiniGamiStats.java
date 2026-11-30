@@ -14,7 +14,8 @@ import java.util.UUID;
 public interface MiniGamiStats {
 
     /**
-     * Raises the stats of the players, as of today. Nothing waits for the storage: the work is done in the background, and a
+     * Raises the stats of the players, as of today; a stat that keeps the lowest or highest, such as {@code Stat.lowest("best-time",
+     * Stat.Unit.MILLIS)}, keeps an amount only if it is better than theirs. Nothing waits for the storage: the work is done in the background, and a
      * failure is logged by MiniGami, not thrown here. The leaderboards and the profiles of players who are online are loaded again
      * right after the write, once per server tick however often this is called, so new stats show at once.
      *

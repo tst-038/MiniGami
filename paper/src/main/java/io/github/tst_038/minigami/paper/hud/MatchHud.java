@@ -9,6 +9,7 @@ import io.github.tst_038.minigami.core.roster.MatchTeam;
 import io.github.tst_038.minigami.core.roster.Participant;
 import io.github.tst_038.minigami.core.stat.Stat;
 import io.github.tst_038.minigami.paper.match.LiveMatch;
+import io.github.tst_038.minigami.paper.stats.StatText;
 import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -487,7 +488,7 @@ public final class MatchHud {
         if (participant.isPresent()) {
             var id = viewer.getUniqueId();
             resolvers.add(Formatter.number("points", match.match().scores().of(id)));
-            kept.forEach(stat -> resolvers.add(Formatter.number(stat.id(), match.match().stats().of(id, stat))));
+            kept.forEach(stat -> resolvers.add(StatText.amount(stat.id(), stat, match.match().stats().of(id, stat))));
         } else {
             empty.add("points");
             kept.forEach(stat -> empty.add(stat.id()));

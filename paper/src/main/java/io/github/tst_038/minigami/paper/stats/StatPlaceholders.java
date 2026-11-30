@@ -13,13 +13,15 @@ import java.util.UUID;
  * <li>{@code stat_<game>[_<variant>]_<stat>}: the viewer's own amount; {@code wins} and {@code played} work too</li>
  * </ul>
  * A leading {@code weekly_} or {@code monthly_} makes either form count this week or this month only, such as
- * {@code weekly_top_<game>_<stat>_<place>_name} and {@code monthly_stat_<game>_<stat>}.
+ * {@code weekly_top_<game>_<stat>_<place>_name} and {@code monthly_stat_<game>_<stat>}. A leading {@code arena_<arena>_} instead
+ * makes either form count that arena only, of all time, such as {@code arena_<arena>_top_<game>_<stat>_<place>_value}.
  * Without a variant the game's variants are added up. Any thread.
  */
 public final class StatPlaceholders {
 
     private static final String WEEKLY = "weekly_";
     private static final String MONTHLY = "monthly_";
+    private static final String ARENA = "arena_";
 
     private final Leaderboards leaderboards;
     private final PlayerProfiles profiles;
@@ -36,7 +38,15 @@ public final class StatPlaceholders {
      */
     public String resolve(Optional<UUID> viewer, String params) {
         var period = Period.ALL_TIME;
-        if (params.startsWith(WEEKLY)) {
+        Optional<String> arena = Optional.empty();
+        if (params.startsWith(ARENA)) {
+            var end = params.indexOf('_', ARENA.length());
+            if (end < 0) {
+                return null;
+            }
+            arena = Optional.of(params.substring(ARENA.length(), end));
+            params = params.substring(end + 1);
+        } else if (params.startsWith(WEEKLY)) {
             period = Period.WEEK;
             params = params.substring(WEEKLY.length());
         } else if (params.startsWith(MONTHLY)) {
@@ -45,15 +55,15 @@ public final class StatPlaceholders {
         }
         var parts = params.split("_", -1);
         if (parts[0].equals("top") && (parts.length == 5 || parts.length == 6)) {
-            return top(period, parts);
+            return top(period, arena, parts);
         }
         if (parts[0].equals("stat") && (parts.length == 3 || parts.length == 4)) {
-            return own(viewer, period, parts);
+            return own(viewer, period, arena, parts);
         }
         return null;
     }
 
-    private String top(Period period, String[] parts) {
+    private String top(Period period, Optional<String> arena, String[] parts) {
         var length = parts.length;
         var field = parts[length - 1];
         int place;
@@ -65,26 +75,39 @@ public final class StatPlaceholders {
         if (place < 1 || !(field.equals("name") || field.equals("value"))) {
             return null;
         }
-        var board = leaderboards.top(period, parts[1], length == 6 ? Optional.of(parts[2]) : Optional.empty(), parts[length - 3]);
+        var variant = length == 6 ? Optional.of(parts[2]) : Optional.<String>empty();
+        var stat = parts[length - 3];
+        var board = arena.isPresent() ? leaderboards.arenaTop(parts[1], variant, arena.get(), stat) : leaderboards.top(period, parts[1], variant, stat);
         if (place > board.size()) {
             return "";
         }
         var entry = board.get(place - 1);
-        return field.equals("name") ? entry.name().orElse("") : Long.toString(entry.amount());
+        return field.equals("name") ? entry.name().orElse("") : stat(parts[1], stat).format(entry.amount());
     }
 
-    private String own(Optional<UUID> viewer, Period period, String[] parts) {
+    private String own(Optional<UUID> viewer, Period period, Optional<String> arena, String[] parts) {
         var profile = viewer.flatMap(id -> profiles.of(id, period));
         if (profile.isEmpty()) {
             return "";
         }
         var game = parts[1];
-        var totals = parts.length == 4 ? profile.get().variant(game, Optional.of(parts[2])) : profile.get().game(game);
+        var variant = parts.length == 4 ? Optional.of(parts[2]) : Optional.<String>empty();
+        var totals = arena.isPresent()
+                ? variant.isPresent() ? profile.get().arena(game, variant, arena.get()) : profile.get().arena(game, arena.get())
+                : variant.isPresent() ? profile.get().variant(game, variant) : profile.get().game(game);
         var stat = parts[parts.length - 1];
-        return Long.toString(switch (stat) {
-            case Stat.WINS -> totals.wins();
-            case Stat.PLAYED -> totals.played();
-            default -> totals.stat(new Stat(stat));
-        });
+        return switch (stat) {
+            case Stat.WINS -> Long.toString(totals.wins());
+            case Stat.PLAYED -> Long.toString(totals.played());
+            default -> {
+                var kept = stat(game, stat);
+                yield kept.format(totals.stat(kept));
+            }
+        };
+    }
+
+    /** The stat as stored, so its amount shows in its unit; one nobody has an amount of yet is added up and shows as a number. */
+    private Stat stat(String game, String stat) {
+        return leaderboards.stat(game, stat).orElseGet(() -> new Stat(stat));
     }
 }
