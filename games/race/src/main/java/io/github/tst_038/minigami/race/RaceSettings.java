@@ -21,9 +21,10 @@ import org.bukkit.configuration.MemoryConfiguration;
  * @param resetDrop how far below the checkpoint they last passed a racer may get before being sent back; empty for no limit
  * @param resetOnLanding whether a racer who lands after flying with an elytra is sent back
  * @param resetItem the item a racer right clicks to send themselves back, such as when their boat is stuck; empty for none
+ * @param liveBar whether racers see their times, lap and checkpoint in the action bar all the time
  */
 record RaceSettings(Mode mode, OptionalInt laps, int eliminatePerLap, int playSeconds, int finishSeconds, Vehicle vehicle, int missable, Optional<Integer> resetDrop,
-                    boolean resetOnLanding, Optional<Material> resetItem) {
+                    boolean resetOnLanding, Optional<Material> resetItem, boolean liveBar) {
 
     /** The kinds of race, each making what one match of it plays by. */
     enum Mode {
@@ -80,8 +81,11 @@ record RaceSettings(Mode mode, OptionalInt laps, int eliminatePerLap, int playSe
     private static final Setting<Optional<Material>> RESET_ITEM = Setting.of("reset-item", Kind.optional(Kind.material()),
             "an item racers get to right click to go back to the checkpoint they last passed; left out, none").orElse(Optional.empty());
 
+    private static final Setting<Boolean> LIVE_BAR = Setting.of("live-bar", Kind.bool(),
+            "show racers their race time, lap time, lap and checkpoint in the action bar all the time (message race.bar)").orElse(true);
+
     static final List<Setting<?>> ALL = List.of(MODE, LAPS, ELIMINATE_PER_LAP, PLAY_SECONDS, FINISH_SECONDS, VEHICLE, MISSED_CHECKPOINTS, RESET_DROP, RESET_ON_LANDING,
-            RESET_ITEM);
+            RESET_ITEM, LIVE_BAR);
 
     static RaceSettings defaults() {
         return read(ConfigReader.of("", new MemoryConfiguration()));
@@ -89,7 +93,8 @@ record RaceSettings(Mode mode, OptionalInt laps, int eliminatePerLap, int playSe
 
     static RaceSettings read(ConfigReader config) {
         var settings = new RaceSettings(config.read(MODE), config.read(LAPS), config.read(ELIMINATE_PER_LAP), config.read(PLAY_SECONDS), config.read(FINISH_SECONDS),
-                config.read(VEHICLE), config.read(MISSED_CHECKPOINTS), config.read(RESET_DROP), config.read(RESET_ON_LANDING), config.read(RESET_ITEM));
+                config.read(VEHICLE), config.read(MISSED_CHECKPOINTS), config.read(RESET_DROP), config.read(RESET_ON_LANDING), config.read(RESET_ITEM),
+                config.read(LIVE_BAR));
         if (settings.laps().isEmpty() && settings.mode() != Mode.ELIMINATION) {
             config.problem(LAPS.key(), "only an elimination race can have infinite laps: " + settings.mode().name().toLowerCase(Locale.ROOT).replace('_', '-')
                     + " ends when its laps are done, so it needs a number of laps");

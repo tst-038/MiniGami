@@ -24,6 +24,8 @@ missed-checkpoints: 2
 reset-on-landing: true
 # Right click this item to go back to the last checkpoint.
 reset-item: red_dye
+# Show racers their times, lap and checkpoint in the action bar all the time (the text is race.bar in messages).
+live-bar: true
 features:
   racing:
     kit: { items: [elytra unbreakable, firework_rocket 64] }

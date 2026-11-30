@@ -49,6 +49,7 @@ final class Progress {
     private int lapsDone;
     private long lapStart;
     private long reachedAt;
+    private long lastLapTicks;
 
     /**
      * @param gates the gates of a lap, the finish included
@@ -84,6 +85,7 @@ final class Progress {
             return new Pass.Counted(gate);
         }
         long lapTicks = now - lapStart;
+        lastLapTicks = lapTicks;
         lapStart = now;
         lapsDone++;
         next = 0;
@@ -102,6 +104,16 @@ final class Progress {
     /** How long after the start they last passed a gate that counted, in ticks; 0 before they passed one. */
     long reachedTicks() {
         return reachedAt - start;
+    }
+
+    /** How long the race has gone for them on tick {@code now}; stands still once they finished. */
+    long raceTicks(long now) {
+        return (finished() ? reachedAt : now) - start;
+    }
+
+    /** How long their lap has gone for on tick {@code now}; once they finished, how long their last one took. */
+    long lapTicks(long now) {
+        return finished() ? lastLapTicks : now - lapStart;
     }
 
     /** The gates that counted, over all laps. */

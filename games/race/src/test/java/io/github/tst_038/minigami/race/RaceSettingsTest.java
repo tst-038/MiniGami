@@ -43,11 +43,12 @@ class RaceSettingsTest {
                 reset-drop: 12
                 reset-on-landing: true
                 reset-item: red_dye
+                live-bar: false
                 """);
         var settings = RaceSettings.read(config);
         config.check();
 
-        assertEquals(new RaceSettings(RaceSettings.Mode.TIME_TRIAL, OptionalInt.of(3), 2, 900, 0, RaceSettings.Vehicle.BOAT, 2, Optional.of(12), true, Optional.of(Material.RED_DYE)), settings);
+        assertEquals(new RaceSettings(RaceSettings.Mode.TIME_TRIAL, OptionalInt.of(3), 2, 900, 0, RaceSettings.Vehicle.BOAT, 2, Optional.of(12), true, Optional.of(Material.RED_DYE), false), settings);
     }
 
     @Test
@@ -57,7 +58,7 @@ class RaceSettingsTest {
         config.check();
 
         assertEquals(RaceSettings.defaults(), settings);
-        assertEquals(new RaceSettings(RaceSettings.Mode.RACE, OptionalInt.of(1), 1, 600, 60, RaceSettings.Vehicle.NONE, 1, Optional.empty(), false, Optional.empty()), settings);
+        assertEquals(new RaceSettings(RaceSettings.Mode.RACE, OptionalInt.of(1), 1, 600, 60, RaceSettings.Vehicle.NONE, 1, Optional.empty(), false, Optional.empty(), true), settings);
     }
 
     @Test

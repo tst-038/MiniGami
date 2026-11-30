@@ -29,10 +29,14 @@ final class RaceFixture {
               hud-lap: "%lap%/%laps%"
               hud-lap-infinite: "%lap%"
               hud-place: "%place%/%racers%"
+              bar: "Bar %time% lap %lap%/%laps% %lap-time% cp %checkpoint%/%checkpoints% %delta%"
+              bar-infinite: "Bar %time% lap %lap% %lap-time% cp %checkpoint%/%checkpoints% %delta%"
+              checkpoint: "Checkpoint %checkpoint%"
+              missed: "Missed %missed%"
             """;
 
     /** A racer: the player, where they are and what they were sent. */
-    record Racer(Player player, Location at, List<Component> sent) {
+    record Racer(Player player, Location at, List<Component> sent, List<Component> bars) {
         UUID id() {
             return player.getUniqueId();
         }
@@ -62,12 +66,13 @@ final class RaceFixture {
         var id = UUID.randomUUID();
         var at = new Location(null, -5, 65, 2);
         var sent = new ArrayList<Component>();
+        var bars = new ArrayList<Component>();
         var player = FakeMatch.proxy(Player.class, Map.of("getUniqueId", id, "name", Component.text(name), "getLocation", (Supplier<Location>) () -> at,
                 "getVehicle", (Supplier<Object>) () -> null,
                 "sendMessage", (Function<Object[], Object>) args -> sent.add((Component) args[0]),
-                "sendActionBar", (Function<Object[], Object>) args -> true));
+                "sendActionBar", (Function<Object[], Object>) args -> bars.add((Component) args[0])));
         match.join(player);
-        return new Racer(player, at, sent);
+        return new Racer(player, at, sent, bars);
     }
 
     /** The racer passes the checkpoint and then the finish, as the racer who completes the next lap. */

@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -22,6 +23,9 @@ final class RaceRun {
 
     /** How long to keep trying to make a racer glide again after being sent back: a second, for the client to catch up. */
     private static final int GLIDE_TRIES = 20;
+
+    /** How long a one-off action bar, such as a checkpoint or being sent back, stays before the live bar resumes: two seconds. */
+    static final long FLASH_TICKS = 40;
 
     private final RaceSettings settings;
     private final Map<UUID, Racer> racers = new HashMap<>();
@@ -83,6 +87,12 @@ final class RaceRun {
             racers.put(player.getUniqueId(), next);
             put(player, next.checkpoint());
         });
+    }
+
+    /** Shows a one-off action bar to the racer, and keeps the live bar from replacing it for {@link #FLASH_TICKS}. */
+    void flash(MatchContext context, Player player, Component bar) {
+        player.sendActionBar(bar);
+        racer(player.getUniqueId()).ifPresent(racer -> racer.flash(context.clock().elapsedTicks(), FLASH_TICKS));
     }
 
     /** Whether everyone still in the match has finished. */

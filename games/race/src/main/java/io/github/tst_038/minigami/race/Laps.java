@@ -7,7 +7,9 @@ import io.github.tst_038.minigami.api.region.Region;
 import io.github.tst_038.minigami.core.diagnosis.Diagnosis;
 import io.github.tst_038.minigami.core.stat.Stat;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.UUID;
+import java.util.function.ToLongFunction;
 import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -23,11 +25,16 @@ import org.bukkit.event.player.PlayerTeleportEvent;
  * <p>Every gate that counted is a split of the racer's run, compared with the same split of their best run on the course
  * as they pass it. A finished run is offered as their new best.
  *
- * <p>Shows {@code %lap%}, {@code %checkpoint%} and {@code %place%} in the HUD.
+ * <p>Shows {@code %lap%}, {@code %checkpoint%}, {@code %place%}, {@code %race-time%} and {@code %lap-time%} in the HUD, and a bar
+ * with the times, lap and checkpoint in the action bar all the time ({@code live-bar}), which a one-off action bar replaces for
+ * a moment.
  */
 final class Laps implements Feature {
 
     static final long MILLIS_PER_TICK = 50;
+
+    /** How often the live bar is shown again: every other tick, so its tenths of a second look live. */
+    static final long BAR_TICKS = 2;
 
     private final RaceRun run;
     private final RaceMode mode;
@@ -45,6 +52,12 @@ final class Laps implements Feature {
         context.showText("lap", id -> hud(context, id, lapsText("race.hud-lap")));
         context.showText("checkpoint", id -> hud(context, id, "race.hud-checkpoint"));
         context.showText("place", id -> hud(context, id, "race.hud-place"));
+        // Whole seconds: the HUD refreshes every 5 ticks, which would make tenths skip.
+        context.showText("race-time", id -> clock(context, id, racer -> racer.progress().raceTicks(context.clock().elapsedTicks())));
+        context.showText("lap-time", id -> clock(context, id, racer -> racer.progress().lapTicks(context.clock().elapsedTicks())));
+        if (run.settings().liveBar()) {
+            context.scope().register(context.clock().repeat(BAR_TICKS, () -> bar(context)));
+        }
         context.messages().send(context.audience(), lapsText("race.go"), laps(),
                 Formatter.number("checkpoints", run.course().checkpoints()));
     }
@@ -96,12 +109,12 @@ final class Laps implements Feature {
             case Progress.Pass.Ignored ignored -> true;
             case Progress.Pass.Missed missed -> {
                 run.sendBack(player);
-                player.sendActionBar(context.messages().render("race.missed", Formatter.number("missed", missed.gates())));
+                run.flash(context, player, context.messages().render("race.missed", Formatter.number("missed", missed.gates())));
                 yield false;
             }
             case Progress.Pass.Counted counted -> {
                 var gap = passed(context, player, racer);
-                player.sendActionBar(context.messages().render("race.checkpoint", Formatter.number("checkpoint", counted.gate() + 1),
+                run.flash(context, player, context.messages().render("race.checkpoint", Formatter.number("checkpoint", counted.gate() + 1),
                         Formatter.number("checkpoints", run.course().checkpoints()), gap));
                 yield true;
             }
@@ -135,9 +148,33 @@ final class Laps implements Feature {
         racer.passed(RaceRun.spotOf(player));
         context.addPoints(player.getUniqueId(), 1);
         var gap = racer.splits().split(racer.progress().reachedTicks() * MILLIS_PER_TICK);
+        racer.gap(gap);
+        return delta(context, gap);
+    }
+
+    /** {@code %delta%}: how far ahead of or behind their best run a racer is at a split; empty without one. */
+    private static TagResolver delta(MatchContext context, OptionalLong gap) {
         return Placeholder.component("delta", gap.isEmpty() ? Component.empty()
                 : context.messages().render(gap.getAsLong() > 0 ? "race.delta-behind" : "race.delta-ahead",
                         Placeholder.unparsed("gap", millis(Math.abs(gap.getAsLong())))));
+    }
+
+    /** Shows every racer still going their times, lap and checkpoint, unless a one-off action bar is still being read. */
+    private void bar(MatchContext context) {
+        long now = context.clock().elapsedTicks();
+        for (var player : context.players()) {
+            run.racing(player.getUniqueId()).filter(racer -> racer.showsLiveBar(now)).ifPresent(racer -> {
+                var progress = racer.progress();
+                player.sendActionBar(context.messages().render(lapsText("race.bar"), tenths("time", progress.raceTicks(now)), tenths("lap-time", progress.lapTicks(now)),
+                        Formatter.number("lap", progress.lap()), laps(), Formatter.number("checkpoint", progress.checkpointsPassed()),
+                        Formatter.number("checkpoints", run.course().checkpoints()), delta(context, racer.gap())));
+            });
+        }
+    }
+
+    /** The racer's time as the HUD shows it, in whole seconds; empty for one who isn't racing. */
+    private Component clock(MatchContext context, UUID viewer, ToLongFunction<Racer> ticks) {
+        return run.racer(viewer).map(racer -> Component.text(seconds(ticks.applyAsLong(racer)))).orElse(Component.empty());
     }
 
     /** Offers the finished run as the racer's best on the course, and tells them when it is a personal best. */
@@ -175,6 +212,21 @@ final class Laps implements Feature {
     /** {@code %time%}: this many ticks as a race time. */
     static TagResolver time(long ticks) {
         return Placeholder.unparsed("time", millis(ticks * MILLIS_PER_TICK));
+    }
+
+    /** A placeholder of this name for these ticks as {@code m:ss.t}, with tenths for a bar that is shown every other tick. */
+    static TagResolver tenths(String name, long ticks) {
+        return Placeholder.unparsed(name, tenths(ticks));
+    }
+
+    static String tenths(long ticks) {
+        long tenths = ticks * MILLIS_PER_TICK / 100;
+        return "%d:%02d.%d".formatted(tenths / 600, tenths / 10 % 60, tenths % 10);
+    }
+
+    static String seconds(long ticks) {
+        long seconds = ticks * MILLIS_PER_TICK / 1000;
+        return "%d:%02d".formatted(seconds / 60, seconds % 60);
     }
 
     /** A time in milliseconds as racers see it. */
