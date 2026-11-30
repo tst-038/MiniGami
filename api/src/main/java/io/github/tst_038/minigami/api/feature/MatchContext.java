@@ -233,7 +233,7 @@ public interface MatchContext {
      */
     void endPhase();
 
-    /** Says how long this untimed phase will take, so the HUD can count down; nothing is ended by it. */
+    /** Says how long this untimed phase will take from now, so the HUD can count down; calling it again restarts the countdown. Nothing is ended by it. */
     default void expectPhaseToTake(long ticks) {
     }
 

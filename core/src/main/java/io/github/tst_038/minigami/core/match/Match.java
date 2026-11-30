@@ -38,6 +38,7 @@ public final class Match {
     private MatchResult result;
     private long expectedPhaseTicks;
     private long phaseStart;
+    private long countdownStart;
 
     /** @param phaseListener told when each phase starts, e.g. to enable that phase's features */
     public Match(List<Phase> phases, WinCondition winCondition, PhaseListener phaseListener) {
@@ -45,6 +46,7 @@ public final class Match {
             @Override
             public void onEnter(Phase phase, Scope phaseScope) {
                 phaseStart = clock.elapsedTicks();
+                countdownStart = phaseStart;
                 expectedPhaseTicks = 0;
                 // A single phase is also the first one; that match is only decided when it runs out.
                 if (phases.size() > 1 && phase.equals(phases.getLast())) {
@@ -158,16 +160,25 @@ public final class Match {
     }
 
     /**
-     * Says how long an untimed phase is going to last, for displays that count down; the phase still ends
-     * when something advances it. Forgotten when the phase ends.
+     * Says how long an untimed phase is going to last from now, for displays that count down; the phase
+     * still ends when something advances it. Calling it again restarts the countdown, e.g. per round of a
+     * phase. Forgotten when the phase ends.
      */
     public void expectPhaseToTake(long ticks) {
         expectedPhaseTicks = ticks;
+        countdownStart = clock.elapsedTicks();
     }
 
-    /** The ticks the current phase lasts or is expected to last; 0 when open-ended. */
+    /** The ticks the current countdown lasts: the timed phase, or the last expectation; 0 when open-ended. */
     public long phaseLengthTicks() {
         return currentPhase().map(phase -> phase.isTimed() ? phase.durationTicks() : expectedPhaseTicks).orElse(0L);
+    }
+
+    /** The ticks left of the current countdown; 0 when open-ended or run out. */
+    public long phaseLeftTicks() {
+        var length = phaseLengthTicks();
+        var start = currentPhase().filter(Phase::isTimed).isPresent() ? phaseStart : countdownStart;
+        return Math.max(0, length - (clock.elapsedTicks() - start));
     }
 
     /** How long the current phase has run, in match ticks, so a pause doesn't count. */

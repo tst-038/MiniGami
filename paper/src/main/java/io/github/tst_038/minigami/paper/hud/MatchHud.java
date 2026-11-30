@@ -321,8 +321,7 @@ public final class MatchHud {
     }
 
     private OptionalLong phaseLeft() {
-        var length = match.match().phaseLengthTicks();
-        return length > 0 ? OptionalLong.of(Math.max(0, length - match.match().phaseElapsedTicks())) : OptionalLong.empty();
+        return match.match().phaseLengthTicks() > 0 ? OptionalLong.of(match.match().phaseLeftTicks()) : OptionalLong.empty();
     }
 
     /** Before the start the time to it, else the time left of a timed phase; nothing in an untimed phase or one without a text. */
