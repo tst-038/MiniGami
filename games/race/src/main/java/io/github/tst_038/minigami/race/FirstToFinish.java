@@ -35,6 +35,6 @@ final class FirstToFinish implements RaceMode {
 
     @Override
     public WinCondition winCondition() {
-        return new FinishOrder();
+        return new FinishOrder(run::position);
     }
 }

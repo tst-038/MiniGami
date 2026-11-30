@@ -996,5 +996,11 @@ diagnosis:
   race-checkpoint-unnumbered: "<red>region <white>%region%</white> needs its number in the course, as in checkpoint-1"
   # %region%: the checkpoint the course lacks between the first and the last
   race-checkpoint-missing: "<red>the course skips <white>%region%</white>; number the checkpoints from 1 without gaps"
+  # %region%: a track point region whose name doesn't end in its section and number
+  race-track-point-unnumbered: "<red>region <white>%region%</white> needs its section and number, as in track-point-1-1 for the first track point before checkpoint-1"
+  # %region%: a track point; %section%: the section its name puts it in; %sections%: how many sections a lap of the course has
+  race-track-point-off-course: "<red>track point <white>%region%</white> is in section %section%, but a lap has %sections% section(s); the last ends at the finish"
+  # %region%: the track point a section lacks between its first and its last; %section%: that section
+  race-track-point-missing: "<red>section %section% skips <white>%region%</white>; number the track points of a section from 1 without gaps"
   # %team%: what the spawns are tagged for, such as a team the team-palette in config.yml no longer has; %spawns%: how many
   unknown-spawn-team: "<yellow>%spawns% spawn(s) are tagged for <white>%team%</white>, which is no team or role, so they are no team's own; remove them and add them again for a team"

@@ -22,7 +22,8 @@ import java.util.Set;
  * is out every lap, or the fastest of as many runs as racers like.
  *
  * <p>The arena needs a region {@code finish} and the checkpoints in order as regions {@code checkpoint-1},
- * {@code checkpoint-2} and so on. Racers start at the spawns; the finish also ends each lap.
+ * {@code checkpoint-2} and so on. Racers start at the spawns; the finish also ends each lap. Track points
+ * ({@code track-point-<section>-<number>}, see {@link Course}) are optional and only tell the race order between checkpoints.
  *
  * <p>Game settings, all optional: see {@link RaceSettings}.
  */

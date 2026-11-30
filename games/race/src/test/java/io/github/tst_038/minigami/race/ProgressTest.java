@@ -6,8 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.ArrayList;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ProgressTest {
@@ -27,6 +25,19 @@ class ProgressTest {
         assertTrue(progress.finished());
         assertEquals(3, progress.points());
         assertEquals(2, progress.checkpointsPassed());
+    }
+
+    @Test
+    void theNextGateIsTheOneThatEndsTheSectionBeingRidden() {
+        var progress = new Progress(3, 2, 1, 0);
+        assertEquals(0, progress.nextGate());
+
+        progress.pass(0, 10);
+        progress.pass(1, 20);
+        assertEquals(FINISH, progress.nextGate());
+
+        progress.pass(FINISH, 30);
+        assertEquals(0, progress.nextGate(), "the next lap begins with the first section again");
     }
 
     @Test
@@ -97,22 +108,6 @@ class ProgressTest {
 
         assertInstanceOf(Progress.Pass.Ignored.class, progress.pass(0, 30));
         assertEquals(2, progress.points());
-    }
-
-    @Test
-    void whoGotFurtherIsAheadAndOfThoseAsFarWhoGotThereFirst() {
-        var slow = new Progress(3, 1, 1, 0);
-        var fast = new Progress(3, 1, 1, 0);
-        var far = new Progress(3, 1, 1, 0);
-        slow.pass(0, 20);
-        fast.pass(0, 10);
-        far.pass(0, 30);
-        far.pass(1, 40);
-
-        var order = new ArrayList<>(List.of(slow, fast, far));
-        order.sort(Progress.AHEAD_FIRST);
-
-        assertEquals(List.of(far, fast, slow), order);
     }
 
     @Test
