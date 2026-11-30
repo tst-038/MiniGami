@@ -24,7 +24,7 @@ class RaceTest {
         assertEquals(List.of("finish"), game.regions());
         assertEquals(List.of("checkpoint"), game.regionGroups());
         assertEquals(120 * 20L, game.phases().get(1).durationTicks());
-        assertEquals(5, game.features().get(Race.RACING).size());
+        assertEquals(6, game.features().get(Race.RACING).size(), "every race's four, the finish line and the standings");
     }
 
     @Test

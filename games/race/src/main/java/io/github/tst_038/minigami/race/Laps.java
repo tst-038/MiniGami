@@ -7,6 +7,7 @@ import io.github.tst_038.minigami.api.region.Region;
 import io.github.tst_038.minigami.core.diagnosis.Diagnosis;
 import io.github.tst_038.minigami.core.stat.Stat;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -26,6 +27,8 @@ import org.bukkit.event.player.PlayerTeleportEvent;
  * counts them.
  *
  * <p>Every section of a lap ridden cleanly ({@link Racer#rodeCleanly}) is offered as the racer's fastest through it.
+ *
+ * <p>Tells everyone else when a racer begins a lap, as the game's {@code announce} setting says.
  *
  * <p>Shows {@code %lap%}, {@code %checkpoint%} and {@code %place%} in the HUD.
  */
@@ -132,6 +135,7 @@ final class Laps implements Feature {
                 lapped(context, id, lap.lapTicks());
                 context.messages().send(player, "race.lap", Formatter.number("lap", lap.lap()), Formatter.number("laps", run.settings().laps()),
                         time(lap.lapTicks()), gap);
+                announceLap(context, player, lap);
                 mode.lapped(context, player, lap.lap());
                 // The lap may have ended the race.
                 yield !context.scope().isClosed();
@@ -176,6 +180,23 @@ final class Laps implements Feature {
         if (racer.rodeCleanly(section)) {
             context.count(id, Race.SECTIONS.member(section.number()), section.ticks() * MILLIS_PER_TICK);
         }
+    }
+
+    /** Tells everyone else of the lap the racer begins, as the announcements of the game say. */
+    private void announceLap(MatchContext context, Player player, Progress.Pass.Lap lap) {
+        int begun = lap.lap() + 1;
+        lapAnnouncement(run.settings(), begun).ifPresent(key -> context.messages().send(
+                context.audience().filterAudience(member -> !member.equals(player)), key,
+                Placeholder.component("player", context.playerName(player)), Formatter.number("lap", begun),
+                Formatter.number("laps", run.settings().laps()), Formatter.number("place", mode.place(player.getUniqueId())), time(lap.lapTicks())));
+    }
+
+    /** The message telling of a racer beginning this lap, from 2: the final lap's own if it is the last and that is announced, else any lap's if laps are. */
+    static Optional<String> lapAnnouncement(RaceSettings settings, int lap) {
+        if (lap == settings.laps() && settings.announces(RaceSettings.Announcement.FINAL_LAP)) {
+            return Optional.of("race.final-lap");
+        }
+        return settings.announces(RaceSettings.Announcement.LAPS) ? Optional.of("race.lap-started") : Optional.empty();
     }
 
     private void lapped(MatchContext context, UUID id, long lapTicks) {
