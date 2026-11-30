@@ -366,6 +366,11 @@ class StatsViewTest {
         registerTrials();
         ride(Optional.empty(), alice, Map.of(TIME, 95_000L, SECTIONS.member(2), 9_150L));
         ride(Optional.of("trial"), bob, Map.of(TIME, 29_000L, SECTIONS.member(2), 8_950L));
+        recorder.record(new MatchRecord("race", "boat", Optional.of("trial"), "pond", START, START.plusSeconds(60),
+                new MatchResult(List.of(new Placement(1, List.of(bob)))), List.of(new Entry(bob, Optional.empty(), false, Map.of(SECTIONS.member(2), 7_000L))))).join();
+        settle();
+        leaderboards.refresh();
+        settle();
 
         view.top(sender, "boat", TIME.id(), Optional.empty(), Optional.of("lake"));
         view.top(sender, "boat", "section-2", Optional.of("trial"), Optional.of("lake"));
@@ -375,7 +380,7 @@ class StatsViewTest {
         assertEquals(List.of("top Best time in Race on lake", "1. Alice 1:35.000",
                 "top section 2 in Time trial on lake", "1. Bob 0:08.950",
                 "top section 3 in Race on lake", "stats.top-none",
-                "section 2 in Race needs an arena: /mg leaderboard boat section-2 arena <arena>, one of lake"), sent);
+                "section 2 in Race needs an arena: /mg leaderboard boat section-2 arena <arena>, one of lake, pond"), sent);
     }
 
     @Test

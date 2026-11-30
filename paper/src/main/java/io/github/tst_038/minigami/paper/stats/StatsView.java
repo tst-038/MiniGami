@@ -14,6 +14,7 @@ import java.util.TreeSet;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -195,7 +196,11 @@ public final class StatsView {
             return;
         }
         if (arena.isEmpty() && perCourse(gameId, stat)) {
-            var arenas = arenaIds(gameId).stream().filter(on -> !leaderboards.arenaTop(gameId, variantId, on, stat).isEmpty()).toList();
+            // Without a variant the arenas any of them has a board on, as the hint goes on to the variant.
+            var variants = variantId.isPresent() ? List.of(variantId)
+                    : Stream.concat(Stream.of(Optional.<String>empty()), variantIds(gameId).stream().map(Optional::of)).toList();
+            var arenas = arenaIds(gameId).stream()
+                    .filter(on -> variants.stream().anyMatch(each -> !leaderboards.arenaTop(gameId, each, on, stat).isEmpty())).toList();
             messages.send(sender, "stats.arena-stat-top", gameName, Placeholder.component("stat", statName(gameId, stat)),
                     Placeholder.unparsed("command", "/mg leaderboard " + gameId + " " + stat + " arena"),
                     Placeholder.unparsed("arenas", arenas.isEmpty() ? "-" : String.join(", ", arenas)));
