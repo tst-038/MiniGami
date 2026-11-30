@@ -8,6 +8,7 @@ import io.github.tst_038.minigami.api.game.GameType;
 import io.github.tst_038.minigami.api.game.MatchRules;
 import io.github.tst_038.minigami.core.phase.Phase;
 import io.github.tst_038.minigami.core.stat.Stat;
+import io.github.tst_038.minigami.core.stat.StatFamily;
 import io.github.tst_038.minigami.core.win.WinCondition;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,10 +30,13 @@ public final class Race implements GameType {
 
     static final String RACING = "racing";
 
-    // Times and speeds only compare on the same course, so they are kept per arena.
+    // Times and speeds only compare on the same course raced the same way, so they are kept per variant on an arena: a time trial's
+    // run of one lap is no race of three, and an elimination race is ridden differently again.
     static final Stat FASTEST_LAP = Stat.lowest("fastest-lap", Stat.Unit.MILLIS).perCourse();
     static final Stat BEST_TIME = Stat.lowest("best-time", Stat.Unit.MILLIS).perCourse();
     static final Stat TOP_SPEED = Stat.highest("top-speed", Stat.Unit.HUNDREDTHS).perCourse();
+    /** The fastest time through each section of a lap ({@link Progress.Section}): {@code section-1}, {@code section-2}, ... as the arena has them. */
+    static final StatFamily SECTIONS = new StatFamily(Stat.lowest("section", Stat.Unit.MILLIS).perCourse());
     static final Stat FINISHES = new Stat("finishes");
     static final Stat LAPS = new Stat("laps");
 
@@ -90,6 +94,11 @@ public final class Race implements GameType {
     @Override
     public Set<Stat> stats() {
         return Set.of(FASTEST_LAP, BEST_TIME, TOP_SPEED, FINISHES, LAPS);
+    }
+
+    @Override
+    public Set<StatFamily> statFamilies() {
+        return Set.of(SECTIONS);
     }
 
     @Override

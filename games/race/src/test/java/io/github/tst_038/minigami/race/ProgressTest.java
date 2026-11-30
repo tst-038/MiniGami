@@ -20,10 +20,10 @@ class ProgressTest {
         var progress = new Progress(3, 1, 1, 100);
 
         assertEquals(0, progress.reachedTicks());
-        assertEquals(new Progress.Pass.Counted(0), progress.pass(0, 120));
+        assertEquals(new Progress.Pass.Counted(0, new Progress.Section(1, 100, 20)), progress.pass(0, 120));
         assertEquals(20, progress.reachedTicks());
-        assertEquals(new Progress.Pass.Counted(1), progress.pass(1, 150));
-        assertEquals(new Progress.Pass.Finished(100, 100), progress.pass(FINISH, 200));
+        assertEquals(new Progress.Pass.Counted(1, new Progress.Section(2, 120, 30)), progress.pass(1, 150));
+        assertEquals(new Progress.Pass.Finished(100, 100, new Progress.Section(3, 150, 50)), progress.pass(FINISH, 200));
         assertTrue(progress.finished());
         assertEquals(3, progress.points());
         assertEquals(2, progress.checkpointsPassed());
@@ -35,12 +35,12 @@ class ProgressTest {
         progress.pass(0, 10);
         progress.pass(1, 20);
 
-        assertEquals(new Progress.Pass.Lap(1, 30), progress.pass(FINISH, 30));
+        assertEquals(new Progress.Pass.Lap(1, 30, new Progress.Section(3, 20, 10)), progress.pass(FINISH, 30));
         assertEquals(2, progress.lap());
         assertEquals(0, progress.checkpointsPassed());
-        progress.pass(0, 40);
+        assertEquals(new Progress.Pass.Counted(0, new Progress.Section(1, 30, 10)), progress.pass(0, 40), "the next lap's first section begins at the finish");
         progress.pass(1, 50);
-        assertEquals(new Progress.Pass.Finished(40, 70), progress.pass(FINISH, 70));
+        assertEquals(new Progress.Pass.Finished(40, 70, new Progress.Section(3, 50, 20)), progress.pass(FINISH, 70));
         assertEquals(6, progress.points());
         assertEquals(6, progress.allPoints());
         assertEquals(2, progress.lap());
@@ -76,7 +76,7 @@ class ProgressTest {
         var progress = new Progress(3, 1, 2, 0);
 
         assertInstanceOf(Progress.Pass.Ignored.class, progress.pass(1, 10));
-        assertEquals(new Progress.Pass.Counted(0), progress.pass(0, 20));
+        assertEquals(new Progress.Pass.Counted(0, new Progress.Section(1, 0, 20)), progress.pass(0, 20), "the gate skipped first isn't in the section");
         assertEquals(new Progress.Pass.Missed(2), new Progress(4, 1, 2, 0).pass(2, 10));
     }
 
@@ -120,5 +120,15 @@ class ProgressTest {
         assertThrows(IllegalArgumentException.class, () -> new Progress(1, 1, 1, 0));
         assertThrows(IllegalArgumentException.class, () -> new Progress(3, 0, 1, 0));
         assertThrows(IllegalArgumentException.class, () -> new Progress(3, 1, 0, 0));
+    }
+
+    @Test
+    void aSectionRunsFromTheGateLastPassedSoGatesIgnoredOrSkippedOnTheWayDontEndIt() {
+        var progress = new Progress(3, 1, 2, 0);
+        progress.pass(0, 10);
+
+        assertInstanceOf(Progress.Pass.Ignored.class, progress.pass(0, 15), "passed already");
+        assertInstanceOf(Progress.Pass.Ignored.class, progress.pass(FINISH, 18), "skipped, which may be missed once");
+        assertEquals(new Progress.Pass.Counted(1, new Progress.Section(2, 10, 15)), progress.pass(1, 25));
     }
 }

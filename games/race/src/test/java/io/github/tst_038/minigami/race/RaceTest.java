@@ -57,11 +57,12 @@ class RaceTest {
 
         assertEquals(Set.of(Race.FASTEST_LAP, Race.BEST_TIME, Race.TOP_SPEED, Race.FINISHES, Race.LAPS), game.stats());
         assertEquals(java.util.Optional.empty(), game.pointsStat());
+        assertEquals(Set.of(Race.SECTIONS), game.statFamilies());
     }
 
     @Test
-    void timesAndSpeedsAreKeptPerArenaAndCountsOverTheGame() {
-        for (var stat : List.of(Race.FASTEST_LAP, Race.BEST_TIME, Race.TOP_SPEED)) {
+    void timesSpeedsAndSectionsAreKeptPerCourseAndCountsOverTheGame() {
+        for (var stat : List.of(Race.FASTEST_LAP, Race.BEST_TIME, Race.TOP_SPEED, Race.SECTIONS.member(1))) {
             assertEquals(Stat.Scope.COURSE, stat.scope(), stat.id());
         }
         assertEquals(Stat.Scope.GAME, Race.FINISHES.scope());

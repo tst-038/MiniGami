@@ -58,7 +58,7 @@ final class SendBack implements Feature {
         if (run.racing(player.getUniqueId()).isEmpty()) {
             return;
         }
-        run.sendBack(player);
+        run.sendBack(player, context.clock().elapsedTicks());
         run.settings().resetItem().ifPresent(material -> giveResetItem(context, player, material));
     }
 
@@ -76,7 +76,7 @@ final class SendBack implements Feature {
 
     private void sendBack(MatchContext context, Player player) {
         if (run.racing(player.getUniqueId()).isPresent()) {
-            run.sendBack(player);
+            run.sendBack(player, context.clock().elapsedTicks());
             player.sendActionBar(context.messages().render("race.sent-back"));
         }
     }
