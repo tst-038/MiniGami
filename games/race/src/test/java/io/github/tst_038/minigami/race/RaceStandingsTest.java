@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
  * The standings and announcements of racers riding a course along x, made without a server: from the start (x -5) to
  * {@code checkpoint-1} (x 10), and back over the finish (x 0) for a lap. A tick is 50 ms.
  */
-class StandingsTest {
+class RaceStandingsTest {
 
     private final FakeMatch match = new FakeMatch();
     private final List<Location> spots = new ArrayList<>();
@@ -88,11 +88,11 @@ class StandingsTest {
     }
 
     private List<String> standings(int viewer) {
-        return match.lines.get(Standings.NAME).apply(players.get(viewer).getUniqueId()).stream().map(StandingsTest::plain).toList();
+        return match.lines.get(RaceStandings.NAME).apply(players.get(viewer).getUniqueId()).stream().map(RaceStandingsTest::plain).toList();
     }
 
     private List<String> chat() {
-        return match.chat.stream().map(StandingsTest::plain).toList();
+        return match.chat.stream().map(RaceStandingsTest::plain).toList();
     }
 
     private static String plain(Component text) {
@@ -135,11 +135,11 @@ class StandingsTest {
     void windowShowsTheFirstAndTheOwnLast() {
         var ordered = List.of("a", "b", "c", "d", "e");
 
-        assertEquals(List.of("a", "b", "c"), Standings.window(ordered, 1, 3));
-        assertEquals(List.of("a", "b", "c"), Standings.window(ordered, -1, 3), "a spectator sees the first");
-        assertEquals(List.of("a", "b", "e"), Standings.window(ordered, 4, 3));
-        assertEquals(List.of("d"), Standings.window(ordered, 3, 1));
-        assertEquals(ordered, Standings.window(ordered, 4, 9));
+        assertEquals(List.of("a", "b", "c"), RaceStandings.window(ordered, 1, 3));
+        assertEquals(List.of("a", "b", "c"), RaceStandings.window(ordered, -1, 3), "a spectator sees the first");
+        assertEquals(List.of("a", "b", "e"), RaceStandings.window(ordered, 4, 3));
+        assertEquals(List.of("d"), RaceStandings.window(ordered, 3, 1));
+        assertEquals(ordered, RaceStandings.window(ordered, 4, 9));
     }
 
     @Test

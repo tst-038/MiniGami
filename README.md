@@ -182,7 +182,8 @@ trial, where the fastest run is.
 `%standings%` on a sidebar line of its own lists the racers in race order (the order of `%place%`): their place, name in
 their colour, then the lap they are on and how far behind the leader they passed their last checkpoint, or their race time
 once they finished, or that they are out. Racers who are out come last. It shows at most `standings-lines` racers (default 5),
-the viewer's own line always among them, marked: when they are further back, the last line is theirs. Spectators see the
+the viewer's own line always among them, marked: when they are further back, the last line is theirs. A sidebar shows at most 15
+lines in all, so keep `standings-lines` and the other lines within that, or the viewer's line may be cut off. Spectators see the
 first. The lines are the messages `race.standings.racing`, `.finished`, `.out`, `.gap` and `.own`. `boat-race.yml` and
 `elytra-race.yml` show it below the other lines:
 

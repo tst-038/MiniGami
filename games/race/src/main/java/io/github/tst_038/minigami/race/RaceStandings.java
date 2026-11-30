@@ -22,7 +22,7 @@ import org.bukkit.entity.Player;
  * out; at most {@code standings-lines} of them, the viewer's own always among them. With {@code lead} among the announcements,
  * everyone hears who takes the lead ({@link LeadWatch}).
  */
-final class Standings implements Feature {
+final class RaceStandings implements Feature {
 
     static final String NAME = "standings";
 
@@ -34,7 +34,7 @@ final class Standings implements Feature {
     private final LeadWatch lead = new LeadWatch();
 
     /** @param order how the race places the racers in the end, which is how they stand right now as well */
-    Standings(RaceRun run, WinCondition order) {
+    RaceStandings(RaceRun run, WinCondition order) {
         this.run = run;
         this.order = order;
     }

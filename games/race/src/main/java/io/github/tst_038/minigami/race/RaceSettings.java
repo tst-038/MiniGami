@@ -96,7 +96,8 @@ record RaceSettings(Mode mode, int laps, int playSeconds, int finishSeconds, Veh
                     + "(a racer begins the last lap), laps (a racer begins any lap), finish (a racer finished); [] for none")
             .orElse(Set.of(Announcement.LEAD, Announcement.FINAL_LAP, Announcement.FINISH));
     private static final Setting<Integer> STANDINGS_LINES = Setting.of("standings-lines", Kind.integer(1, 15),
-            "the most racers %standings% lists in the sidebar; the viewer's own line is always among them").orElse(5);
+            "the most racers %standings% lists in the sidebar; the viewer's own line is always among them, and the "
+                    + "whole sidebar shows at most 15 lines").orElse(5);
 
     static final List<Setting<?>> ALL = List.of(MODE, LAPS, PLAY_SECONDS, FINISH_SECONDS, VEHICLE, MISSED_CHECKPOINTS, RESET_DROP, RESET_ON_LANDING,
             RESET_ITEM, ANNOUNCE, STANDINGS_LINES);

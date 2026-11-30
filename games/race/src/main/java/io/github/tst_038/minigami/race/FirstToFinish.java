@@ -13,13 +13,13 @@ final class FirstToFinish implements RaceMode {
     private final RaceRun run;
     private final FinishLine finishLine;
     private final FinishOrder order;
-    private final Standings standings;
+    private final RaceStandings standings;
 
     FirstToFinish(RaceRun run) {
         this.run = run;
         this.finishLine = new FinishLine(run);
         this.order = new FinishOrder(run::position);
-        this.standings = new Standings(run, order);
+        this.standings = new RaceStandings(run, order);
     }
 
     @Override
