@@ -272,6 +272,11 @@ Every message can also be changed in game: `/mga messages set prefix <gold>[Game
 `/mga messages info <key>` shows the text as written and as players see it, and `/mga messages unset <key>` brings back the
 bundled text. Keys complete as you type. The file keeps its comments, and the messages reload at once.
 
+When you update MiniGami, texts you never edited follow the new wording: a text in `messages/en.yml` that still is one an earlier
+version shipped is replaced by the new default on startup or reload (the log says how many). Texts you changed are kept; if one
+uses a `%placeholder%` its default no longer has, the log warns about it. A text you set to exactly an old default counts as
+unedited, so change it a little, or set it again after an update, if you want to pin it.
+
 The example files are only written on the first start, when their folder doesn't exist yet. After that they are yours
 to change or delete.
 
@@ -720,6 +725,11 @@ Requires Java 25. The Gradle wrapper downloads everything else.
 The plugin jar ends up in `paper/build/libs/`. `./gradlew runServer` starts a local Paper test server with the plugin.
 `./gradlew publishToMavenLocal` publishes `minigami-api` and `minigami-core` for other plugins to compile against, and
 `minigami-plugin`, the plugin jar, for their test servers. Publishing a GitHub release puts the same on GitHub Packages.
+
+Changing a text in `paper/src/main/resources/messages/en.yml` means appending the text it had in the last release to its key in
+`messages/en-former-defaults.yml` (the header there says why); servers keep the file they were installed with, and the old text
+is how an unedited one is told apart from an admin's. `BundledFormerDefaultsTest` fails until you do (it compares with the last
+`v*` tag, so it is skipped in a checkout without tags).
 
 The project is split into modules: `core` (game logic, no server code), `api` (what games and features build on),
 `features`, `stats`, `gamenight`, the `games/*`, and `paper` (the plugin itself).
