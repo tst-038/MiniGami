@@ -364,6 +364,9 @@ public final class MiniGamiPlugin extends JavaPlugin {
                 settings = loadedSettings.settings();
                 if (leaderboardRefresh == null || !settings.leaderboards().equals(boards)) {
                     scheduleLeaderboards();
+                } else {
+                    // The games below may keep their stats differently now, such as per arena; the refresh lands after they are set.
+                    leaderboards.refresh();
                 }
                 arenas = loadedArenas.entries();
                 games = loadedGames.entries();
