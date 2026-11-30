@@ -188,6 +188,12 @@ public final class PaperMatchContext implements MatchContext {
     }
 
     @Override
+    public void showLines(String name, java.util.function.Function<UUID, List<net.kyori.adventure.text.Component>> lines) {
+        match.lines().put(name, lines);
+        scope.register(() -> match.lines().remove(name, lines));
+    }
+
+    @Override
     public void showTimer(String name, LongSupplier ticksLeft) {
         match.timers().put(name, ticksLeft);
         scope.register(() -> match.timers().remove(name, ticksLeft));

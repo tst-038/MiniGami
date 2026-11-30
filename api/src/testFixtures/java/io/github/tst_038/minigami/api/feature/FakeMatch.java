@@ -81,6 +81,8 @@ public final class FakeMatch implements MatchContext {
     public final List<Entity> removed = new ArrayList<>();
     /** Who {@link #endRespawns} was called for. */
     public final Set<UUID> endedRespawns = new HashSet<>();
+    /** The lines shown in the HUD by name ({@link #showLines}). */
+    public final Map<String, Function<UUID, List<Component>>> lines = new HashMap<>();
     private final Map<Class<?>, Consumer<Event>> handlers = new HashMap<>();
     private final Map<UUID, Player> players = new HashMap<>();
 
@@ -259,6 +261,11 @@ public final class FakeMatch implements MatchContext {
     @Override
     public List<Region> regions(String group) {
         return regions.values().stream().filter(region -> region.isIn(group)).toList();
+    }
+
+    @Override
+    public void showLines(String name, Function<UUID, List<Component>> lines) {
+        this.lines.put(name, lines);
     }
 
     @Override
