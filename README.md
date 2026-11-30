@@ -181,10 +181,10 @@ total and so no final lap, `race.lap-started-infinite` and `race.lead-infinite` 
 trial, where the fastest run is.
 
 `%standings%` on a sidebar line of its own lists the racers in race order (the order of `%place%`): their place, name in
-their colour, then the lap they are on and how far they are from the viewer at the last checkpoint both passed (green `+` for a racer behind the viewer, red `-` for one ahead, nothing on the viewer's own line), or their race time
+their colour, then the lap they are on and how far they are from the viewer (green `+` for a racer behind the viewer in the race order, red `-` for one ahead, nothing on the viewer's own line), or their race time
 once they finished, or that they are out. Racers who are out come last. It shows at most `standings-lines` racers (default 5),
 the viewer's own line always among them, marked: when they are further back, the last line is theirs. A sidebar shows at most 15
-lines in all, so keep `standings-lines` and the other lines within that, or the viewer's line may be cut off. Spectators, and racers who are out or finished, see the first racers and their gap to the leader in gray. The lines are the messages `race.standings.racing`, `.finished`, `.out`, `.gap-behind`, `.gap-ahead`, `.gap-leader` and `.own`. `boat-race.yml` and
+lines in all, so keep `standings-lines` and the other lines within that, or the viewer's line may be cut off. Spectators, and racers who are out or finished, see the first racers and their gap to the leader in gray. Gaps are timed like sectors in Formula 1: every checkpoint, finish and track point is a timing point, and the gap is how much later the racer behind reached the furthest timing point both reached, so it changes only as someone passes one. Right after an overtake between two timing points the gap is left out until the racer overtaken reaches the next one, so it never contradicts the order. The lines are the messages `race.standings.racing`, `.finished`, `.out`, `.gap-behind`, `.gap-ahead`, `.gap-leader` and `.own`. `boat-race.yml` and
 `elytra-race.yml` show it below the other lines:
 
 ```
