@@ -35,6 +35,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Server;
 import org.bukkit.command.CommandSender;
@@ -57,6 +58,8 @@ class StatsViewTest {
     private final UUID bob = UUID.randomUUID();
     /** The texts the view sent, as plain text. */
     private final List<String> sent = new ArrayList<>();
+    /** The same texts as sent. */
+    private final List<Component> components = new ArrayList<>();
     @TempDir
     private Path folder;
     private Storage storage;
@@ -109,6 +112,7 @@ class StatsViewTest {
                 (self, method, args) -> {
                     if (method.getName().equals("sendMessage") && args[0] instanceof Component component) {
                         sent.add(PlainTextComponentSerializer.plainText().serialize(component));
+                        components.add(component);
                     }
                     return switch (method.getName()) {
                         case "hashCode" -> System.identityHashCode(self);
@@ -269,6 +273,15 @@ class StatsViewTest {
 
         assertEquals(List.of("Alice in Boat Race", "played 3, won 3", "Laps: 9", "per arena",
                 "canyon: played 2, won 2: Fastest lap 1:20.000", "harbor: played 1, won 1: Fastest lap 0:40.000"), sent);
+        assertEquals(Optional.of("/mg stats Alice race arena harbor"), command(components.getLast()));
+    }
+
+    /** The command a click on the text runs. */
+    private static Optional<String> command(Component text) {
+        if (text.clickEvent() != null) {
+            return Optional.of(((ClickEvent.Payload.Text) text.clickEvent().payload()).value());
+        }
+        return text.children().stream().map(StatsViewTest::command).flatMap(Optional::stream).findFirst();
     }
 
     @Test
