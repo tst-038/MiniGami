@@ -230,7 +230,8 @@ public final class Nights implements Listener {
             night.join(joining.getUniqueId());
             enter(joining);
             if (active.state != State.PLAYING) {
-                showSidebar(night, List.of(joining));
+                // Everyone's board, not only the newcomer's: the player count on it changed for all.
+                showSidebar(night, onlinePlayers(night));
             }
             messages.send(joining, "night.joined", Placeholder.parsed("name", night.template().name()), Formatter.number("count", night.players().size()));
             messages.send(mayJoin(night), "night.onlooker-joined", Placeholder.component("player", joining.name()),
@@ -686,6 +687,9 @@ public final class Nights implements Listener {
         }
         sidebar.forget(id);
         exit(player);
+        if (active.state != State.PLAYING) {
+            showSidebar(night, onlinePlayers(night));
+        }
         messages.send(audience(onlinePlayers(night)), "night.player-left", Placeholder.component("player", player.name()));
         publish();
         return true;
