@@ -425,6 +425,28 @@ tagged for a team from spawn 1 on, so fewer players than spawns fill the front o
 nobody is always on pole. Teams keep their own tagged spawns, `teams: together` still puts a team on one spawn (the teams take
 spawns 1, 2, ... in random order), and `respawn` is unchanged: coming back is not part of the grid.
 
+### Time of day
+
+A game or variant can set the time of day its players see, like `/ptime`. Only their own view changes, never the
+world's time, so an arena can share its world with survival:
+
+```yaml
+daytime: night                                                  # always night
+# daytime: [day, noon, sunset, night, midnight, 6000, 18000]   # or one of these, rolled per match
+```
+
+A value is a name or ticks from 0 to 23999. The names are vanilla's `/time set` names (`day` 1000, `noon` 6000,
+`night` 13000, `midnight` 18000) and Bedrock's `sunrise` (23000) and `sunset` (12000). With a list, each match rolls one,
+and all its players see the same. The time stands still for the whole match. Left out, players see the world's time;
+`daytime: []` does the same, so a variant can turn off a time its game sets. Edit it in game with
+`/mg game <game> set daytime night`, per variant with `/mg game <game> variant <variant> set daytime midnight`, or `add` and
+`remove` single entries of a list. Names complete as you type.
+
+Players see it from the moment the match takes them over: when they join, if they wait in the lobby or the arena, or
+when play starts, if they wait in place. They keep it through deaths and while they spectate. Whichever way they leave
+(the match ends, they leave, are kicked or quit, a game night moves them on, or the server stops), they get back the
+view they had, also a personal time another plugin such as Essentials set for them.
+
 ### Name tags
 
 During a match MiniGami shows its own name above each player's head, in exactly the team colour (the vanilla tag only
