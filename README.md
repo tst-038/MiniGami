@@ -176,7 +176,8 @@ game setting `announce`, a list of:
 
 The default is `announce: [lead, final-lap, finish]`: lap after lap of every racer would fill the chat in a race of many
 racers, while the lead and the final lap tell the story. `announce: []` announces nothing; `announce: [lead, laps, final-lap, finish]`
-everything. Lap announcements go to everyone but the racer, who gets their own lap message. The lead isn't announced in a time
+everything. Lap announcements go to everyone but the racer, who gets their own lap message. In a race with `laps: infinite`, which has no
+total and so no final lap, `race.lap-started-infinite` and `race.lead-infinite` are used instead. The lead isn't announced in a time
 trial, where the fastest run is.
 
 `%standings%` on a sidebar line of its own lists the racers in race order (the order of `%place%`): their place, name in

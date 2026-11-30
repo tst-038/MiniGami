@@ -187,6 +187,15 @@ class RaceStandingsTest {
         assertEquals(List.of("", ""), keys("announce: []"));
     }
 
+    @Test
+    void aRaceWithInfiniteLapsAnnouncesLapsWithoutATotalAndHasNoFinalLap() throws Exception {
+        var yaml = new YamlConfiguration();
+        yaml.loadFromString("mode: elimination\nlaps: infinite\nannounce: [laps, final-lap]");
+        var read = RaceSettings.read(ConfigReader.of("race.yml", yaml));
+
+        assertEquals("race.lap-started-infinite", Laps.lapAnnouncement(read, 2).orElse(""));
+    }
+
     /** The message announcing laps 2 and 3 of 3. */
     private static List<String> keys(String settings) throws Exception {
         var yaml = new YamlConfiguration();

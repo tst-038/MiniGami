@@ -126,7 +126,7 @@ final class RaceStandings implements Feature {
 
     private void announce(MatchContext context, Player player) {
         var lap = run.racer(player.getUniqueId()).map(racer -> racer.progress().lap()).orElse(1);
-        context.messages().send(context.audience(), "race.lead", Placeholder.component("player", context.playerName(player)),
+        context.messages().send(context.audience(), Laps.lapsText(run.settings(), "race.lead"), Placeholder.component("player", context.playerName(player)),
                 Formatter.number("lap", lap), Laps.laps(run.settings()));
     }
 }

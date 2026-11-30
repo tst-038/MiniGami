@@ -233,7 +233,7 @@ final class Laps implements Feature {
         if (settings.laps().isPresent() && lap == settings.laps().getAsInt() && settings.announces(RaceSettings.Announcement.FINAL_LAP)) {
             return Optional.of("race.final-lap");
         }
-        return settings.announces(RaceSettings.Announcement.LAPS) ? Optional.of("race.lap-started") : Optional.empty();
+        return settings.announces(RaceSettings.Announcement.LAPS) ? Optional.of(lapsText(settings, "race.lap-started")) : Optional.empty();
     }
 
     private void lapped(MatchContext context, UUID id, long lapTicks) {
@@ -245,7 +245,12 @@ final class Laps implements Feature {
 
     /** The text that says how many laps there are, or the one of the same name with {@code -infinite} for a race without a limit. */
     private String lapsText(String key) {
-        return run.settings().laps().isPresent() ? key : key + "-infinite";
+        return lapsText(run.settings(), key);
+    }
+
+    /** The text of this key, or its {@code -infinite} variant without the {@code %laps%} total for a race without a lap limit. */
+    static String lapsText(RaceSettings settings, String key) {
+        return settings.laps().isPresent() ? key : key + "-infinite";
     }
 
     /** {@code %laps%}: how many laps the race has; none for a race without a limit, whose texts don't show it. */
