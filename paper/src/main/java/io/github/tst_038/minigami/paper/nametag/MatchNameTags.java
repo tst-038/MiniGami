@@ -113,37 +113,37 @@ public final class MatchNameTags {
                 event.setCancelled(true);
             }
         });
-        // A display someone else removed (/kill, another plugin) is replaced through the normal path, at once: the event comes
-        // before the entity changes, and spawning then is as safe as anywhere in a tick. Ours are no longer in owners by then.
+        // The two below never add or remove a passenger: vanilla may be ejecting this player's passengers by index right now.
+        // A display someone else removed (/kill, another plugin) is made again next tick. Ours are no longer in owners by then.
         on(EntityRemoveEvent.class, EventPriority.MONITOR, event -> {
             var owner = owners.get(event.getEntity().getUniqueId());
             if (owner == null) {
                 return;
             }
-            var tag = tags.remove(owner);
-            tag.displays().forEach(owners::remove);
-            tag.removeAround(event.getEntity().getUniqueId());
+            var tag = forget(owner);
             var player = plugin.getServer().getPlayer(owner);
-            if (player == null || !rebuilds(event.getCause(), false)) {
-                return;
-            }
-            if (!rebuilds(event.getCause(), rebuilding.contains(owner))) {
+            var again = player != null && rebuilds(event.getCause(), rebuilding.contains(owner));
+            if (player != null && !again && rebuilds(event.getCause(), false)) {
                 plugin.getLogger().warning("The name tag of " + player.getName() + " was removed (" + event.getCause()
                         + ") while it was being made again, so they have none for now; another plugin removes text displays as they appear");
-                return;
             }
-            rebuilding.add(owner);
-            try {
-                update(player);
-            } finally {
-                rebuilding.remove(owner);
-            }
+            nextTick(() -> {
+                tag.remove();
+                if (again && player.isConnected()) {
+                    rebuilding.add(owner);
+                    try {
+                        update(player);
+                    } finally {
+                        rebuilding.remove(owner);
+                    }
+                }
+            });
         });
-        // One that comes off anyway, as its player leaves the world, is removed at once rather than left floating.
+        // One that comes off anyway, as its player leaves the world, is removed rather than left floating.
         on(EntityDismountEvent.class, EventPriority.MONITOR, event -> {
             var owner = owners.get(event.getEntity().getUniqueId());
             if (owner != null) {
-                detach(owner);
+                nextTick(forget(owner)::remove);
             }
         });
     }
@@ -215,11 +215,24 @@ public final class MatchNameTags {
 
     /** Takes the player's tag off, if they wear one. */
     public void detach(UUID id) {
+        var tag = forget(id);
+        if (tag != null) {
+            tag.remove();
+        }
+    }
+
+    /** Lets go of the player's tag without touching its displays; null if they wear none. */
+    private NameTag forget(UUID id) {
         var tag = tags.remove(id);
         if (tag != null) {
             tag.displays().forEach(owners::remove);
-            tag.remove();
         }
+        return tag;
+    }
+
+    /** Not on the match clock: that one pauses, and the displays mustn't stay behind meanwhile. */
+    private void nextTick(Runnable action) {
+        plugin.getServer().getGlobalRegionScheduler().execute(plugin, action);
     }
 
     /** The owner started or stopped sneaking or being invisible. */
