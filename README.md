@@ -420,6 +420,15 @@ Run it with `/mg night start <id>`, then `begin` and `next`. Players join with `
 one player whatever their permission; `add @a` (any selector, such as `@a[distance=..30]`) signs up those it picks who
 may join, except staff (`minigami.helper` or `minigami.host`), who join themselves or are added by name.
 
+The night does not end by itself. After the last game (played or skipped) the players stay in the night's lobby, protected as
+between games, with the standings on their sidebar, and everyone hears the standings and that the host will close the
+night; the hosts are told to use `/mg night end`. Until then `next`, `begin`, `skip` and `team` only point the host to `end`,
+and nobody can join or be added any more (players already in can still `leave`, be kicked, or look at `standings`).
+`/mg night end` then reports the final standings, saves the night, disbands the parties that were its teams and gives
+everyone their own state back. Schedules stay paused until it is ended, and `%mg_night_game%` stays at the last game's
+number while `%mg_night_current%` is empty. A night left open when the plugin is disabled or reloaded is cleaned up as before,
+without being saved.
+
 ## Schedules and rewards
 
 A schedule opens a game at set times and sends everyone online a clickable call to join.
