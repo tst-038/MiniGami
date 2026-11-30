@@ -7,16 +7,34 @@ import java.util.TreeSet;
 
 /**
  * A player's stored totals, per game and variant, as they were when it was loaded: of all time, or of a week or month, which only
- * keep played, wins and the stats.
+ * keep played, wins and the stats. Of all time they are kept per arena too, also with only played, wins and the stats.
+ *
+ * @param byArena empty for a week or month
  */
-public record Profile(Map<VariantId, Totals> byVariant) {
+public record Profile(Map<VariantId, Totals> byVariant, Map<ArenaId, Totals> byArena) {
 
     /** @param variant empty for the game itself */
     public record VariantId(String game, Optional<String> variant) {
     }
 
+    /** What was played on an arena in a variant of a game. */
+    public record ArenaId(VariantId variant, String arena) {
+    }
+
     public Profile {
         byVariant = Map.copyOf(byVariant);
+        byArena = Map.copyOf(byArena);
+    }
+
+    /** @param variant empty for the game itself, not its variants added up */
+    public Totals arena(String game, Optional<String> variant, String arena) {
+        return byArena.getOrDefault(new ArenaId(new VariantId(game, variant), arena), Totals.NONE);
+    }
+
+    /** The game's totals on the arena, over all its variants. */
+    public Totals arena(String game, String arena) {
+        return byArena.entrySet().stream().filter(entry -> entry.getKey().variant().game().equals(game) && entry.getKey().arena().equals(arena))
+                .map(Map.Entry::getValue).reduce(Totals.NONE, Totals::plus);
     }
 
     /** @param variant empty for the game itself */

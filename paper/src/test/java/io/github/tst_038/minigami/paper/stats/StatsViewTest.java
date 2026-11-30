@@ -1,5 +1,6 @@
 package io.github.tst_038.minigami.paper.stats;
 
+import io.github.tst_038.minigami.paper.config.Settings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -60,6 +61,7 @@ class StatsViewTest {
     private StatsRecorder recorder;
     private PlayerProfiles profiles;
     private PluginStats pluginStats;
+    private Leaderboards leaderboards;
     private StatsView view;
     private CommandSender sender;
 
@@ -68,7 +70,7 @@ class StatsViewTest {
         storage = new SqliteStorage(folder.resolve("stats.db"), new Migrations(getClass().getClassLoader(), "storage/sqlite"), "Test storage", LOGGER);
         // Everything handed to the server thread runs at once, on whichever thread hands it over.
         profiles = new PlayerProfiles(storage, Runnable::run, Clock.systemUTC(), LOGGER);
-        var leaderboards = new Leaderboards(storage, Runnable::run, LOGGER, Clock.fixed(START, ZoneOffset.UTC), id -> Optional.empty(), () -> 5);
+        leaderboards = new Leaderboards(storage, Runnable::run, LOGGER, Clock.fixed(START, ZoneOffset.UTC), id -> Optional.empty(), () -> 5);
         recorder = new StatsRecorder(storage, profiles, Clock.fixed(START, ZoneOffset.UTC), LOGGER);
         pluginStats = new PluginStats(storage, profiles, leaderboards, Runnable::run, Clock.fixed(START, ZoneOffset.UTC), LOGGER);
         var games = new IdRegistry<Game>(Game::id);
@@ -79,6 +81,9 @@ class StatsViewTest {
         texts.set("stats.game-header", "%player% in %game%");
         texts.set("stats.record", "played %played%, won %wins%");
         texts.set("stats.stat", "%stat%: %amount%");
+        texts.set("stats.arena-header", "%player% in %game% on %arena%");
+        texts.set("stats.arena-record", "played %played%, won %wins%");
+        texts.set("stats.unknown-arena", "%game% has no %arena%, only %arenas%");
         texts.set("stats.name.kills", "Kills");
         texts.set("stats.name.captures", "Captures");
         var messages = new Messages(texts, LOGGER);
@@ -134,7 +139,7 @@ class StatsViewTest {
                 return Set.of(KILLS);
             }
         };
-        return new Variant("tdm", Optional.empty(), type, name, 2, 8, null, 0, null, Map.of(), Optional.empty(), null, false, null, 0, Start.DEFAULT, 0,
+        return new Variant("tdm", Optional.empty(), type, name, 2, 8, null, 0, null, Map.of(), Optional.empty(), Settings.DEFAULTS.teamPalette(), null, false, null, 0, Start.DEFAULT, 0,
                 List.of(), List.of(), null, List.of(), List.of(), Map.of(), List.of(), null, false);
     }
 
@@ -147,13 +152,21 @@ class StatsViewTest {
 
     /** Shows the stats and waits for the lookup by name, which is done in the background. */
     private void show(String name, Optional<String> game) {
-        view.show(sender, name, game);
+        show(name, game.map(StatsFocus::game).orElse(StatsFocus.EVERY_GAME));
+    }
+
+    private void show(String name, StatsFocus focus) {
+        view.show(sender, name, focus);
         settle();
     }
 
     /** Alice wins, Bob is second; Alice has a kill. */
     private void play(String game) {
-        recorder.record(new MatchRecord(game, game, Optional.empty(), "arena-1", START, START.plusSeconds(60),
+        play(game, "arena-1");
+    }
+
+    private void play(String game, String arena) {
+        recorder.record(new MatchRecord(game, game, Optional.empty(), arena, START, START.plusSeconds(60),
                 new MatchResult(List.of(new Placement(1, List.of(alice)), new Placement(2, List.of(bob)))),
                 List.of(new Entry(alice, Optional.empty(), false, Map.of(KILLS, 1L)), new Entry(bob, Optional.empty(), false, Map.of())))).join();
         settle();
@@ -194,6 +207,30 @@ class StatsViewTest {
         show("alice", Optional.of("koth"));
 
         assertEquals(List.of("Alice in koth", "played 1, won 1", "Captures: 4", "Kills: 1"), sent);
+    }
+
+    @Test
+    void anArenaShowsWhatThePlayerDidOnItOnly() {
+        play("tdm", "castle");
+        play("tdm", "castle");
+        play("tdm", "forest");
+        leaderboards.refresh();
+        settle();
+
+        show("alice", StatsFocus.arena("tdm", "castle"));
+
+        assertEquals(List.of("Alice in Team Deathmatch on castle", "played 2, won 2", "Kills: 2"), sent);
+    }
+
+    @Test
+    void anArenaWithoutStatsIsToldSo() {
+        play("tdm", "castle");
+        leaderboards.refresh();
+        settle();
+
+        show("alice", StatsFocus.arena("tdm", "desert"));
+
+        assertEquals(List.of("Team Deathmatch has no desert, only castle"), sent);
     }
 
     @Test

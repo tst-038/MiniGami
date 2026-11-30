@@ -1,0 +1,30 @@
+# The texts of the api's own commands, such as set, unset, add and remove: every plugin's messages fall back to these,
+# so a plugin's own file only needs the keys it wants to word differently.
+edit:
+  here-needs-player: "%prefix%<red>Only a player can use <white>here</white> as a value."
+  bad-value: "%prefix%<red><white>%value%</white> isn't a value; put text in quotes, e.g. <white>\"%value%\"</white>."
+  invalid: "%prefix%<red>Not saved: <white>%file%</white> would have these problems:"
+  problem: "<red> - %problem%"
+  save-failed: "%prefix%<red>Could not save <white>%file%</white>; see the server log."
+  set: "%prefix%<green>Set <white>%key%</white> in <white>%file%</white>."
+  unset: "%prefix%<green>Took <white>%key%</white> out of <white>%file%</white>; its default applies again."
+  # add and remove change one entry of a list; %value%: the entry as typed
+  added: "%prefix%<green>Added <white>%value%</white> to <white>%key%</white> in <white>%file%</white>."
+  removed: "%prefix%<green>Removed <white>%value%</white> from <white>%key%</white> in <white>%file%</white>."
+  not-a-list: "%prefix%<red><white>%key%</white> isn't a list; change it with <white>set</white>."
+  not-in-list: "%prefix%<red><white>%key%</white> has no entry <white>%value%</white>."
+  # /mga messages: %key% is the message's key, such as join.joined or prefix
+  message-unknown: "%prefix%<red>There is no message <white>%key%</white>."
+  message-set: "%prefix%<green>Changed message <white>%key%</white> in <white>%file%</white>."
+  message-unset: "%prefix%<green>Message <white>%key%</white> is back to the default."
+  message-default: "%prefix%<gray>Message <white>%key%</white> already is the default."
+  # %text%: the message as written; click to change it
+  message-text: "<set><hover:show_text:'Click to change'><gold>%key%</gold><gray>: <white>%text%</white></hover></set>"
+  # %preview%: the message as players see it, its placeholders left unfilled
+  message-preview: "<gray> Shown as: </gray>%preview%"
+info:
+  # %key%, %value%; <set> puts its set command in the chat
+  value: "<set><hover:show_text:'Click to change'><gray> - <white>%key%</white>: <yellow>%value%</yellow></hover></set>"
+  value-inherited: "<set><hover:show_text:'Click to change'><dark_gray> - %key%: %value%</hover></set>"
+  # %file%: the file whose values follow
+  config: "%prefix%<gold>%file%</gold><gray>:"

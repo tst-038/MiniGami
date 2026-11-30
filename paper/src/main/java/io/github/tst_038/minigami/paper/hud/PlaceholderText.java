@@ -4,7 +4,6 @@ import java.util.regex.Pattern;
 import me.clip.placeholderapi.PlaceholderAPI;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextReplacementConfig;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.entity.Player;
 
 /** Fills PlaceholderAPI's {@code %placeholders%} in a text for one player. Only load this class when PlaceholderAPI is installed. */
@@ -16,8 +15,8 @@ final class PlaceholderText {
     }
 
     static Component fill(Player player, Component text) {
-        // Expansions answer with legacy colour codes, so their answer is read as such.
+        // Expansions answer with legacy colour codes (hex as §x), so their answer is read as such.
         return text.replaceText(PLACEHOLDERS.replacement((result, builder) ->
-                LegacyComponentSerializer.legacySection().deserialize(PlaceholderAPI.setPlaceholders(player, result.group()))).build());
+                PlaceholderColours.LEGACY.deserialize(PlaceholderAPI.setPlaceholders(player, result.group()))).build());
     }
 }

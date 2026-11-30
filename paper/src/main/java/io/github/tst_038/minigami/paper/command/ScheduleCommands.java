@@ -87,7 +87,9 @@ final class ScheduleCommands {
                         .then(file(editor)
                                 .executes(help)
                                 .then(Edits.set(editor, Kind.SCHEDULE, ScheduleCommands::schedule))
-                                .then(Edits.unset(editor, Kind.SCHEDULE, ScheduleCommands::schedule))));
+                                .then(Edits.unset(editor, Kind.SCHEDULE, ScheduleCommands::schedule))
+                                .then(Edits.add(editor, Kind.SCHEDULE, ScheduleCommands::schedule))
+                                .then(Edits.remove(editor, Kind.SCHEDULE, ScheduleCommands::schedule))));
     }
 
     /** A command on a loaded schedule, for mods. */

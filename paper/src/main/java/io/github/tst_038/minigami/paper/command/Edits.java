@@ -11,7 +11,7 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.function.Function;
 
-/** {@code set <key> <value>}, {@code unset <key>} and {@code delete}, the same for every kind of file. */
+/** {@code set <key> <value>}, {@code unset <key>}, {@code add|remove <key> <value>} and {@code delete}, the same for every kind of file. */
 final class Edits {
 
     private Edits() {
@@ -25,6 +25,16 @@ final class Edits {
 
     static ArgumentBuilder<CommandSourceStack, ?> unset(ConfigEditor editor, Kind kind, Function<CommandContext<CommandSourceStack>, String> id) {
         return EditCommands.unset(context -> editor.keys(kind, id.apply(context)), (sender, context, key) -> editor.unset(sender, kind, id.apply(context), key));
+    }
+
+    static ArgumentBuilder<CommandSourceStack, ?> add(ConfigEditor editor, Kind kind, Function<CommandContext<CommandSourceStack>, String> id) {
+        return EditCommands.add(context -> editor.keys(kind, id.apply(context)), (context, key) -> editor.values(kind, id.apply(context), key),
+                (sender, context, key, value) -> editor.add(sender, kind, id.apply(context), key, value));
+    }
+
+    static ArgumentBuilder<CommandSourceStack, ?> remove(ConfigEditor editor, Kind kind, Function<CommandContext<CommandSourceStack>, String> id) {
+        return EditCommands.remove(context -> editor.listKeys(kind, id.apply(context)), (context, key) -> editor.items(kind, id.apply(context), key),
+                (sender, context, key, value) -> editor.remove(sender, kind, id.apply(context), key, value));
     }
 
     static ArgumentBuilder<CommandSourceStack, ?> delete(ConfigEditor editor, Kind kind, Function<CommandContext<CommandSourceStack>, String> id) {

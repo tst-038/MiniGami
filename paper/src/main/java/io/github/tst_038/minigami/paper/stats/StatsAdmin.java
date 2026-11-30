@@ -2,6 +2,7 @@ package io.github.tst_038.minigami.paper.stats;
 
 import io.github.tst_038.minigami.api.message.Messages;
 import io.github.tst_038.minigami.core.stat.Stat;
+import io.github.tst_038.minigami.core.stat.Stat.Aggregate;
 import io.github.tst_038.minigami.core.storage.Storage;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -11,7 +12,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
+import java.util.stream.Stream;
+
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.command.CommandSender;
 
@@ -19,7 +21,9 @@ import org.bukkit.command.CommandSender;
  * Changes the stored totals by hand: a stat of one player and game raised, lowered or set, and the totals of a player
  * or a game cleared. The matches themselves stay in the history; only the running totals, which are what the stats and boards read, change.
  * A hand edit lands on the game's own row, not on one of its variants, so it shows in the game's totals and board but not in a variant's.
- * It changes the all-time totals only: the weekly and monthly ones, kept per day, count what was played.
+ * It changes the all-time totals only: the weekly and monthly ones, kept per day, and the ones per arena count what was played. A stat that keeps the lowest
+ * or highest, such as a fastest lap, can only be set: its amounts aren't added up. Clearing a player's or a game's totals clears
+ * their best runs too.
  *
  * <p>Call from the server thread.
  */
@@ -44,18 +48,32 @@ public final class StatsAdmin {
         this.logger = logger;
     }
 
-    /** Raises the stat by the amount; a negative amount lowers it. */
+    /** Raises the stat by the amount; a negative amount lowers it. Refused for a stat that keeps the lowest or highest. */
     public void add(CommandSender sender, String playerName, String game, String stat, long amount) {
-        change(sender, playerName, game, stat, "add", (connection, id) -> {
-            adjust(connection, id, game, stat, amount);
-            return current(connection, id, game, stat);
+        if (!knownGame(sender, Optional.of(game)) || !knownStat(sender, game, stat)) {
+            return;
+        }
+        if (view.stat(game, stat).aggregate() != Aggregate.SUM) {
+            messages.send(sender, "stats.admin.not-added-up", Placeholder.unparsed("stat", stat));
+            return;
+        }
+        change(sender, playerName, game, stat, (connection, id, kept) -> {
+            adjust(connection, id, game, kept, amount);
+            return current(connection, id, game, kept);
         });
     }
 
-    /** Makes the stat exactly this, by changing the game's own row by what is missing. */
+    /**
+     * Makes the stat exactly this: by changing the game's own row by what is missing for one that is added up, or for one that
+     * keeps the lowest or highest, by making it this in every row of the game.
+     */
     public void set(CommandSender sender, String playerName, String game, String stat, long amount) {
-        change(sender, playerName, game, stat, "set", (connection, id) -> {
-            adjust(connection, id, game, stat, amount - current(connection, id, game, stat));
+        change(sender, playerName, game, stat, (connection, id, kept) -> {
+            if (kept.aggregate() == Aggregate.SUM) {
+                adjust(connection, id, game, kept, amount - current(connection, id, game, kept));
+            } else {
+                StatRows.replaceTotal(connection, id, game, kept, amount);
+            }
             return amount;
         });
     }
@@ -72,9 +90,9 @@ public final class StatsAdmin {
             }
             var id = found.get().id();
             run(sender, connection -> {
-                delete(connection, "player_totals", "player = ?", id.toString(), game);
-                delete(connection, "player_stat_totals", "player = ?", id.toString(), game);
-                delete(connection, "player_daily_stats", "player = ?", id.toString(), game);
+                for (var table : StatRows.PER_PLAYER) {
+                    delete(connection, table, "player = ?", id.toString(), game);
+                }
                 return null;
             }, () -> {
                 profiles.reload(java.util.Set.of(id));
@@ -90,7 +108,7 @@ public final class StatsAdmin {
             return;
         }
         run(sender, connection -> {
-            for (var table : new String[] {"player_totals", "player_stat_totals", "player_daily_stats"}) {
+            for (var table : StatRows.PER_PLAYER) {
                 try (var delete = connection.prepareStatement("DELETE FROM " + table + " WHERE game = ?" + (variant.isPresent() ? " AND variant = ?" : ""))) {
                     delete.setString(1, game);
                     if (variant.isPresent()) {
@@ -113,7 +131,7 @@ public final class StatsAdmin {
      */
     public CompletableFuture<Void> renameGame(String from, String to) {
         return storage.submit(connection -> {
-            for (var table : new String[] {"matches", "player_totals", "player_stat_totals", "player_daily_stats"}) {
+            for (var table : Stream.concat(Stream.of("matches"), StatRows.PER_PLAYER.stream()).toList()) {
                 try (var update = connection.prepareStatement("UPDATE " + table + " SET game = ? WHERE game = ?")) {
                     update.setString(1, to);
                     update.setString(2, from);
@@ -128,15 +146,12 @@ public final class StatsAdmin {
     }
 
     private interface Edit {
-        long apply(Connection connection, UUID id) throws SQLException;
+        /** @param stat as the game keeps it */
+        long apply(Connection connection, UUID id, Stat stat) throws SQLException;
     }
 
-    private void change(CommandSender sender, String playerName, String game, String stat, String kind, Edit edit) {
-        if (!knownGame(sender, Optional.of(game))) {
-            return;
-        }
-        if (!view.boardStats(game).contains(stat)) {
-            messages.send(sender, "stats.unknown-stat", Placeholder.parsed("game", game), Placeholder.unparsed("stat", stat));
+    private void change(CommandSender sender, String playerName, String game, String stat, Edit edit) {
+        if (!knownGame(sender, Optional.of(game)) || !knownStat(sender, game, stat)) {
             return;
         }
         profiles.find(playerName).whenComplete((found, failure) -> {
@@ -145,15 +160,16 @@ public final class StatsAdmin {
                 return;
             }
             var id = found.get().id();
+            var kept = view.stat(game, stat);
             var result = new long[1];
             run(sender, connection -> {
-                result[0] = edit.apply(connection, id);
+                result[0] = edit.apply(connection, id, kept);
                 return null;
             }, () -> {
                 profiles.reload(java.util.Set.of(id));
                 leaderboards.refresh();
                 messages.send(sender, "stats.admin.changed", Placeholder.unparsed("player", found.get().name()), Placeholder.unparsed("game", game),
-                        Placeholder.unparsed("stat", stat), Formatter.number("amount", result[0]));
+                        Placeholder.unparsed("stat", stat), StatText.amount("amount", kept, result[0]));
             });
         });
     }
@@ -169,6 +185,14 @@ public final class StatsAdmin {
         }, serverThread);
     }
 
+    private boolean knownStat(CommandSender sender, String game, String stat) {
+        var known = view.boardStats(game).contains(stat);
+        if (!known) {
+            messages.send(sender, "stats.unknown-stat", Placeholder.parsed("game", game), Placeholder.unparsed("stat", stat));
+        }
+        return known;
+    }
+
     private boolean knownGame(CommandSender sender, Optional<String> game) {
         if (game.isPresent() && !view.gameIds().contains(game.get())) {
             messages.send(sender, "stats.unknown-game", Placeholder.unparsed("game", game.get()));
@@ -177,19 +201,15 @@ public final class StatsAdmin {
         return true;
     }
 
-    private static boolean isTotal(String stat) {
-        return new Stat(stat).keptByMiniGami();
-    }
-
-    /** The stat summed over the game's variants, as the stats and boards show it. */
-    private static long current(Connection connection, UUID id, String game, String stat) throws SQLException {
-        var sql = isTotal(stat) ? "SELECT COALESCE(SUM(" + stat + "), 0) FROM player_totals WHERE player = ? AND game = ?"
-                : "SELECT COALESCE(SUM(amount), 0) FROM player_stat_totals WHERE player = ? AND game = ? AND stat = ?";
+    /** The stat over the game's variants, as the stats and boards show it. */
+    private static long current(Connection connection, UUID id, String game, Stat stat) throws SQLException {
+        var sql = stat.keptByMiniGami() ? "SELECT COALESCE(SUM(" + stat.id() + "), 0) FROM player_totals WHERE player = ? AND game = ?"
+                : "SELECT COALESCE(" + StatRows.function(stat.aggregate()) + "(amount), 0) FROM player_stat_totals WHERE player = ? AND game = ? AND stat = ?";
         try (var select = connection.prepareStatement(sql)) {
             select.setString(1, id.toString());
             select.setString(2, game);
-            if (!isTotal(stat)) {
-                select.setString(3, stat);
+            if (!stat.keptByMiniGami()) {
+                select.setString(3, stat.id());
             }
             try (var rows = select.executeQuery()) {
                 rows.next();
@@ -198,12 +218,13 @@ public final class StatsAdmin {
         }
     }
 
-    private static void adjust(Connection connection, UUID id, String game, String stat, long delta) throws SQLException {
-        if (!isTotal(stat)) {
+    /** Changes a stat that is added up by the difference, on the game's own row. */
+    private static void adjust(Connection connection, UUID id, String game, Stat stat, long delta) throws SQLException {
+        if (!stat.keptByMiniGami()) {
             StatRows.addTotal(connection, id, game, "", stat, delta);
             return;
         }
-        StatRows.addMatchTotals(connection, id, game, "", stat.equals(Stat.PLAYED) ? delta : 0, stat.equals(Stat.WINS) ? delta : 0, 0, 0, 0, 0);
+        StatRows.addMatchTotals(connection, id, game, "", stat.id().equals(Stat.PLAYED) ? delta : 0, stat.id().equals(Stat.WINS) ? delta : 0, 0, 0, 0, 0);
     }
 
     private static void delete(Connection connection, String table, String where, String player, Optional<String> game) throws SQLException {

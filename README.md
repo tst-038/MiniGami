@@ -121,6 +121,7 @@ for every game under `start:` in `config.yml`, or for one game or variant with `
 | `paint` | Paint the canvas with a brush: every block you hold is a point, painting over another team's block takes it from them. Most blocks wins. | a `canvas` region and a saved map |
 | `king` | Two teams, each with a King. While the King lives, the team respawns; when the King falls, deaths are final. Last team standing wins; at time-up a living King, then more living members, then more kills. | spawns |
 | `item-race` | A long scramble in a huge arena: loot the starter chests, then find the match's one random target item and right click a deposit with it. First player or team to hand it in wins; time up means nobody does. Deaths are final, PvP is on. | spawns, loot containers, a `deposit` region (any number, `deposit-…`), a `border` region if the game sets a border, and a saved map |
+| `race` | Race round a course of checkpoints to the finish, for one lap or more: on foot, in a boat (`vehicle: boat`) or flying with an elytra from the kit. Skipping checkpoints, using the reset item, landing (`reset-on-landing`) or falling (`reset-drop`) puts a racer back at their last checkpoint, boat and all. Three modes (`mode:`): `race`, where finishers place in the order they finished and the others by how far they got; `elimination`, where the racer in last place is out every time the leader completes a lap; and `time-trial`, where racers go as often as they like until the time is up, every finish starting them over, and their fastest run counts. Each racer's best run per arena is kept with its split times: at every checkpoint and lap they see how far ahead (green) or behind (red) their personal best they are, and finishing faster tells them it's a new personal best. Keeps `fastest-lap`, `best-time`, `top-speed`, `finishes` and `laps`. See `boat-race.yml` and `elytra-race.yml`. | spawns behind the finish, `checkpoint-1`, `checkpoint-2`, … regions in order and a `finish` region |
 | `the-wall` | Teams prepare behind walls; the walls drop and a border closes in. | team spawns, `quarter-1`…`quarter-4`, `fighting` and `border` regions, `wall…` regions and a saved map |
 
 `/mg gametype <id> info` lists a game type's phases, settings and what its arenas need.
@@ -173,7 +174,9 @@ such as `@a[distance=..10]`; the sender hears one summary for all of them.
 | `/mg join <game> [variant]` | Join a game |
 | `/mg leave` | Leave your match or queue |
 | `/mg stats [player] [game] [stat]` | Stats |
+| `/mg stats <player> <game> arena <arena>` | Stats on one arena |
 | `/mg leaderboard <game> [stat] [variant]` | Leaderboard |
+| `/mg leaderboard <game> <stat> arena <arena> [variant]` | Leaderboard of one arena |
 | `/mg party invite\|accept\|leave\|kick\|disband\|list` | Parties |
 | `/mg night join\|leave\|standings` | Game nights |
 | `/mg schedule join` | Join the game a schedule just opened |
@@ -189,12 +192,13 @@ such as `@a[distance=..10]`; the sender hears one summary for all of them.
 | `/mg schedule list` · `/mg schedule now\|next <schedule> [game] [variant]`, `start\|skip\|cancel\|pause\|resume <schedule>` | helper · mod |
 | `/mg night start <night>`, `begin`, `next`, `skip`, `pause`, `resume`, `end`, `add <players>` (a selector passes staff over), `team <players> <team>`, `kick <players>` | host |
 | `/mg arena list\|create <id>` · `/mg arena <arena> info\|tp\|spawn\|region\|map` | admin |
-| `/mg game list\|create <id> <gametype> <arena>` · `/mg game <game> info\|set\|unset\|variant\|delete` | admin |
+| `/mg game list\|create <id> <gametype> <arena>` · `/mg game <game> info\|set\|unset\|add\|remove\|variant\|delete` | admin |
 | `/mg gametype list\|<id> info` · `/mga options [gametype]` | admin |
 | `/mg kit list\|save <name>\|delete <name>` · `/mg kit preview <name>` (look without taking) · `/mg kit get <name>` (into an empty inventory, to change and save again) | admin |
 | `/mg night list\|info\|create\|delete\|edit` | admin |
 | `/mg schedule info\|create <id> <game> <when>\|delete\|edit` | admin |
-| `/mg lobby set\|tp` · `/mg config info\|set\|unset <key> [value]` | admin |
+| `/mg lobby set\|tp` · `/mg config info\|set\|unset\|add\|remove <key> [value]` | admin |
+| `add <key> <value>` and `remove <key> <value>` after any `set`/`unset` (config, arena, game, variant, night and schedule `edit`) change one entry of a list, so a long list never has to fit in one command | admin |
 | `/mga messages set <key> <text>\|unset <key>\|info <key>` (any message, `prefix` included; `unset` goes back to the bundled text) | admin |
 | `/mga player <player> snapshot [restore]` | admin |
 | `/mg join <game> <players> [variant]` · `/mg leave <players>` (helper) · `/mg schedule join <schedule> <players>` · `/mg reload` · `/mg doctor [game\|arena]` · `/mg debug` | admin |
@@ -224,6 +228,7 @@ Each line names the arena, the game, the reason and, when a command fixes it, th
 | changes blocks but no saved map | `/mg arena <arena> map save` |
 | changes blocks but WorldEdit isn't installed | install WorldEdit or FastAsyncWorldEdit |
 | fewer spawns than teams (a warning: teams share spawns) | `/mg arena <arena> spawn add` |
+| spawns tagged for no team or role, such as an old team id (a warning: they are no team's own) | `/mg arena <arena> spawn list`, then `spawn remove <number>` and `spawn add <team>` |
 
 When a join fails, players hear whether the game is busy (all its arenas are in use), not ready (no arena is set up for
 it) or can't be played (its file didn't load); staff with `minigami.admin` also get the reasons. Startup and
@@ -249,7 +254,7 @@ for instance `minigami.schedule.join.hour-game-solo`.
 
 ```
 plugins/MiniGami/
-├── config.yml              lobby, HUD (sidebar, boss bar, titles, sounds), match start timer, parties, leaderboards
+├── config.yml              lobby, team palette, name tags, HUD (sidebar, boss bar, titles, sounds), match start timer, parties, leaderboards
 ├── messages/en.yml         every message players see (MiniMessage)
 ├── arenas/<id>/arena.yml   world, spawns, regions, waiting spot (+ saved map)
 ├── games/<id>.yml          one file per game, with its variants
@@ -269,6 +274,127 @@ bundled text. Keys complete as you type. The file keeps its comments, and the me
 
 The example files are only written on the first start, when their folder doesn't exist yet. After that they are yours
 to change or delete.
+
+### Teams and colours
+
+Games with `teams:` hand out the teams of `team-palette` in `config.yml`, in its order: a match with two teams plays red
+against blue. Each entry is a team id and its colour; the id tags spawns (`/mg arena <arena> spawn add <team>`) and names
+the team's text in `messages/en.yml` (`team.<id>`). The default is the 16 dye colours:
+
+```yaml
+team-palette:
+  red: red_dye
+  blue: blue_dye
+  green: green_dye
+  yellow: yellow_dye
+  light_blue: light_blue_dye
+  magenta: magenta_dye
+  # ... white, gray, orange, lime, pink, light_gray, brown, purple, cyan, black
+```
+
+A colour, here and for a role's `color:`, is written as `#rrggbb`, as a text colour (`red`, `dark_blue`, the same as
+`<red>` in MiniMessage), as a dye (`red_dye`, `light_blue_dye`), or as a dye's name that is no text colour (`light_blue`,
+`lime`). Bare `red`, `blue`, `green`, `yellow`, `white`, `gray` and `black` are the text colours, which look different
+from the dyes of the same name. Team names, chat and the sidebar show a team in exactly its colour. The glow and the
+vanilla name above the head only know the 16 text colours, so they show the nearest one no other team of the match has.
+
+A palette has 2 to 16 teams, each id once, in lower case letters, digits, dashes and underscores. Yours replaces the
+default as a whole, so it can also be shorter: no game then makes more teams than it has. A new id needs a name:
+`/mga messages set team.navy Navy`. Leave colour tags out of team names; the name takes the team's colour. Startup and
+`/mg reload` log a warning for a team without a name, a name that sets its own colour, and two teams with the same
+nearest dye.
+
+**Upgrading from 1.7 or earlier.** Teams 1 to 4 keep their ids (`red`, `blue`, `green`, `yellow`); green is now the green dye,
+darker than before. Teams 5 to 16 are new ids: `aqua`, `light_purple`, `gold`, `dark_green`, `dark_blue`, `dark_aqua`,
+`dark_purple`, `dark_gray` and `dark_red` are gone (`white`, `gray` and `black` stay, in the dye colours). So:
+
+- Spawns tagged for an old id are no team's own any more. `/mg doctor` lists the arenas that have them; tag them again.
+  Arenas with untagged spawns, or tagged only for teams 1 to 4 and roles, need nothing.
+- If your `messages/en.yml` still has team names with a colour tag (`team.red: "<red>Red"`), the name keeps that
+  colour. Remove the tag to get the team's colour; the log warns about each one (with the old file, about red, blue,
+  green, yellow, white, gray and black). The old `team.aqua` and the like can go.
+- To keep the old teams, set them as your palette (their names are still in a `messages/en.yml` from before). Their text
+  colours are no dye's, so Domination's points and Shifting Maze's key wool show no team colour with them:
+
+  ```yaml
+  team-palette: { red: red, blue: blue, green: green, yellow: yellow, aqua: aqua, light_purple: light_purple, gold: gold,
+    white: white, dark_green: dark_green, dark_blue: dark_blue, dark_aqua: dark_aqua, dark_purple: dark_purple, gray: gray,
+    dark_gray: dark_gray, black: black, dark_red: dark_red }
+  ```
+
+### Name tags
+
+During a match MiniGami shows its own name above each player's head, in exactly the team colour (the vanilla tag only
+knows the 16 text colours). It looks like the vanilla one: a dark background, faint through walls, dimmed and only seen
+up close while the player sneaks. Who sees it follows the game's `name-tags:` setting (`everyone`, `teammates` or
+`nobody`, a role can set its own; as in vanilla, `teammates` hides a tag from the match's other teams, not from players
+outside the match), and as in vanilla an invisible player's tag shows only to their team and to players in
+spectator mode. Nobody sees their own. The tags are text displays riding the players, never saved with the world, so
+a crash or restart leaves none behind. The vanilla tag is hidden while a match runs and comes back after it.
+
+```yaml
+# config.yml
+player-colours:
+  name-tag: true   # false: no tags of our own; the vanilla tag shows in the nearest of the 16 colours, as in 1.7
+```
+
+Turn it off when another plugin draws the names above heads. Things to know:
+
+- **TAB.** TAB's name tag feature (`scoreboard-teams` in TAB's `config.yml`) puts every player in TAB's own teams and keeps
+  other plugins' teams out, so the vanilla tag shows again next to ours and `teammates` no longer hides tags from the
+  match's other teams. Turn it off for players in a match with its `disable-condition`, for example by the arena worlds, or by
+  MiniGami's `%mg_match_game%`, which is empty outside a match (TAB conditions take PlaceholderAPI placeholders, and
+  `%placeholder%!=` means "not empty"):
+
+  ```yaml
+  # plugins/TAB/config.yml
+  scoreboard-teams:
+    enabled: true
+    disable-condition: '%mg_match_game%!='   # or '%world%=arena_world'
+  ```
+
+  See TAB's wiki, [Nametags](https://github.com/NEZNAMY/TAB/wiki/Feature-guide:-Nametags) (`disable-condition`) and
+  [Conditional placeholders](https://github.com/NEZNAMY/TAB/wiki/Feature-guide:-Conditional-placeholders) (operators,
+  `;` for and, `|` for or).
+- **Tracking range.** A player is seen as far as `entity-tracking-range.players` in `spigot.yml`, a tag as far as
+  `entity-tracking-range.display` (both 128 by default), and a player carrying a tag is sent to others as far as the larger
+  of the two. Keep `display` at or below `players` if you lowered `players`.
+- **Teleports to another world.** A player with something riding them can't be teleported to another world. MiniGami
+  takes the tag off first when it moves a player, but another plugin that sends a match player to another world during the
+  match is refused. `MiniGamiPlayers.isInMatch` tells such a plugin who is in a match.
+
+### Tab list and chat names
+
+```yaml
+# config.yml
+player-colours:
+  tab-list: true   # the name in the tab list, in exactly the team colour; false: left alone
+  chat: true       # the display name, which chat plugins show, in exactly the team colour; false: left alone
+```
+
+During a match, a player in a team gets their tab list name and their display name in the team's exact colour. The text is
+their display name as it is when the match first changes it, so a nickname from another plugin carries over; the colours it
+had are removed and the rest of its styling (bold, italics) stays. The colour follows the team when it changes (a role
+switch, coming back after a quit, a team formed later), and stays while the player is out and watching, as the vanilla team
+colour does. When the player leaves, the match ends or the server stops the match, they get back exactly what they had. A
+name another plugin sets during the match, such as `/nick`, is left alone when the match ends.
+
+Turn a part off when another plugin owns it. Things to know:
+
+- **TAB.** TAB's `tablist-name-formatting` feature sets the tab list name itself and would replace ours. Turn it off for match
+  players with its `disable-condition` in TAB's `config.yml` (the default is `'%world%=disabledworld'`), for example
+  `'%mg_match_game%!='`, or set `player-colours.tab-list: false` and let TAB colour the tab list. See TAB's wiki,
+  [Tablist name formatting](https://github.com/NEZNAMY/TAB/wiki/Feature-guide:-Tablist-name-formatting).
+- **Chat plugins.** MiniGami sets the player's display name; a chat plugin shows it if its format uses it, such as
+  `{DISPLAYNAME}` in EssentialsChat's `format` in its `config.yml`. A format that uses the real name (`{USERNAME}`, `%player_name%`)
+  ignores it: use the display name there, or `%mg_match_team-colour%` (below) in front of the name, or set `chat: false`.
+- **Essentials nicknames.** Essentials sets the display name and tab list name on join and `/nick`. Both are given back to
+  what they were when the match ends; a `/nick` during the match is kept.
+- Vanilla death messages, the glow outline and the vanilla name above the head (with `name-tag: false`) are built from the
+  scoreboard team and keep the nearest of the 16 legacy colours.
+- **Other scoreboards.** The vanilla tag is hidden through the match's scoreboard teams, which MiniGami also puts on the
+  boards it shows (its own sidebar and boards claimed through its API). A viewer that another plugin gave a scoreboard of
+  its own sees the vanilla tag under ours.
 
 ## Game nights
 
@@ -310,6 +436,10 @@ rewards:
   draw: team                      # or player
 ```
 
+Change the games one at a time with `/mg schedule edit <schedule> add games spleef` (or `add games { game: spleef, variant: decay }`)
+and `remove games spleef`; tab completion offers the games, and for `remove` the entries the list has. `add` and `remove`
+work the same on every list setting.
+
 A reward is an `item` (with an `amount`), a `command` (run from the console, `%player%` is the winner; it needs a `name`)
 or a `saved` item: one saved with `/mga loot save <name>`, for what `item` can't describe, such as a crate key or an item
 with its own name and enchantments. A saved item takes an `amount` and a `name` too, is given as it is when the reward is
@@ -335,8 +465,10 @@ Any waiting match, scheduled or not, also starts with `/mg match <match> start` 
 
 ## Stats and placeholders
 
-MiniGami keeps `wins`, `played`, `kills` and `deaths` per game and per variant. Check them with `/mg stats` and
-`/mg leaderboard`.
+MiniGami keeps `wins`, `played`, `kills` and `deaths` per game and per variant, and games keep their own, such as a race's
+fastest lap. Check them with `/mg stats` and `/mg leaderboard`. A stat that keeps a best, such as a time or a top speed,
+keeps the best ever rather than adding up, and its leaderboard ranks it the right way round (the lowest time first).
+Every stat is kept per arena too, since a time only compares on the same map: add `arena <arena>` to either command.
 
 With PlaceholderAPI installed:
 
@@ -347,7 +479,9 @@ With PlaceholderAPI installed:
 | `%mg_top_<game>[_<variant>]_<stat>_<place>_name%` / `…_value%` | A place on the leaderboard |
 | `%mg_weekly_top_<game>[_<variant>]_<stat>_<place>_name%` / `…_value%` | A place on the leaderboard of this week (from Monday), in the server's time |
 | `%mg_monthly_top_<game>[_<variant>]_<stat>_<place>_name%` / `…_value%` | A place on the leaderboard of this month |
+| `%mg_arena_<arena>_stat_…%` / `%mg_arena_<arena>_top_…%` | As above, on that arena only, of all time |
 | `%mg_match_<value>%` | A value of the viewer's match, such as `%mg_match_time%` |
+| `%mg_match_team-colour%` | The colour of the viewer's team as `#rrggbb`, empty outside a team, for plugins that colour text themselves |
 | `%mg_match_<role>%` / `%mg_match_<role>-out%` | Members of a role of the game who are alive / out, such as `%mg_match_hider%` and `%mg_match_hider-out%` |
 | `%mg_night_<value>%` | A value of the running game night, such as `%mg_night_place%` |
 
@@ -465,7 +599,7 @@ setup.selection(player, "hill").ifPresentOrElse(hill -> {
 
 ### Commands that edit your files
 
-`io.github.tst_038.minigami.api.config` and `api.command` give your plugin the `set`/`unset`/`info` commands MiniGami has,
+`io.github.tst_038.minigami.api.config` and `api.command` give your plugin the `set`/`unset`/`add`/`remove`/`info` commands MiniGami has,
 for its own config and messages, so admins set everything up in game the same way everywhere:
 
 - `FileEditor(folder, messages, fileIo, serverThread, reload, logger)` is the one write path: `edit(sender, file, change, check)`
@@ -474,18 +608,19 @@ for its own config and messages, so admins set everything up in game the same wa
   `FileEditor.Refusal(messageKey, tags...)` to refuse with a message of yours, or `IllegalArgumentException` to show a problem.
   `set(sender, file, key, text, check)` reads the text as YAML (`5`, `[a, b]`, `{ y: 0 }`, quotes for text, `here` for the
   player's location), makes a single value a list of one where your loader wants a list, and `unset` takes a key out.
+  `add(sender, file, key, text, check)` puts one value at the end of a key's list (starting it if missing) and `remove` takes the
+  first entry matching the text off it, so lists longer than a chat line can be edited.
 - `EditableFile(fileEditor, "config.yml", check)` is one file to edit by command; hand it each load with
   `loaded(config, YamlFiles.keys(config, reader), problems)` so keys and values complete from what your `ConfigReader` asked for.
 - `MessageEditor(fileEditor, messages, "messages/en.yml", bundled)` sets, unsets and shows texts of your messages file; only keys
   it has can be set.
 - `EditCommands.config("config", file, "/myplugin config set ")` and `EditCommands.messages("messages", messageEditor,
-  "/myplugin messages set ")` are the Brigadier nodes; add your permission with `.requires(...)`. `EditCommands.set`/`unset` build
-  the bare nodes for files of your own kind.
+  "/myplugin messages set ")` are the Brigadier nodes; add your permission with `.requires(...)`. `EditCommands.set`/`unset`/`add`/`remove`
+  build the bare nodes for files of your own kind.
 
-Your `messages` need the keys these send: `edit.invalid`, `edit.problem`, `edit.save-failed`, `edit.here-needs-player`,
-`edit.bad-value`, `edit.set`, `edit.unset`, `info.config`, `info.value`, `info.value-inherited`, and for messages
-`edit.message-unknown`, `edit.message-set`, `edit.message-unset`, `edit.message-default`, `edit.message-text` and
-`edit.message-preview`; MiniGami's `messages/en.yml` shows their placeholders.
+The texts these send (`edit.set`, `edit.invalid`, `info.value`, `edit.message-set`, ...) come with the api, in
+`api-messages.yml` next to `Messages`, so your messages file needs none of them; put a key in it only to word that text
+differently, with the same placeholders. `%prefix%` is your own prefix.
 
 ```java
 var files = new FileEditor(getDataPath(), messages, task -> getServer().getAsyncScheduler().runNow(this, t -> task.run()),

@@ -161,6 +161,57 @@ class StatsRecorderTest {
     }
 
     @Test
+    void aStatThatKeepsTheBestKeepsTheBestOverMatchesAndDays() {
+        var lap = Stat.lowest("fastest-lap", Stat.Unit.MILLIS);
+        var speed = Stat.highest("top-speed", Stat.Unit.HUNDREDTHS);
+        for (var amounts : List.of(Map.of(lap, 41_000L, speed, 950L), Map.of(lap, 39_500L, speed, 900L), Map.of(lap, 40_000L, speed, 1200L))) {
+            recorder.record(new MatchRecord("race", "boat-race", Optional.empty(), "track", START, START.plusSeconds(90),
+                    new MatchResult(List.of(new Placement(1, List.of(alice)))), List.of(new Entry(alice, Optional.empty(), false, amounts)))).join();
+        }
+
+        assertEquals(List.of("alice fastest-lap 39500 lowest millis", "alice top-speed 1200 highest hundredths"),
+                withNames(rows("SELECT player, stat, amount, aggregate, unit FROM player_stat_totals ORDER BY stat")));
+        assertEquals(List.of("alice fastest-lap 39500 lowest millis", "alice top-speed 1200 highest hundredths"),
+                withNames(rows("SELECT player, stat, amount, aggregate, unit FROM player_daily_stats WHERE stat LIKE '%-%' ORDER BY stat")));
+    }
+
+    @Test
+    void statsPlayedAndWinsAreKeptPerArenaTheWayEachStatCombines() {
+        var lap = Stat.lowest("fastest-lap", Stat.Unit.MILLIS);
+        for (var arena : List.of("short", "long", "long")) {
+            recorder.record(new MatchRecord("race", "boat-race", Optional.empty(), arena, START, START.plusSeconds(90),
+                    new MatchResult(List.of(new Placement(1, List.of(alice)))),
+                    List.of(new Entry(alice, Optional.empty(), false, Map.of(lap, arena.equals("short") ? 20_000L : 60_000L, KILLS, 1L))))).join();
+        }
+
+        assertEquals(List.of("alice long fastest-lap 60000 lowest", "alice long kills 2 sum", "alice long played 2 sum", "alice long wins 2 sum",
+                        "alice short fastest-lap 20000 lowest", "alice short kills 1 sum", "alice short played 1 sum", "alice short wins 1 sum"),
+                withNames(rows("SELECT player, arena, stat, amount, aggregate FROM player_arena_stats ORDER BY arena, stat")));
+    }
+
+    @Test
+    void matchesAlreadyPlayedAreCountedPerArenaWhenTheTableIsAdded() {
+        storage.close();
+        oldDatabase(folder.resolve("old.db"), 8, """
+                INSERT INTO matches (id, gametype, game, variant, arena, started_at, ended_at) VALUES (1, 'race', 'boat-race', '', 'track', 1, 2);
+                INSERT INTO matches (id, gametype, game, variant, arena, started_at, ended_at) VALUES (2, 'race', 'boat-race', '', 'track', 1, 2);
+                INSERT INTO match_players (match_id, player, team, place, left_match) VALUES (1, 'alice', NULL, 1, 0);
+                INSERT INTO match_players (match_id, player, team, place, left_match) VALUES (2, 'alice', NULL, 2, 0);
+                INSERT INTO match_stats (match_id, player, stat, amount) VALUES (1, 'alice', 'fastest-lap', 41000);
+                INSERT INTO match_stats (match_id, player, stat, amount) VALUES (2, 'alice', 'fastest-lap', 39000);
+                INSERT INTO match_stats (match_id, player, stat, amount) VALUES (1, 'alice', 'laps', 3);
+                INSERT INTO match_stats (match_id, player, stat, amount) VALUES (2, 'alice', 'laps', 3);
+                INSERT INTO player_stat_totals VALUES ('alice', 'boat-race', '', 'fastest-lap', 39000, 'lowest', 'millis')""");
+        storage = new SqliteStorage(folder.resolve("old.db"), new Migrations(getClass().getClassLoader(), "storage/sqlite"), "Test storage",
+                Logger.getLogger(getClass().getName()));
+
+        assertEquals(List.of("alice track fastest-lap 39000 lowest millis", "alice track laps 6 sum count", "alice track played 2 sum count",
+                        "alice track wins 1 sum count"),
+                rows("SELECT player, arena, stat, amount, aggregate, unit FROM player_arena_stats ORDER BY stat"),
+                "the lowest lap, as the totals say it combines; laps, without a totals row, added up");
+    }
+
+    @Test
     void aParticipantWithoutAPlaceIsPlayedButNotPlaced() {
         var record = new MatchRecord("build-battle", "build-battle", Optional.empty(), "build", START, START.plusSeconds(30),
                 new MatchResult(List.of(new Placement(1, List.of(alice)))),
@@ -188,7 +239,7 @@ class StatsRecorderTest {
 
         assertEquals(List.of("last-standing spleef  snow"), rows("SELECT gametype, game, variant, arena FROM matches"));
         assertEquals(List.of("alice spleef  3 2 3 4 0 90"), rows("SELECT * FROM player_totals"), "the same game under two types adds up");
-        assertEquals(List.of("alice spleef  kills 5"), rows("SELECT * FROM player_stat_totals"));
+        assertEquals(List.of("alice spleef  kills 5 sum count"), rows("SELECT * FROM player_stat_totals"));
     }
 
     /** Opens a database at an old schema version and runs the statements in it. */

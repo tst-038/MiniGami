@@ -20,6 +20,7 @@ import io.github.tst_038.minigami.paper.arena.Arena;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.bukkit.Location;
@@ -202,6 +203,29 @@ class HostingChecksTest {
         // Without teams set, or without spawns (another finding), there is nothing to warn about.
         assertEquals(List.of(), check(new TeamSpawnsCheck(), new Hosting(arena(2, List.of(), true), NEEDY, 4, false, false)));
         assertEquals(List.of(), check(new TeamSpawnsCheck(), new Hosting(arena(0, List.of(), true), NEEDY, 4, true, false)));
+    }
+
+    @Test
+    void spawnsTaggedForNoTeamOrRoleAreAWarningPerTag() {
+        var arena = new Arena("example", null, List.of(tagged(Optional.of("red")), tagged(Optional.of("aqua")), tagged(Optional.of("seeker")),
+                tagged(Optional.of("aqua")), tagged(Optional.of("dark_blue")), tagged(Optional.empty())),
+                Optional.empty(), Optional.empty(), Map.of(), Optional.empty());
+        var known = Set.of("red", "blue", "seeker");
+
+        var findings = check(new TeamSpawnsCheck(), new Hosting(arena, NEEDY, 2, true, false, List.of(), true, false, List.of(), known));
+
+        assertEquals(List.of("unknown-spawn-team", "unknown-spawn-team"), findings.stream().map(Finding::code).toList());
+        assertEquals(List.of(Map.of("team", "aqua", "spawns", "2"), Map.of("team", "dark_blue", "spawns", "1")),
+                findings.stream().map(Finding::values).toList());
+        assertEquals(Optional.of("/mga arena example spawn list"), findings.getFirst().fix());
+        assertTrue(Diagnosis.run("needy", "example", new Hosting(arena, NEEDY, 2, true, false, List.of(), true, false, List.of(), known),
+                List.of(new TeamSpawnsCheck())).isReady());
+        // A game without teams or roles has no tags to know: they mean nothing to it.
+        assertEquals(List.of(), check(new TeamSpawnsCheck(), new Hosting(arena, NEEDY, 6, false, false, List.of(), true, false, List.of(), Set.of())));
+    }
+
+    private static Arena.Spawn tagged(Optional<String> team) {
+        return new Arena.Spawn(new Location(null, 0, 64, 0), team);
     }
 
     private static Hosting looting(List<LootPoint> points) {

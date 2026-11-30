@@ -1,0 +1,150 @@
+package io.github.tst_038.minigami.race;
+
+import io.github.tst_038.minigami.api.feature.MatchContext;
+import io.github.tst_038.minigami.core.roster.Participant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.util.Vector;
+
+/**
+ * One race, shared by the features of its phases: the course, each racer with their best run on it, and their boats. Made
+ * fresh for every match.
+ */
+final class RaceRun {
+
+    /** How long to keep trying to make a racer glide again after being sent back: a second, for the client to catch up. */
+    private static final int GLIDE_TRIES = 20;
+
+    private final RaceSettings settings;
+    private final Map<UUID, Racer> racers = new HashMap<>();
+    private final Optional<Boats> boats;
+    private Course course;
+
+    RaceRun(RaceSettings settings) {
+        this.settings = settings;
+        this.boats = settings.vehicle() == RaceSettings.Vehicle.BOAT ? Optional.of(new Boats()) : Optional.empty();
+    }
+
+    /**
+     * Lays out the course and lines up everyone in the match where they stand, as the race starts, and looks up their best runs
+     * on it to compare with once they are read.
+     */
+    void begin(MatchContext context) {
+        course = Course.of(context.regions(Course.CHECKPOINT), context.region(Course.FINISH).orElseThrow());
+        long now = context.clock().elapsedTicks();
+        for (var player : context.players()) {
+            racers.put(player.getUniqueId(), new Racer(progress(now), spotOf(player)));
+        }
+        context.bestRuns(List.copyOf(racers.keySet()))
+                .thenAccept(bests -> bests.forEach((id, best) -> racer(id).ifPresent(racer -> racer.splits().compareWith(best))));
+    }
+
+    RaceSettings settings() {
+        return settings;
+    }
+
+    Course course() {
+        return course;
+    }
+
+    Optional<Boats> boats() {
+        return boats;
+    }
+
+    Optional<Racer> racer(UUID id) {
+        return Optional.ofNullable(racers.get(id));
+    }
+
+    /** A racer still on the course, who hasn't finished. */
+    Optional<Racer> racing(UUID id) {
+        return racer(id).filter(racer -> !racer.progress().finished());
+    }
+
+    /** Everyone who lined up at the start. */
+    Set<UUID> ids() {
+        return Set.copyOf(racers.keySet());
+    }
+
+    /**
+     * Starts the racer over from where they started on tick {@code now}, with a run of their own again, compared with the
+     * fastest they had; for a race of more runs than one.
+     */
+    void startOver(Player player, long now) {
+        racer(player.getUniqueId()).ifPresent(racer -> {
+            var next = racer.startOver(progress(now));
+            racers.put(player.getUniqueId(), next);
+            put(player, next.checkpoint());
+        });
+    }
+
+    /** Whether everyone still in the match has finished. */
+    boolean allFinished(MatchContext context) {
+        return context.roster().alive().stream().map(Participant::id).allMatch(id -> racing(id).isEmpty());
+    }
+
+    /** How the racer stands among all racers, from 1: of those as far along, whoever got there first is ahead. */
+    int place(UUID id) {
+        var progress = racers.get(id).progress();
+        return 1 + (int) racers.values().stream().filter(other -> Progress.AHEAD_FIRST.compare(other.progress(), progress) < 0).count();
+    }
+
+    int racers() {
+        return racers.size();
+    }
+
+    /**
+     * Puts a racer back where they last passed a gate that counted, in their boat if they race in one, and still. One who
+     * was flying glides again once the client has them there: until then the server still has them where they were, which
+     * may be on the ground, and stops a glide begun now on the next tick.
+     */
+    void sendBack(Player player) {
+        racer(player.getUniqueId()).ifPresent(racer -> {
+            boolean wasFlying = racer.hasFlown() && wearsElytra(player);
+            put(player, racer.checkpoint());
+            racer.interrupt();
+            if (wasFlying) {
+                racer.glideAgain(GLIDE_TRIES);
+            }
+        });
+    }
+
+    /** Puts the racer at this spot, in their boat if they race in one, and still. */
+    private void put(Player player, Location to) {
+        boats.ifPresentOrElse(all -> all.seat(player, to), () -> player.teleport(to));
+        player.setVelocity(new Vector());
+        player.setFallDistance(0);
+    }
+
+    private Progress progress(long start) {
+        return new Progress(course.gates().size(), settings.laps(), settings.missable(), start);
+    }
+
+    /** Starts the glide of a racer who should glide again; called every tick. */
+    void resumeGliding(Player player, Racer racer) {
+        if (player.isGliding()) {
+            racer.glides();
+        } else if (racer.wantsToGlide() && wearsElytra(player)) {
+            player.setGliding(true);
+        }
+    }
+
+    /** Where a racer is, as the spot to send them back to: their boat's place if they sit in one, facing where they look. */
+    static Location spotOf(Player player) {
+        var at = player.getVehicle() == null ? player.getLocation() : player.getVehicle().getLocation();
+        at.setYaw(player.getLocation().getYaw());
+        at.setPitch(0);
+        return at;
+    }
+
+    private static boolean wearsElytra(Player player) {
+        return player.getInventory().getItem(EquipmentSlot.CHEST).getType() == Material.ELYTRA;
+    }
+}

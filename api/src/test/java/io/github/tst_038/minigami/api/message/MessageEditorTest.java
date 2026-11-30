@@ -39,8 +39,11 @@ class MessageEditorTest {
     }
 
     @Test
-    void theKeysAreTheBundledAndTheAdminsTexts() {
-        assertEquals(List.of("join.full", "join.joined", "prefix"), List.copyOf(editor.keys()));
+    void theKeysAreTheBundledTheAdminsAndTheApisTexts() {
+        var keys = editor.keys();
+
+        assertTrue(keys.containsAll(List.of("join.full", "join.joined", "prefix", "edit.set", "edit.message-set")));
+        assertEquals(List.of("join.full", "join.joined", "prefix"), keys.stream().filter(key -> !key.startsWith("edit.") && !key.startsWith("info.")).toList());
     }
 
     @Test
@@ -69,6 +72,23 @@ class MessageEditorTest {
 
         editor.unset(Audience.empty(), "join.joined");
         assertFalse(written().contains("join"));
+        assertEquals(1, reloads.size());
+    }
+
+    @Test
+    void aKeyTheConfigAsksForCanBeSetThoughNoFileHasIt() throws Exception {
+        var bundled = yaml("team:\n  red: Red\n");
+        var logger = Logger.getAnonymousLogger();
+        var messages = new Messages(bundled, logger);
+        var withTeams = new MessageEditor(new FileEditor(folder, messages, Runnable::run, Runnable::run, reloads::add, logger), messages, FILE, bundled,
+                () -> List.of("team.red", "team.navy"));
+
+        withTeams.set(Audience.empty(), "team.navy", "Navy");
+        withTeams.set(Audience.empty(), "team.teal", "Teal");
+
+        assertEquals(List.of("team.navy", "team.red"), withTeams.keys().stream().filter(key -> !key.startsWith("edit.") && !key.startsWith("info.")).toList());
+        assertEquals("Navy", written().getString("team.navy"));
+        assertFalse(written().contains("team.teal"));
         assertEquals(1, reloads.size());
     }
 

@@ -35,6 +35,7 @@ import io.github.tst_038.minigami.hideandseek.HideAndSeek;
 import io.github.tst_038.minigami.laststanding.LastStanding;
 import io.github.tst_038.minigami.poleduel.PoleDuel;
 import io.github.tst_038.minigami.paint.Paint;
+import io.github.tst_038.minigami.race.Race;
 import io.github.tst_038.minigami.shiftingmaze.ShiftingMaze;
 import io.github.tst_038.minigami.stats.combat.CombatStats;
 import io.github.tst_038.minigami.teamdeathmatch.TeamDeathmatch;
@@ -58,7 +59,7 @@ final class BuiltIns {
 
     /** @param isItem whether a material is an obtainable item; needs the server's registry, so tests pass a fake */
     static List<GameType> gametypes(Predicate<Material> isItem) {
-        return List.of(new LastStanding(), new BuildBattle(), new TeamDeathmatch(), new HideAndSeek(), new Domination(), new TheWall(), new ShiftingMaze(), new PoleDuel(), new Paint(), new King(), new ItemRace(isItem));
+        return List.of(new LastStanding(), new BuildBattle(), new TeamDeathmatch(), new HideAndSeek(), new Domination(), new TheWall(), new ShiftingMaze(), new PoleDuel(), new Paint(), new King(), new ItemRace(isItem), new Race());
     }
 
     /**

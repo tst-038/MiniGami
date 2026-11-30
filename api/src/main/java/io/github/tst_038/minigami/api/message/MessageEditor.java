@@ -3,9 +3,11 @@ package io.github.tst_038.minigami.api.message;
 import io.github.tst_038.minigami.api.config.ConfigValues;
 import io.github.tst_038.minigami.api.config.FileEditor;
 import io.github.tst_038.minigami.api.config.FileEditor.Refusal;
+import java.util.Collection;
 import java.util.List;
 import java.util.SortedSet;
 import java.util.TreeSet;
+import java.util.function.Supplier;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -17,11 +19,9 @@ import org.bukkit.configuration.file.YamlConfiguration;
  * A plugin's messages file edited by command: {@code set <key> <text>} (MiniMessage or legacy colour codes), {@code unset <key>}
  * back to the bundled text, and {@code info <key>} with the text as written and as players see it (see
  * {@link io.github.tst_038.minigami.api.command.EditCommands#messages}). Only keys the bundled file or the admin's has can be set,
- * {@code prefix} among them. Written through {@link FileEditor}, so the plugin reloads afterwards and its {@link Messages} with it.
+ * {@code prefix} among them, and those the plugin's config asks for, such as the name of a team it adds. Written through {@link FileEditor}, so the plugin reloads afterwards and its {@link Messages} with it.
  *
- * <p>Besides {@link FileEditor}'s, the plugin's messages need {@code edit.message-unknown}, {@code edit.message-default}
- * ({@code %key%}), {@code edit.message-set}, {@code edit.message-unset} ({@code %key%}, {@code %file%}), {@code edit.message-text}
- * ({@code %key%}, {@code %text%}, {@code <set>}) and {@code edit.message-preview} ({@code %preview%}).
+ * <p>Its texts, such as {@code edit.message-set}, come with the api like {@link FileEditor}'s, and can be set like any other.
  */
 public final class MessageEditor {
 
@@ -29,6 +29,7 @@ public final class MessageEditor {
     private final Messages messages;
     private final String file;
     private final ConfigurationSection bundled;
+    private final Supplier<? extends Collection<String>> asked;
 
     /**
      * @param messages the plugin's messages, as loaded from the file
@@ -36,16 +37,26 @@ public final class MessageEditor {
      * @param bundled the file as the plugin ships it, whose texts apply where the admin's has none
      */
     public MessageEditor(FileEditor editor, Messages messages, String file, ConfigurationSection bundled) {
+        this(editor, messages, file, bundled, List::of);
+    }
+
+    /**
+     * @param asked keys the plugin's config, as currently loaded, needs a text for though neither file may have one, such as
+     *     {@code team.navy} for a team it adds; full paths. Any thread.
+     */
+    public MessageEditor(FileEditor editor, Messages messages, String file, ConfigurationSection bundled, Supplier<? extends Collection<String>> asked) {
         this.editor = editor;
         this.messages = messages;
         this.file = file;
         this.bundled = bundled;
+        this.asked = asked;
     }
 
-    /** Every key that has a text, nested ones as full paths such as {@code join.joined}. Any thread. */
+    /** Every key that has a text or is asked for, nested ones as full paths such as {@code join.joined}. Any thread. */
     public SortedSet<String> keys() {
         var keys = new TreeSet<>(messages.keys());
         bundled.getKeys(true).stream().filter(bundled::isString).forEach(keys::add);
+        keys.addAll(asked.get());
         return keys;
     }
 

@@ -3,19 +3,20 @@ package io.github.tst_038.minigami.paper.night;
 import io.github.tst_038.minigami.api.message.Messages;
 import io.github.tst_038.minigami.gamenight.night.Night;
 import io.github.tst_038.minigami.gamenight.standings.Standings.Standing;
-import io.github.tst_038.minigami.paper.game.TeamSetup;
+import io.github.tst_038.minigami.paper.game.TeamPalette;
+import io.github.tst_038.minigami.paper.hud.PlaceholderColours;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Server;
 import org.bukkit.entity.Player;
 
@@ -27,10 +28,13 @@ public final class NightReport {
 
     private final Server server;
     private final Messages messages;
+    private final Supplier<TeamPalette> palette;
 
-    public NightReport(Server server, Messages messages) {
+    /** @param palette the teams games hand out, as currently loaded */
+    public NightReport(Server server, Messages messages, Supplier<TeamPalette> palette) {
         this.server = server;
         this.messages = messages;
+        this.palette = palette;
     }
 
     String playerName(UUID id) {
@@ -41,12 +45,14 @@ public final class NightReport {
     /** Whoever the id scores for: the player, or the night team. */
     Component label(Night night, String id) {
         return night.template().teams().solo() ? Component.text(playerName(UUID.fromString(id)))
-                : messages.render("night.team-name", Placeholder.component("team", messages.render("team." + colour(id))));
+                : messages.render("night.team-name", Placeholder.component("team", team(id)));
     }
 
-    /** The in-game team colour of a night team, handed out in the same order as in matches. */
-    private static String colour(String id) {
-        return TeamSetup.IDS.get((Integer.parseInt(id) - 1) % TeamSetup.IDS.size());
+    /** A night team by its number, as the palette team handed out at that place in matches, in its colour. */
+    private Component team(String id) {
+        var teams = palette.get();
+        var index = (Integer.parseInt(id) - 1) % teams.size();
+        return messages.render("team." + teams.id(index)).colorIfAbsent(teams.colour(index));
     }
 
     /** Like {@link #label}, with the members of a night team. */
@@ -60,7 +66,7 @@ public final class NightReport {
     }
 
     String legacy(Component text) {
-        return LegacyComponentSerializer.legacySection().serialize(text);
+        return PlaceholderColours.LEGACY.serialize(text);
     }
 
     /** How many games are behind the night: played or skipped. */

@@ -25,9 +25,18 @@ public interface GameType {
 
     /**
      * Features per phase id that are part of the game itself; phases without an entry have none.
-     * Asked once per match, so features made here may share state across the phases of that match.
+     * Made fresh for every match (see {@link #rules}), so features made here may share state across the phases of that match.
      */
     Map<String, List<Feature>> features();
+
+    /**
+     * What one match plays by, asked once per match: by default this game's {@link #features} and {@link #winCondition}.
+     * A game whose win condition goes by what its features keep track of makes both here, sharing that, and answers
+     * the other two from it.
+     */
+    default MatchRules rules() {
+        return new MatchRules(features(), winCondition());
+    }
 
     /** Features listed under this id instead of a phase are enabled once the match is about to begin, with the start timer, before any team exists. */
     String STARTING = "starting";
@@ -73,7 +82,7 @@ public interface GameType {
         return false;
     }
 
-    /** A fresh one per match. */
+    /** A fresh one per match (see {@link #rules}). */
     WinCondition winCondition();
 
     /**

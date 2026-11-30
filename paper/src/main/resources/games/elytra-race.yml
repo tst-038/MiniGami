@@ -1,0 +1,52 @@
+# Everyone flies a course of checkpoints with an elytra and rockets, and the first through the finish wins. Those who
+# don't finish rank by how far they got. Who lands, or skips a checkpoint, goes back to the last one they passed and flies on.
+# The arena needs: spawns on a platform from which to jump (/mga arena example spawn add), the checkpoints in order as
+# regions checkpoint-1, checkpoint-2 and so on (/mga arena example region checkpoint-1 set), such as rings in the air, and a
+# region called finish (/mga arena example region finish set).
+gametype: race
+name: "<light_purple>Elytra Race"
+# race: the first through the finish wins. See the time-trial variant below.
+mode: race
+min-players: 2
+max-players: 12
+# Players wait in the arena; set a lobby (/mga lobby set) and use "lobby" to keep them out of it until the start.
+waiting: arena
+arenas: [example]
+laps: 1
+# The most the race lasts; who hasn't finished by then ranks by how far they got.
+play-seconds: 300
+# Once someone finishes, the others have this long to finish too (0 = until play-seconds is up).
+finish-seconds: 30
+# How many checkpoints a racer may skip in one go before being sent back to the last one they passed (1 = none).
+# A ring is easy to fly past: here a racer who skips one isn't sent back yet and can turn round for it.
+missed-checkpoints: 2
+# Touching the ground after flying puts a racer back at their last checkpoint, gliding again.
+reset-on-landing: true
+# Right click this item to go back to the last checkpoint.
+reset-item: red_dye
+features:
+  racing:
+    kit: { items: [elytra unbreakable, firework_rocket 64] }
+    no-damage: {}
+    no-hunger: {}
+hud:
+  sidebar:
+    racing:
+      - ""
+      - "<gray>Time: <yellow>%time%"
+      - "<gray>Checkpoint: %checkpoint%"
+      - "<gray>Place: %place%"
+      - "<gray>Finish closes: <yellow>%finish%"
+variants:
+  time-trial:
+    # Five minutes to set the fastest flight: every finish starts you over from the start, and your fastest run counts.
+    name: "<light_purple>Elytra Race <gray>(Time Trial)"
+    mode: time-trial
+    min-players: 1
+    hud:
+      sidebar:
+        racing:
+          - ""
+          - "<gray>Time: <yellow>%time%"
+          - "<gray>Checkpoint: %checkpoint%"
+          - "<gray>Place: %place%"

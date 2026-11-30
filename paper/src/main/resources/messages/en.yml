@@ -162,24 +162,25 @@ match:
     added-several: "%prefix%<green>Added <white>%count%</white> of %total% players to <white>%match%</white>."
     kicked-several: "%prefix%<green>Kicked <white>%count%</white> of %total% players from <white>%match%</white>."
 
-# Team names by id; teams are handed out in this order, and the id is also the team's colour.
+# Team names by id, one for each team of team-palette in config.yml. Leave the colour out, so each name shows in
+# its team's colour from the palette.
 team:
-  red: "<red>Red"
-  blue: "<blue>Blue"
-  green: "<green>Green"
-  yellow: "<yellow>Yellow"
-  aqua: "<aqua>Aqua"
-  light_purple: "<light_purple>Pink"
-  gold: "<gold>Orange"
-  white: "<white>White"
-  dark_green: "<dark_green>Dark Green"
-  dark_blue: "<dark_blue>Dark Blue"
-  dark_aqua: "<dark_aqua>Teal"
-  dark_purple: "<dark_purple>Purple"
-  gray: "<gray>Gray"
-  dark_gray: "<dark_gray>Dark Gray"
-  black: "<black>Black"
-  dark_red: "<dark_red>Dark Red"
+  red: "Red"
+  blue: "Blue"
+  green: "Green"
+  yellow: "Yellow"
+  light_blue: "Light Blue"
+  magenta: "Magenta"
+  white: "White"
+  gray: "Gray"
+  orange: "Orange"
+  lime: "Lime"
+  pink: "Pink"
+  light_gray: "Light Gray"
+  brown: "Brown"
+  purple: "Purple"
+  cyan: "Cyan"
+  black: "Black"
 
 hide-and-seek:
   # When the hunted get their head start; worded for any roles, such as infection's. %seconds%: how long it lasts
@@ -249,6 +250,42 @@ item-race:
   # HUD lines (%item%, %item1% to %item5%) for one target; handed in or still to find
   entry-done: "<green>✔ <strikethrough>%item%"
   entry-open: "<white>%item%"
+race:
+  # When the race starts. %laps%: laps to ride, %checkpoints%: checkpoints in a lap
+  go: "%prefix%<green>Go! <gray>%laps% lap(s), %checkpoints% checkpoint(s) a lap. Pass them in order."
+  # Action bar on passing a checkpoint. %checkpoint%: which one, %checkpoints%: how many a lap has, %delta%: how the racer
+  # compares with their best run on this course there (delta-ahead or delta-behind), empty without one
+  checkpoint: "<green>Checkpoint <white>%checkpoint%</white><gray>/%checkpoints% %delta%"
+  # To the racer on completing a lap that isn't the last. %lap%: the lap done, %laps%: how many, %time%: how long it took,
+  # %delta%: as for checkpoint
+  lap: "%prefix%<gray>Lap <white>%lap%</white>/%laps% in <gold>%time%</gold> %delta%"
+  # %delta% when the racer is ahead of their best run at a split, or behind it. %gap%: by how much
+  delta-ahead: "<green>-%gap%"
+  delta-behind: "<red>+%gap%"
+  # To the racer on finishing faster than ever on this course, or for the first time. %time%: their race time, %delta%: by
+  # how much they beat their old best, empty the first time
+  personal-best: "%prefix%<gold>New personal best! <white>%time%</white> %delta%"
+  # To everyone when a racer finishes. %player%, %place%: their finishing place, %time%: their race time
+  finished: "%prefix%%player% <green>finished <gold>#%place%</gold> <gray>in <white>%time%"
+  # To everyone after the first finish, when finish-seconds is set. %seconds%: how long the others have left
+  closing: "%prefix%<yellow>The others have <white>%seconds%</white> seconds to finish!"
+  # Elimination race, to everyone when the leader completes a lap and the last racer is out. %player%: who is out, %lap%: the lap done
+  eliminated: "%prefix%%player% <red>was last when the leader finished lap %lap% and is out!"
+  # Time trial, to the racer after every run, as they start over. %time%: this run, %best%: their fastest, %place%: where that puts them
+  run-done: "%prefix%<gray>Run in <white>%time%</white>, fastest <gold>%best%</gold>, place <white>#%place%</white>. <green>Go again!"
+  # Time trial, to everyone when a run is the fastest of all so far. %player%, %time%
+  fastest-run: "%prefix%%player% <gold>set the fastest run: <white>%time%"
+  # Action bar to a racer who skipped too many checkpoints and was sent back. %missed%: how many they skipped
+  missed: "<red>You missed %missed% checkpoint(s)! <gray>Back to the last one."
+  # Action bar to a racer put back at their last checkpoint by the reset item, landing or falling
+  sent-back: "<yellow>Back to your last checkpoint"
+  # The name of the item that puts a racer back at their last checkpoint (reset-item)
+  reset-item: "<yellow>Back to checkpoint <gray>(right click)"
+  # HUD values %lap%, %checkpoint% and %place%, per racer. Each may use %lap%, %laps%, %checkpoint% (checkpoints passed this lap),
+  # %checkpoints%, %place% and %racers%
+  hud-lap: "<white>%lap%<gray>/%laps%"
+  hud-checkpoint: "<white>%checkpoint%<gray>/%checkpoints%"
+  hud-place: "<white>%place%<gray>/%racers%"
 king:
   # At the start, to the King's team. %king%: the King
   chosen: "%prefix%<gold>%king% <gray>is your King! Keep them alive: <white>while the King lives, you come back."
@@ -347,6 +384,14 @@ stats:
   # %amount%
   stat: "<gray>   %stat%: <white>%amount%"
   top-header: "<dark_gray><strikethrough>      </strikethrough> <gold><bold>Top %stat%</bold></gold><gray> in %game% <dark_gray><strikethrough>      </strikethrough>"
+  # /mg leaderboard <game> <stat> arena <arena>: %stat%, %game%, %arena%
+  arena-top-header: "<dark_gray><strikethrough>      </strikethrough> <gold><bold>Top %stat%</bold></gold><gray> in %game% on <white>%arena%</white> <dark_gray><strikethrough>      </strikethrough>"
+  # /mg stats <player> <game> arena <arena>: %player%, %game%, %arena%
+  arena-header: "<dark_gray><strikethrough>      </strikethrough> <gold><bold>%player%</bold></gold><gray> in %game% on <white>%arena%</white> <dark_gray><strikethrough>      </strikethrough>"
+  # Under arena-header: %played%, %wins%, %losses%
+  arena-record: "<gray>   <white>%played%</white> played <dark_gray>|</dark_gray> <green>%wins%</green> won <dark_gray>|</dark_gray> <red>%losses%</red> lost"
+  # %game%, %arena%, and %arenas%: those it has stats on
+  unknown-arena: "%prefix%<red>%game% <red>has no stats on an arena called <white>%arena%</white>; it has: <white>%arenas%</white>."
   # %position%, %amount%
   top-entry: "<gold> %position%. <white>%player%</white> <dark_gray>-</dark_gray> <yellow>%amount%"
   top-none: "<gray> Nobody yet."
@@ -354,6 +399,8 @@ stats:
   unknown-name: "<dark_gray>unknown player"
   admin:
     changed: "%prefix%<gray>%player%<gray>'s <white>%stat%</white> in <white>%game%</white> is now <gold>%amount%</gold>."
+    # A stat that keeps the best amount, such as a fastest lap, isn't added up; give it its amount with set. %stat%
+    not-added-up: "%prefix%<red><white>%stat%</white> keeps the best amount, so it can't be added to; use set."
     confirm: "%prefix%<red>That can't be undone. Add <white>confirm</white> at the end of the command to do it."
     reset-player: "%prefix%<gray>Cleared the <white>%game%</white> stats of <white>%player%</white> (* is every game)."
     reset-game: "%prefix%<gray>Cleared everyone's stats in <white>%game%</white>."
@@ -375,6 +422,11 @@ stats:
     items-handed-in: "items handed in"
     king-kills: "kings killed"
     captures: "hills captured"
+    fastest-lap: "fastest lap"
+    best-time: "best race time"
+    top-speed: "top speed (blocks/s)"
+    finishes: "races finished"
+    laps: "laps ridden"
 
 lobby:
   none: "%prefix%<red>No lobby set. Use <white>/mga lobby set</white>."
@@ -399,8 +451,8 @@ arena:
   info-spawn: "<gray> - <teleport><hover:show_text:'Teleport'><white>spawn %number%</white>%team%: %x%, %y%, %z%</hover></teleport>"
   # %team%: the team's name; shown after a spawn that only that team uses
   spawn-team: " <gray>(%team%<gray>)"
-  # %team%: what was typed, %teams%: the team colours; a role's id works too
-  unknown-team: "%prefix%<red><white>%team%</white> is neither a team (<white>%teams%</white>) nor a role id in lower case letters, digits and dashes."
+  # %team%: what was typed, %teams%: the teams of team-palette in config.yml; a role's id works too
+  unknown-team: "%prefix%<red><white>%team%</white> can't name a team (<white>%teams%</white>) or a role: use lower case letters, digits, dashes and underscores."
   info-waiting-spot: "<gray> - <teleport><hover:show_text:'Teleport'><white>waiting spot</white>: %x%, %y%, %z%</hover></teleport>"
   no-spawns: "%prefix%<gray><white>%arena%</white> has no spawns yet; add one with <white>/mga arena %arena% spawn add</white>."
   info-spectator-spot: "<gray> - <teleport><hover:show_text:'Teleport'><white>spectator spot</white>: %x%, %y%, %z%</hover></teleport>"
@@ -525,11 +577,6 @@ info:
   game-teams-size: "<gray> Teams: of <white>%size%</white> players each, formed at random when the match starts"
   # %roles%: the roles' names, in the order they are handed out
   game-roles: "<gray> Roles: %roles%<gray>, handed out at random when the match starts"
-  # %key%, %value%
-  value: "<set><hover:show_text:'Click to change'><gray> - <white>%key%</white>: <yellow>%value%</yellow></hover></set>"
-  value-inherited: "<set><hover:show_text:'Click to change'><dark_gray> - %key%: %value%</hover></set>"
-  # %keys%: clickable
-  config: "%prefix%<gold>%file%</gold><gray>:"
   # %win-condition%, %lives%: default lives, 0 means always respawn
   gametype: "%prefix%<gold>%id%</gold> <gray>is won by <white>%win-condition%</white>; lives: <white>%lives%</white>. Phases:"
   # %roles%: the role ids the game needs
@@ -568,22 +615,6 @@ edit:
   invalid-id: "%prefix%<red><white>%id%</white> can't be an id: use lower case letters, digits and dashes."
   unknown: "%prefix%<red>There is no <white>%file%</white>."
   exists: "%prefix%<red><white>%file%</white> already exists."
-  here-needs-player: "%prefix%<red>Only a player can use <white>here</white> as a value."
-  bad-value: "%prefix%<red><white>%value%</white> isn't a value; put text in quotes, e.g. <white>\"%value%\"</white>."
-  invalid: "%prefix%<red>Not saved: <white>%file%</white> would have these problems:"
-  problem: "<red> - %problem%"
-  save-failed: "%prefix%<red>Could not save <white>%file%</white>; see the server log."
-  set: "%prefix%<green>Set <white>%key%</white> in <white>%file%</white>."
-  unset: "%prefix%<green>Took <white>%key%</white> out of <white>%file%</white>; its default applies again."
-  # /mga messages: %key% is the message's key, such as join.joined or prefix
-  message-unknown: "%prefix%<red>There is no message <white>%key%</white>."
-  message-set: "%prefix%<green>Changed message <white>%key%</white> in <white>%file%</white>."
-  message-unset: "%prefix%<green>Message <white>%key%</white> is back to the default."
-  message-default: "%prefix%<gray>Message <white>%key%</white> already is the default."
-  # %text%: the message as written; click to change it
-  message-text: "<set><hover:show_text:'Click to change'><gold>%key%</gold><gray>: <white>%text%</white></hover></set>"
-  # %preview%: the message as players see it, its placeholders left unfilled
-  message-preview: "<gray> Shown as: </gray>%preview%"
   created: "%prefix%<green>Created <white>%file%</white>. Change it with <white>set</white> and <white>unset</white>."
   deleted: "%prefix%<green>Deleted <white>%file%</white>. A copy is kept as <white>%file%.deleted</white> until the next delete of it."
   # %game%: the old id, %to%: the new one
@@ -864,6 +895,8 @@ placeholders:
   top-value: "<gray>the amount on a leaderboard place"
   top-weekly: "<gray>the name on a leaderboard place of this week, from Monday; <white>_value</white><gray> the amount"
   top-monthly: "<gray>the name on a leaderboard place of this month; <white>_value</white><gray> the amount"
+  own-arena: "<gray>your own amount on that arena"
+  top-arena: "<gray>the name on a leaderboard place of that arena; <white>_value</white><gray> the amount"
   match: "<gray>your match, with \\<value> one of: <white>%values%</white><gray>; a game adds its own stats, roles and timers"
   night: "<gray>the game night, with \\<value> one of: <white>%values%</white>"
   hint: "<gray>/mga placeholders <white>\\<game></white> lists the ones that exist for a game."
@@ -932,3 +965,9 @@ diagnosis:
   anchor-below-sea: "<red>a spawn at <white>%at%</white> in <white>%area%</white> lies below the terrain's sea level (%sea%)"
   # %spawns%, %teams%
   few-team-spawns: "<yellow>it has %spawns% spawn(s) for up to %teams% teams, so some teams share a spawn"
+  # %region%: a checkpoint region whose name doesn't end in its number
+  race-checkpoint-unnumbered: "<red>region <white>%region%</white> needs its number in the course, as in checkpoint-1"
+  # %region%: the checkpoint the course lacks between the first and the last
+  race-checkpoint-missing: "<red>the course skips <white>%region%</white>; number the checkpoints from 1 without gaps"
+  # %team%: what the spawns are tagged for, such as a team the team-palette in config.yml no longer has; %spawns%: how many
+  unknown-spawn-team: "<yellow>%spawns% spawn(s) are tagged for <white>%team%</white>, which is no team or role, so they are no team's own; remove them and add them again for a team"

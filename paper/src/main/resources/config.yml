@@ -16,6 +16,48 @@ start:
   seconds: 20
   countdown-seconds: 3
 
+# The teams games hand out, in this order: the first team of a match is the first one here. Each is an id
+# (used for spawn tags and the team's name, team.<id> in messages/en.yml) and its colour: a dye (red_dye,
+# light_blue), a text colour (dark_blue) or #rrggbb. Names and chat show the team in exactly this colour; the
+# glow and the vanilla name above the head only know 16 text colours, so they show the nearest one no other team
+# of the match has. 2 to 16 teams. A new id needs a name: /mga messages set team.<id> <name>.
+#
+# The default is the 16 dye colours. After the first four, each team is the dye that looks most different from
+# all teams before it (by the colour distance MiniGami matches colours with), so the first teams of a match are
+# the easiest to tell apart. Black comes last: a black name is hard to read on the dark chat background.
+team-palette:
+  red: red_dye
+  blue: blue_dye
+  green: green_dye
+  yellow: yellow_dye
+  light_blue: light_blue_dye
+  magenta: magenta_dye
+  white: white_dye
+  gray: gray_dye
+  orange: orange_dye
+  lime: lime_dye
+  pink: pink_dye
+  light_gray: light_gray_dye
+  brown: brown_dye
+  purple: purple_dye
+  cyan: cyan_dye
+  black: black_dye
+
+# Where a match shows a player's team colour. Turn a part off when another plugin owns it; MiniGami then leaves it
+# alone, and the vanilla colour (the nearest of the 16 text colours) shows there.
+player-colours:
+  # MiniGami's own name above players' heads, in exactly the team colour, with the vanilla look and who-sees-it rules
+  # (the game's name-tags setting, invisibility, sneaking). Off: the vanilla name tag. A name-tag plugin such as TAB must
+  # leave match players alone for this to show; see the README.
+  name-tag: true
+  # The player's name in the tab list in exactly the team colour (text and styling of their display name kept, its own
+  # colours removed), given back when they leave or the match ends. Off: left alone. Set TAB's
+  # tablist-name-formatting to leave match players alone for this to show; see the README.
+  tab-list: true
+  # The player's display name, which chat plugins such as EssentialsChat show as {DISPLAYNAME}, in exactly the team
+  # colour, given back as above. Off: left alone.
+  chat: true
+
 parties:
   # How long a party invite can be accepted.
   invite-seconds: 60

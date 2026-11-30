@@ -3,6 +3,7 @@ package io.github.tst_038.minigami.paper;
 import io.github.tst_038.minigami.api.config.ConfigProblem;
 import io.github.tst_038.minigami.api.config.FileEditor;
 import io.github.tst_038.minigami.api.config.YamlFiles;
+import java.util.Map;
 import io.github.tst_038.minigami.api.feature.FeatureFactory;
 import io.github.tst_038.minigami.api.game.GameType;
 import io.github.tst_038.minigami.api.loot.ItemCatalog;
@@ -72,6 +73,7 @@ import io.github.tst_038.minigami.paper.presence.PlayerPresence;
 import io.github.tst_038.minigami.paper.session.PlayerSessions;
 import io.github.tst_038.minigami.paper.session.SnapshotAdmin;
 import io.github.tst_038.minigami.paper.session.SnapshotStore;
+import io.github.tst_038.minigami.paper.stats.BestRuns;
 import io.github.tst_038.minigami.paper.stats.DayRollover;
 import io.github.tst_038.minigami.paper.stats.Leaderboards;
 import io.github.tst_038.minigami.paper.stats.PlayerProfiles;
@@ -116,7 +118,8 @@ public final class MiniGamiPlugin extends JavaPlugin {
 
     /** Example games written to games/ on the first start only; admins change or delete them like any other game. */
     static final List<String> EXAMPLE_GAMES = List.of("spleef.yml", "king-of-the-hill.yml", "domination.yml", "team-deathmatch.yml",
-            "hide-and-seek.yml", "infection.yml", "build-battle.yml", "the-wall.yml", "shifting-maze.yml", "tnt-run.yml", "pole-duel.yml", "paint.yml", "king.yml", "item-race.yml");
+            "hide-and-seek.yml", "infection.yml", "build-battle.yml", "the-wall.yml", "shifting-maze.yml", "tnt-run.yml", "pole-duel.yml", "paint.yml", "king.yml", "item-race.yml",
+            "boat-race.yml", "elytra-race.yml");
 
     /** Example loot tables written to loot/ the first time the folder is missing, which games and loot points can use as they are. */
     static final List<String> EXAMPLE_LOOT = List.of("junk.yml", "common.yml", "rare.yml", "op.yml", "chest.yml", "christmas/junk.yml", "christmas/rare.yml",
@@ -225,10 +228,10 @@ public final class MiniGamiPlugin extends JavaPlugin {
         maps = new ArenaMaps(this, messages, () -> settings.blocksPerTick(), setup);
         gameLoader = new GameLoader(gametypes, features, statGroups, Hosting.checks(maps.hasWorldEdit(), () -> lootTables), messages::keys);
         doctor = new Doctor(messages, getLogger(), () -> games);
-        var running = new RunningMatches(this, () -> settings.lobby(), sessions, messages, matches, maps, matchValues, boards, bans);
+        var running = new RunningMatches(this, () -> settings.lobby(), () -> settings.playerColours(), sessions, messages, matches, maps, matchValues, boards, bans, new BestRuns(storage, serverThread, getLogger()));
         getServer().getPluginManager().registerEvents(running, this);
         var publicMatches = new PublicMatches(this, () -> games, messages, running, parties, bans, doctor);
-        var nightReport = new NightReport(getServer(), messages);
+        var nightReport = new NightReport(getServer(), messages, () -> settings.teamPalette());
         nights = new Nights(this, messages, () -> nightTemplates, () -> games, running, () -> settings.lobby(), sessions, parties, new NightStore(storage, getLogger()), nightReport,
                 new NightSidebar(this, messages, nightReport, boards), nightValues, Clock.systemUTC(), RandomGenerator.getDefault(), doctor, bans);
         getServer().getPluginManager().registerEvents(nights, this);
@@ -243,7 +246,7 @@ public final class MiniGamiPlugin extends JavaPlugin {
         var fileEditor = new FileEditor(getDataPath(), messages, task -> getServer().getAsyncScheduler().runNow(this, ignored -> task.run()), serverThread,
                 this::loadAfterEdit, getLogger());
         editor = new ConfigEditor(this, fileEditor, messages, gametypes, gameLoader, () -> arenas, () -> games, () -> settings, rewardReader, running::isArenaInUse, this::loadAfterEdit);
-        var arenaSetup = new ArenaSetup(() -> arenas, editor, maps, running::isArenaInUse, messages, setup);
+        var arenaSetup = new ArenaSetup(() -> arenas, editor, maps, running::isArenaInUse, messages, setup, () -> settings.teamPalette());
         var lootSetup = new LootSetup(() -> arenas, () -> lootTables, editor, maps, messages, this);
         getServer().getPluginManager().registerEvents(lootSetup, this);
         var terrainSetup = new TerrainSetup(() -> arenas, () -> terrainStyles, maps, running::isArenaInUse,
@@ -255,7 +258,8 @@ public final class MiniGamiPlugin extends JavaPlugin {
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             event.registrar().register(GamesCommand.playerRoot(messages, publicMatches, running, parties, nights, scheduled, statsView), "Join, leave and see stats of minigames");
             event.registrar().register(GamesCommand.adminRoot(messages, publicMatches, running, new MatchAdmin(running, messages, getServer(), bans), editor, gameRenamer, arenaSetup, lootSetup, terrainSetup, info,
-                    new MessageEditor(fileEditor, messages, MESSAGES, bundledMessages), gametypes.ids(), snapshotAdmin, new KitAdmin(this, kits, messages), new LootAdmin(this, () -> lootTables, savedItems, messages), nights, scheduled,
+                    new MessageEditor(fileEditor, messages, MESSAGES, bundledMessages,
+                            () -> settings.teamPalette().ids().stream().map(id -> "team." + id).toList()), gametypes.ids(), snapshotAdmin, new KitAdmin(this, kits, messages), new LootAdmin(this, () -> lootTables, savedItems, messages), nights, scheduled,
                     statsView, statsAdmin, new PlaceholderGuide(statsView, messages), new BanAdmin(bans, messages, getServer(), getLogger()), bans::scopes, doctor, () -> settings.lobby(), this::loadAfterEdit), "Manage minigames");
         });
         loadConfig(null);
@@ -319,7 +323,7 @@ public final class MiniGamiPlugin extends JavaPlugin {
                     return;
                 }
                 var loadedSettings = SettingsLoader.load(settingsText, getServer()::getWorld);
-                var loadedArenas = ArenaLoader.load(arenaFiles, getServer()::getWorld);
+                var loadedArenas = ArenaLoader.load(arenaFiles, getServer()::getWorld, loadedSettings.settings().teamPalette());
                 // Before the loot tables, which check the saved items they name.
                 savedItems.replace(loadedItems);
                 var loadedLoot = LootTables.load(lootFiles, ItemCatalog.server(savedItems::has));
@@ -328,7 +332,7 @@ public final class MiniGamiPlugin extends JavaPlugin {
                 lootTables = loadedLoot.tables();
                 var loadedTerrain = TerrainStyles.load(terrainFiles, BlockCatalog.server());
                 terrainStyles = loadedTerrain.styles();
-                var loadedGames = gameLoader.load(gameFiles, loadedArenas.entries(), loadedSettings.settings().lobby().isPresent(), loadedSettings.settings().hud(), loadedSettings.settings().start(), messageTexts::isString);
+                var loadedGames = gameLoader.load(gameFiles, loadedArenas.entries(), loadedSettings.settings().lobby().isPresent(), loadedSettings.settings().hud(), loadedSettings.settings().start(), messageTexts::isString, loadedSettings.settings().teamPalette());
                 var loadedNights = NightTemplateLoader.load(nightFiles, loadedGames.entries());
                 var loadedSchedules = ScheduleLoader.load(scheduleFiles, loadedGames.entries(), rewardReader);
                 // Also for files with problems, so they can be fixed by command.
@@ -342,13 +346,18 @@ public final class MiniGamiPlugin extends JavaPlugin {
                 problems.addAll(loadedSchedules.problems());
                 var gametypeOf = new HashMap<String, String>();
                 gameFiles.files().forEach((id, file) -> gametypeOf.put(id, file.getString("gametype", "")));
-                editor.keysLoaded(loadedSettings.keys(), loadedArenas.keys(), loadedGames.keys(), gametypeOf, loadedNights.keys(), loadedSchedules.keys());
-                info.loaded(settingsText, arenaFiles.files(), gameFiles.files(), nightFiles.files(), scheduleFiles.files(), problems);
+                var settingsFile = parsed(settingsText);
+                editor.keysLoaded(loadedSettings.keys(), loadedArenas.keys(), loadedGames.keys(), gametypeOf, loadedNights.keys(), loadedSchedules.keys(),
+                        Map.of(ConfigEditor.Kind.CONFIG, Map.of("", settingsFile), ConfigEditor.Kind.ARENA, Map.copyOf(arenaFiles.files()),
+                                ConfigEditor.Kind.GAME, Map.copyOf(gameFiles.files()), ConfigEditor.Kind.NIGHT, Map.copyOf(nightFiles.files()),
+                                ConfigEditor.Kind.SCHEDULE, Map.copyOf(scheduleFiles.files())));
+                info.loaded(settingsFile, arenaFiles.files(), gameFiles.files(), nightFiles.files(), scheduleFiles.files(), problems);
                 var waiting = new ArrayList<Audience>();
                 for (Audience next; (next = requesters.poll()) != null; ) {
                     waiting.add(next);
                 }
                 messages.replace(messageTexts);
+                loadedSettings.settings().teamPalette().warnings(messages).forEach(getLogger()::warning);
                 var boards = settings.leaderboards();
                 settings = loadedSettings.settings();
                 if (leaderboardRefresh == null || !settings.leaderboards().equals(boards)) {
@@ -493,5 +502,16 @@ public final class MiniGamiPlugin extends JavaPlugin {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** The settings as read, for completion and info; empty if they don't parse, which the load already reported. */
+    private static YamlConfiguration parsed(String text) {
+        var config = new YamlConfiguration();
+        try {
+            config.loadFromString(text);
+        } catch (InvalidConfigurationException e) {
+            // Already one of the problems.
+        }
+        return config;
     }
 }

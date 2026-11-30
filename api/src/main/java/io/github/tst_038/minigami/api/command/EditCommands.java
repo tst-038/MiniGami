@@ -18,12 +18,12 @@ import org.bukkit.command.CommandSender;
 
 /**
  * Brigadier nodes for editing files by command, the same in every plugin: {@code set <key> <value>}, {@code unset <key>},
- * a whole {@code config info|set|unset} for an {@link EditableFile} and {@code messages set|unset|info} for a
+ * {@code add|remove <key> <value>} for one entry of a list, a whole {@code config info|set|unset|add|remove} for an {@link EditableFile} and {@code messages set|unset|info} for a
  * {@link MessageEditor}. Keys and values complete from what the plugin offers. Add permissions with {@code requires} on the result.
  */
 public final class EditCommands {
 
-    /** Sets a key to the typed value. */
+    /** Sets a key to the typed value, or adds it to or removes it from the key's list. */
     public interface Setter {
         void set(CommandSender sender, CommandContext<CommandSourceStack> context, String key, String value);
     }
@@ -37,7 +37,7 @@ public final class EditCommands {
     }
 
     /**
-     * {@code <literal> info|set|unset} for the file, such as {@code /kotha config}.
+     * {@code <literal> info|set|unset|add|remove} for the file, such as {@code /kotha config}.
      *
      * @param setCommand the full command that sets a key, ending in a space, such as {@code /kotha config set }; {@code info} puts it in the chat
      */
@@ -45,7 +45,9 @@ public final class EditCommands {
         return Commands.literal(literal)
                 .then(Commands.literal("info").executes(context -> run(() -> file.info(context.getSource().getSender(), setCommand))))
                 .then(set(context -> file.keys(), (context, key) -> file.values(key), (sender, context, key, value) -> file.set(sender, key, value)))
-                .then(unset(context -> file.keys(), (sender, context, key) -> file.unset(sender, key)));
+                .then(unset(context -> file.keys(), (sender, context, key) -> file.unset(sender, key)))
+                .then(add(context -> file.keys(), (context, key) -> file.values(key), (sender, context, key, value) -> file.add(sender, key, value)))
+                .then(remove(context -> file.listKeys(), (context, key) -> file.items(key), (sender, context, key, value) -> file.remove(sender, key, value)));
     }
 
     /**
@@ -72,7 +74,33 @@ public final class EditCommands {
      */
     public static LiteralArgumentBuilder<CommandSourceStack> set(Function<CommandContext<CommandSourceStack>, ? extends Collection<String>> keys,
             BiFunction<CommandContext<CommandSourceStack>, String, ? extends Collection<String>> values, Setter action) {
-        return Commands.literal("set").then(key(keys)
+        return valued("set", keys, values, action);
+    }
+
+    /**
+     * {@code add <key> <value>}: one entry onto the end of a list, so a long list needn't fit in one command.
+     *
+     * @param values the values to suggest for an entry of the key
+     */
+    public static LiteralArgumentBuilder<CommandSourceStack> add(Function<CommandContext<CommandSourceStack>, ? extends Collection<String>> keys,
+            BiFunction<CommandContext<CommandSourceStack>, String, ? extends Collection<String>> values, Setter action) {
+        return valued("add", keys, values, action);
+    }
+
+    /**
+     * {@code remove <key> <value>}: one entry off a list.
+     *
+     * @param keys the keys holding a list
+     * @param items the key's current entries
+     */
+    public static LiteralArgumentBuilder<CommandSourceStack> remove(Function<CommandContext<CommandSourceStack>, ? extends Collection<String>> keys,
+            BiFunction<CommandContext<CommandSourceStack>, String, ? extends Collection<String>> items, Setter action) {
+        return valued("remove", keys, items, action);
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> valued(String literal, Function<CommandContext<CommandSourceStack>, ? extends Collection<String>> keys,
+            BiFunction<CommandContext<CommandSourceStack>, String, ? extends Collection<String>> values, Setter action) {
+        return Commands.literal(literal).then(key(keys)
                 .then(Commands.argument("value", StringArgumentType.greedyString())
                         .suggests(suggest(context -> values.apply(context, key(context))))
                         .executes(context -> run(() -> action.set(context.getSource().getSender(), context, key(context),

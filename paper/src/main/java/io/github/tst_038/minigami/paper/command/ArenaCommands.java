@@ -20,7 +20,6 @@ import io.github.tst_038.minigami.api.config.ConfigValues;
 import io.github.tst_038.minigami.paper.edit.ConfigEditor;
 import io.github.tst_038.minigami.paper.info.ConfigInfo;
 import io.github.tst_038.minigami.paper.edit.ConfigEditor.Kind;
-import io.github.tst_038.minigami.paper.game.TeamSetup;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.Optional;
@@ -52,6 +51,8 @@ final class ArenaCommands {
                         .then(Commands.literal("tp").requires(PLAYER).executes(byPlayer((player, context) -> arenas.teleport(player, arena(context)))))
                         .then(Edits.set(editor, Kind.ARENA, ArenaCommands::arena))
                         .then(Edits.unset(editor, Kind.ARENA, ArenaCommands::arena))
+                        .then(Edits.add(editor, Kind.ARENA, ArenaCommands::arena))
+                        .then(Edits.remove(editor, Kind.ARENA, ArenaCommands::arena))
                         .then(Edits.delete(editor, Kind.ARENA, ArenaCommands::arena))
                         .then(Commands.literal("rename")
                                 .then(Commands.argument("new", StringArgumentType.word())
@@ -63,7 +64,7 @@ final class ArenaCommands {
                                         .requires(PLAYER)
                                         .executes(byPlayer((player, context) -> arenas.addSpawn(player, arena(context), Optional.empty())))
                                         .then(Commands.argument("team", StringArgumentType.word())
-                                                .suggests(suggest(() -> TeamSetup.IDS))
+                                                .suggests(suggest(arenas::teams))
                                                 .executes(byPlayer((player, context) ->
                                                         arenas.addSpawn(player, arena(context), Optional.of(string(context, "team")))))))
                                 .then(Commands.literal("remove")

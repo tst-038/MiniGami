@@ -21,10 +21,13 @@ import org.bukkit.event.Listener;
 
 /**
  * Keeps every match that gets a result: the match with its players and their stats, and each
- * player's running totals and per-day stats (played and wins included) for the game and variant, in one
+ * player's running totals, per-day and per-arena stats (played and wins included) for the game and variant, in one
  * transaction, so a crash leaves all of it or none. A day is the epoch day in the clock's time zone. The profiles of its players who are online are loaded again after.
  */
 public final class StatsRecorder implements Listener {
+
+    private static final Stat PLAYED = new Stat(Stat.PLAYED);
+    private static final Stat WINS = new Stat(Stat.WINS);
 
     private final Storage storage;
     private final PlayerProfiles profiles;
@@ -59,6 +62,7 @@ public final class StatsRecorder implements Listener {
             var seconds = Duration.between(record.start(), record.end()).toSeconds();
             var game = record.game();
             var variant = variant(record);
+            var arena = record.arena();
             for (var entry : record.participants()) {
                 var place = places.get(entry.id());
                 insertPlayer(connection, matchId, entry, place);
@@ -66,14 +70,16 @@ public final class StatsRecorder implements Listener {
                 StatRows.addMatchTotals(connection, entry.id(), game, variant, 1, won ? 1 : 0, place == null ? 0 : 1, place == null ? 0 : place,
                         entry.left() ? 1 : 0, seconds);
                 for (var stat : entry.stats().entrySet()) {
-                    var id = stat.getKey().id();
-                    insertStat(connection, matchId, entry.id(), id, stat.getValue());
-                    StatRows.addTotal(connection, entry.id(), game, variant, id, stat.getValue());
-                    StatRows.addDay(connection, entry.id(), game, variant, id, day, stat.getValue());
+                    insertStat(connection, matchId, entry.id(), stat.getKey().id(), stat.getValue());
+                    StatRows.addTotal(connection, entry.id(), game, variant, stat.getKey(), stat.getValue());
+                    StatRows.addDay(connection, entry.id(), game, variant, stat.getKey(), day, stat.getValue());
+                    StatRows.addArena(connection, entry.id(), game, variant, arena, stat.getKey(), stat.getValue());
                 }
-                StatRows.addDay(connection, entry.id(), game, variant, Stat.PLAYED, day, 1);
+                StatRows.addDay(connection, entry.id(), game, variant, PLAYED, day, 1);
+                StatRows.addArena(connection, entry.id(), game, variant, arena, PLAYED, 1);
                 if (won) {
-                    StatRows.addDay(connection, entry.id(), game, variant, Stat.WINS, day, 1);
+                    StatRows.addDay(connection, entry.id(), game, variant, WINS, day, 1);
+                    StatRows.addArena(connection, entry.id(), game, variant, arena, WINS, 1);
                 }
             }
             return null;

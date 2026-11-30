@@ -139,6 +139,61 @@ class LeaderboardsTest {
     }
 
     @Test
+    void aBoardOfAStatThatKeepsTheLowestShowsTheLowestFirstOverVariantsAndDays() {
+        var lap = Stat.lowest("fastest-lap", Stat.Unit.MILLIS);
+        profiles.join(alice, "Alice");
+        profiles.join(bob, "Bob");
+        lap(Instant.parse("2026-11-20T12:00:00Z"), Optional.empty(), Map.of(alice, 30_000L, bob, 45_000L), lap);
+        lap(Instant.parse("2026-11-24T12:00:00Z"), Optional.of("night"), Map.of(alice, 50_000L, bob, 40_000L), lap);
+        lap(Instant.parse("2026-11-25T11:00:00Z"), Optional.empty(), Map.of(alice, 41_000L, bob, 42_000L), lap);
+        leaderboards.refresh();
+        settle();
+
+        assertEquals(List.of(new Entry(alice, Optional.of("Alice"), 30_000), new Entry(bob, Optional.of("Bob"), 40_000)),
+                leaderboards.top("tdm", Optional.empty(), lap.id()), "the lowest of each, over the variants");
+        assertEquals(List.of(new Entry(bob, Optional.of("Bob"), 40_000), new Entry(alice, Optional.of("Alice"), 50_000)),
+                leaderboards.top("tdm", Optional.of("night"), lap.id()));
+        assertEquals(List.of(new Entry(bob, Optional.of("Bob"), 40_000), new Entry(alice, Optional.of("Alice"), 41_000)),
+                leaderboards.top(Period.WEEK, "tdm", Optional.empty(), lap.id()), "the lowest of this week's days");
+        assertEquals(Optional.of(Stat.Unit.MILLIS), leaderboards.stat("tdm", lap.id()).map(Stat::unit), "the rows say how it shows");
+        assertEquals(Optional.empty(), leaderboards.stat("tdm", "deaths"));
+    }
+
+    @Test
+    void anArenaHasBoardsOfItsOwnOverItsVariants() {
+        var lap = Stat.lowest("fastest-lap", Stat.Unit.MILLIS);
+        profiles.join(alice, "Alice");
+        profiles.join(bob, "Bob");
+        lap(START, Optional.empty(), "short", Map.of(alice, 20_000L, bob, 25_000L), lap);
+        lap(START, Optional.empty(), "long", Map.of(alice, 90_000L, bob, 60_000L), lap);
+        lap(START, Optional.of("night"), "long", Map.of(alice, 70_000L), lap);
+        leaderboards.refresh();
+        settle();
+
+        assertEquals(List.of(new Entry(alice, Optional.of("Alice"), 20_000), new Entry(bob, Optional.of("Bob"), 25_000)),
+                leaderboards.top("tdm", Optional.empty(), lap.id()), "every arena together");
+        assertEquals(List.of(new Entry(bob, Optional.of("Bob"), 60_000), new Entry(alice, Optional.of("Alice"), 70_000)),
+                leaderboards.arenaTop("tdm", Optional.empty(), "long", lap.id()), "only the long track, over its variants");
+        assertEquals(List.of(new Entry(alice, Optional.of("Alice"), 70_000)), leaderboards.arenaTop("tdm", Optional.of("night"), "long", lap.id()));
+        assertEquals(List.of(new Entry(alice, Optional.of("Alice"), 2), new Entry(bob, Optional.of("Bob"), 1)),
+                leaderboards.arenaTop("tdm", Optional.empty(), "long", Stat.PLAYED), "played counts per arena too");
+        assertTrue(leaderboards.arenaTop("tdm", Optional.empty(), "nowhere", lap.id()).isEmpty());
+        assertEquals(Set.of("long", "short"), leaderboards.arenas("tdm"));
+        assertEquals(Set.of(Stat.WINS, Stat.PLAYED, lap.id()), leaderboards.stats("tdm"));
+    }
+
+    private void lap(Instant start, Optional<String> variant, Map<UUID, Long> laps, Stat lap) {
+        lap(start, variant, "track", laps, lap);
+    }
+
+    private void lap(Instant start, Optional<String> variant, String arena, Map<UUID, Long> laps, Stat lap) {
+        recorder.record(new MatchRecord("race", "tdm", variant, arena, start, start.plusSeconds(60),
+                new MatchResult(List.of(new Placement(1, List.copyOf(laps.keySet())))),
+                laps.entrySet().stream().map(entry -> new MatchRecord.Entry(entry.getKey(), Optional.empty(), false, Map.of(lap, entry.getValue()))).toList()))
+                .join();
+    }
+
+    @Test
     void weeklyAndMonthlyBoardsHaveWinsAndPlayedFromTheDays() {
         profiles.join(alice, "Alice");
         profiles.join(bob, "Bob");
