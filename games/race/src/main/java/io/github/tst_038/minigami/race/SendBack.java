@@ -4,6 +4,7 @@ import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import io.github.tst_038.minigami.api.feature.Feature;
 import io.github.tst_038.minigami.api.feature.MatchContext;
 import io.github.tst_038.minigami.api.feature.MatchRejoinEvent;
+import io.github.tst_038.minigami.core.roster.Participant;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -49,13 +50,19 @@ final class SendBack implements Feature {
             });
         });
         context.on(PlayerPostRespawnEvent.class, event -> returned(context, event.getPlayer()));
-        context.on(MatchRejoinEvent.class, event -> returned(context, event.getPlayer()));
+        // A tick later, once the login has placed the player; a boat seated during the join event could be undone by it.
+        context.on(MatchRejoinEvent.class, event -> {
+            var id = event.getPlayer().getUniqueId();
+            context.scope().register(context.clock().schedule(1, () -> context.player(id).ifPresent(back -> returned(context, back))));
+        });
         context.scope().register(context.clock().repeat(1, () -> context.players().forEach(player -> watch(context, player))));
     }
 
     /** Back from a death or from having left: on the course again where they were, with what they reset with. */
     private void returned(MatchContext context, Player player) {
-        if (run.racing(player.getUniqueId()).isEmpty()) {
+        // One who is out or has finished stays where they are, and gets no boat.
+        boolean alive = context.roster().find(player.getUniqueId()).filter(Participant::isAlive).isPresent();
+        if (!alive || run.racing(player.getUniqueId()).isEmpty()) {
             return;
         }
         run.sendBack(player, context.clock().elapsedTicks());

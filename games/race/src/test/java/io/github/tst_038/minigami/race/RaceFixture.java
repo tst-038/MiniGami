@@ -36,7 +36,7 @@ final class RaceFixture {
             """;
 
     /** A racer: the player, where they are and what they were sent. */
-    record Racer(Player player, Location at, List<Component> sent, List<Component> bars) {
+    record Racer(Player player, Location at, List<Component> sent, List<Component> bars, List<Location> teleports) {
         UUID id() {
             return player.getUniqueId();
         }
@@ -67,12 +67,15 @@ final class RaceFixture {
         var at = new Location(null, -5, 65, 2);
         var sent = new ArrayList<Component>();
         var bars = new ArrayList<Component>();
+        var teleports = new ArrayList<Location>();
         var player = FakeMatch.proxy(Player.class, Map.of("getUniqueId", id, "name", Component.text(name), "getLocation", (Supplier<Location>) () -> at,
-                "getVehicle", (Supplier<Object>) () -> null,
+                "getVehicle", (Supplier<Object>) () -> null, "setVelocity", (Function<Object[], Object>) args -> null, "isGliding", false,
+                "setFallDistance", (Function<Object[], Object>) args -> null,
+                "teleport", (Function<Object[], Object>) args -> teleports.add((Location) args[0]),
                 "sendMessage", (Function<Object[], Object>) args -> sent.add((Component) args[0]),
                 "sendActionBar", (Function<Object[], Object>) args -> bars.add((Component) args[0])));
         match.join(player);
-        return new Racer(player, at, sent, bars);
+        return new Racer(player, at, sent, bars, teleports);
     }
 
     /** The racer passes the checkpoint and then the finish, as the racer who completes the next lap. */
