@@ -15,8 +15,9 @@ import java.util.UUID;
  * A leading {@code weekly_} or {@code monthly_} makes either form count this week or this month only, such as
  * {@code weekly_top_<game>_<stat>_<place>_name} and {@code monthly_stat_<game>_<stat>}. A leading {@code arena_<arena>_} instead
  * makes either form count that arena only, of all time, such as {@code arena_<arena>_top_<game>_<stat>_<place>_value}.
- * Without a variant the game's variants are added up. A stat the game keeps per arena only, such as a fastest lap, only has the
- * {@code arena_<arena>_} forms; without one it isn't ours. Any thread.
+ * Without a variant the game's variants are added up. A stat the game keeps per course, such as a fastest lap, only has the
+ * {@code arena_<arena>_} forms, without one it isn't ours, and there it is never added up: without a variant it is the game's own,
+ * such as {@code arena_<arena>_stat_<game>_section-2}, with one the variant's. Any thread.
  */
 public final class StatPlaceholders {
 
@@ -99,10 +100,10 @@ public final class StatPlaceholders {
         }
         var game = parts[1];
         var variant = parts.length == 4 ? Optional.of(parts[2]) : Optional.<String>empty();
-        var totals = arena.isPresent()
-                ? variant.isPresent() ? profile.get().arena(game, variant, arena.get()) : profile.get().arena(game, arena.get())
-                : variant.isPresent() ? profile.get().variant(game, variant) : profile.get().game(game);
         var stat = parts[parts.length - 1];
+        var totals = arena.isPresent()
+                ? variant.isPresent() || perCourse(game, stat) ? profile.get().arena(game, variant, arena.get()) : profile.get().arena(game, arena.get())
+                : variant.isPresent() ? profile.get().variant(game, variant) : profile.get().game(game);
         return switch (stat) {
             case Stat.WINS -> Long.toString(totals.wins());
             case Stat.PLAYED -> Long.toString(totals.played());

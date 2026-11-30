@@ -57,7 +57,7 @@ public final class PluginStats implements MiniGamiStats {
                 throw new IllegalArgumentException("'" + stat.id() + "' is kept by MiniGami from its matches, not counted as a stat");
             }
             if (stat.scope() == Stat.Scope.COURSE) {
-                throw new IllegalArgumentException("'" + stat.id() + "' is kept per arena only, and stats handed over have no arena");
+                throw new IllegalArgumentException("'" + stat.id() + "' is kept per course, and stats handed over have no arena or variant");
             }
             if (amount != 0) {
                 rows.add(new Row(player, stat, amount));

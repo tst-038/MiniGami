@@ -390,15 +390,24 @@ stats:
   arena-header: "<dark_gray><strikethrough>      </strikethrough> <gold><bold>%player%</bold></gold><gray> in %game% on <white>%arena%</white> <dark_gray><strikethrough>      </strikethrough>"
   # Under arena-header: %played%, %wins%, %losses%
   arena-record: "<gray>   <white>%played%</white> played <dark_gray>|</dark_gray> <green>%wins%</green> won <dark_gray>|</dark_gray> <red>%losses%</red> lost"
-  # A line per arena the player played a game on, for a game that keeps stats per arena only, such as a race's times: in /mg stats under
-  # the game, in /mg stats <player> <game> under arenas. %arena%, the record there: %played%, %wins%, %losses%, and %stats%: each
-  # stat-inline of those stats, between separators. <open>…</open> shows all their stats on that arena on click
-  arena: "<gray>   <open><hover:show_text:'<gray>Click for all stats on this arena'><yellow>%arena%</yellow></hover></open> <white>%played%</white> played, <green>%wins%</green> won <dark_gray>|</dark_gray> %stats%"
+  # A line per arena and variant the player played a game in, for a game that keeps stats per course (one variant on one arena), such as
+  # a race's times: in /mg stats under the game, in /mg stats <player> <game> under arenas. %arena%, %variant%: the variant's name, or the
+  # game's for the game itself, the record there: %played%, %wins%, %losses%, and %stats%: each stat-inline of those stats, between
+  # separators. <open>…</open> shows all their stats on that arena on click
+  arena: "<gray>   <open><hover:show_text:'<gray>Click for all stats on this arena'><yellow>%arena%</yellow></hover></open> <gray>%variant%</gray> <white>%played%</white> played, <green>%wins%</green> won <dark_gray>|</dark_gray> %stats%"
+  # /mg stats <player> <game> arena <arena>: above the stats kept per course of each variant played there, such as a race's times.
+  # %variant%: the variant's name, or the game's for the game itself, the record there: %played%, %wins%, %losses%
+  arena-variant: "<yellow> %variant% <gray><white>%played%</white> played, <green>%wins%</green> won"
+  # Under arena-variant, a line with every member of a family of stats they have, in order, such as each section of a race's course:
+  # %stats% is each family-member, between separators
+  family: "<gray>   %stats%"
+  # %stat%: the member's name, such as "section 2", %amount%
+  family-member: "<gray>%stat%: <white>%amount%"
   # /mg stats <player> <game>: above the arena lines
   arenas: "<yellow> Per arena <dark_gray>(click one for more)"
-  # /mg leaderboard <game> <stat> for a stat kept per arena only, such as a fastest lap: %stat%, %game%, %command%: the command up to the
-  # arena, %arenas%: the arenas with a board of it
-  arena-stat-top: "%prefix%<white>%stat%</white> <gray>in %game% <gray>only compares on one arena; add one: <white>%command% \\<arena></white><gray>. Arenas: <white>%arenas%</white>."
+  # /mg leaderboard <game> <stat> for a stat kept per course, such as a fastest lap: %stat%, %game%, %command%: the command up to the
+  # arena, %arenas%: the arenas with a board of it. Left without a variant after the arena, the board is the game's own
+  arena-stat-top: "%prefix%<white>%stat%</white> <gray>in %game% <gray>only compares on one arena; add one: <white>%command% \\<arena> [variant]</white><gray>. Arenas: <white>%arenas%</white>."
   # %game%, %arena%, and %arenas%: those it has stats on
   unknown-arena: "%prefix%<red>%game% <red>has no stats on an arena called <white>%arena%</white>; it has: <white>%arenas%</white>."
   # %position%, %amount%
@@ -410,12 +419,13 @@ stats:
     changed: "%prefix%<gray>%player%<gray>'s <white>%stat%</white> in <white>%game%</white> is now <gold>%amount%</gold>."
     # A stat that keeps the best amount, such as a fastest lap, isn't added up; give it its amount with set. %stat%
     not-added-up: "%prefix%<red><white>%stat%</white> keeps the best amount, so it can't be added to; use set."
-    # A stat kept per arena only, such as a race's fastest lap, has no totals over the game to change. %stat%
-    per-course: "%prefix%<red><white>%stat%</white> is kept per arena only, so it can't be changed by command; reset the player's game stats instead."
+    # A stat kept per course (one variant on one arena), such as a race's fastest lap, has no totals over the game to change. %stat%
+    per-course: "%prefix%<red><white>%stat%</white> is kept per variant on each arena, so it can't be changed by command; reset the player's game stats instead."
     confirm: "%prefix%<red>That can't be undone. Add <white>confirm</white> at the end of the command to do it."
     reset-player: "%prefix%<gray>Cleared the <white>%game%</white> stats of <white>%player%</white> (* is every game)."
     reset-game: "%prefix%<gray>Cleared everyone's stats in <white>%game%</white>."
-  # A stat's display name by its id; a game's own stats need one here too.
+  # A stat's display name by its id; a game's own stats need one here too. A family of numbered stats has one name for all its
+  # members, by the family's id, with %number%: the member's number.
   name:
     wins: "wins"
     played: "games played"
@@ -438,6 +448,9 @@ stats:
     top-speed: "top speed (blocks/s)"
     finishes: "races finished"
     laps: "laps ridden"
+    # A race's fastest time through section %number% of its course: the stretch from the start or finish to checkpoint 1 is section 1,
+    # from the last checkpoint to the finish the last
+    section: "section %number%"
 
 lobby:
   none: "%prefix%<red>No lobby set. Use <white>/mga lobby set</white>."
@@ -908,6 +921,9 @@ placeholders:
   top-monthly: "<gray>the name on a leaderboard place of this month; <white>_value</white><gray> the amount"
   own-arena: "<gray>your own amount on that arena"
   top-arena: "<gray>the name on a leaderboard place of that arena; <white>_value</white><gray> the amount"
+  # A stat kept per course, such as a race's times: only per arena, and never added up over its variants
+  own-course: "<gray>your own amount on that arena, in the game itself or the variant"
+  top-course: "<gray>the name on a leaderboard place of that arena, in the game itself or the variant; <white>_value</white><gray> the amount"
   match: "<gray>your match, with \\<value> one of: <white>%values%</white><gray>; a game adds its own stats, roles and timers"
   night: "<gray>the game night, with \\<value> one of: <white>%values%</white>"
   hint: "<gray>/mga placeholders <white>\\<game></white> lists the ones that exist for a game."

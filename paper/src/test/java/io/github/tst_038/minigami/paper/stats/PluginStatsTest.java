@@ -49,7 +49,7 @@ class PluginStatsTest {
         var clock = Clock.fixed(NOW, ZoneOffset.UTC);
         // Everything handed to the server thread runs at once.
         profiles = new PlayerProfiles(storage, Runnable::run, clock, LOGGER);
-        leaderboards = new Leaderboards(storage, Runnable::run, LOGGER, clock, id -> Optional.empty(), () -> 5, game -> Set.of());
+        leaderboards = new Leaderboards(storage, Runnable::run, LOGGER, clock, id -> Optional.empty(), () -> 5, (game, stat) -> Optional.empty());
         stats = new PluginStats(storage, profiles, leaderboards, serverTasks::add, clock, LOGGER);
         profiles.join(alice, "Alice");
         settle();

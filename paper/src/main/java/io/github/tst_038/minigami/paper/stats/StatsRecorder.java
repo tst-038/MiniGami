@@ -22,8 +22,8 @@ import org.bukkit.event.Listener;
 /**
  * Keeps every match that gets a result: the match with its players and their stats, and each
  * player's running totals, per-day and per-arena stats (played and wins included) for the game and variant, in one
- * transaction, so a crash leaves all of it or none. A stat kept per arena only, such as a fastest lap, gets no totals over the game
- * or per day, as those would mix courses; the match keeps its amount, and the arena its best. A day is the epoch day in the clock's time zone. The profiles of its players who are online are loaded again after.
+ * transaction, so a crash leaves all of it or none. A stat kept per course, such as a fastest lap, gets no totals over the game
+ * or per day, as those would mix courses; the match keeps its amount, and the variant on the arena its best. A day is the epoch day in the clock's time zone. The profiles of its players who are online are loaded again after.
  */
 public final class StatsRecorder implements Listener {
 

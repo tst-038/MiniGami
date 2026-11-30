@@ -49,7 +49,7 @@ class StatPlaceholdersTest {
         storage = new SqliteStorage(folder.resolve("stats.db"), new Migrations(getClass().getClassLoader(), "storage/sqlite"), "Test storage", LOGGER);
         var today = Clock.fixed(START.plusSeconds(3600), ZoneOffset.UTC);
         profiles = new PlayerProfiles(storage, serverThread::add, today, LOGGER);
-        leaderboards = new Leaderboards(storage, serverThread::add, LOGGER, today, id -> Optional.empty(), () -> 10, game -> declared.getOrDefault(game, Set.of()));
+        leaderboards = new Leaderboards(storage, serverThread::add, LOGGER, today, id -> Optional.empty(), () -> 10, (game, stat) -> declared.getOrDefault(game, Set.of()).stream().filter(kept -> kept.id().equals(stat)).findFirst());
         placeholders = new StatPlaceholders(leaderboards, profiles);
         profiles.join(alice, "Alice");
         profiles.join(bob, "Bob");
@@ -128,7 +128,7 @@ class StatPlaceholdersTest {
     }
 
     @Test
-    void aStatTheGameKeepsPerArenaOnlyHasOnlyTheArenaForms() {
+    void aStatTheGameKeepsPerCourseHasOnlyTheArenaFormsOfTheGameItselfOrAVariant() {
         declared.put("spleef", Set.of(new Stat("kills").perCourse()));
         leaderboards.refresh();
         storage.submit(connection -> null).join();
@@ -138,8 +138,11 @@ class StatPlaceholdersTest {
                 "monthly_top_spleef_kills_1_value")) {
             assertNull(placeholders.resolve(Optional.of(alice), mixed), mixed);
         }
-        assertEquals("5", placeholders.resolve(Optional.of(alice), "arena_arena-1_stat_spleef_kills"));
+        assertEquals("3", placeholders.resolve(Optional.of(alice), "arena_arena-1_stat_spleef_kills"), "the game itself, not its variants added up");
         assertEquals("Alice", placeholders.resolve(Optional.empty(), "arena_arena-1_top_spleef_kills_1_name"));
+        assertEquals("3", placeholders.resolve(Optional.empty(), "arena_arena-1_top_spleef_kills_1_value"));
+        assertEquals("2", placeholders.resolve(Optional.of(alice), "arena_arena-1_stat_spleef_duos_kills"));
+        assertEquals("Bob", placeholders.resolve(Optional.empty(), "arena_arena-1_top_spleef_duos_kills_1_name"));
         assertEquals("2", placeholders.resolve(Optional.of(alice), "stat_spleef_played"), "played stays over the game");
     }
 

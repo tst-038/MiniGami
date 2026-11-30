@@ -22,7 +22,7 @@ import org.bukkit.command.CommandSender;
  * or a game cleared. The matches themselves stay in the history; only the running totals, which are what the stats and boards read, change.
  * A hand edit lands on the game's own row, not on one of its variants, so it shows in the game's totals and board but not in a variant's.
  * It changes the all-time totals only: the weekly and monthly ones, kept per day, and the ones per arena count what was played. A stat that keeps the lowest
- * or highest, such as a top speed, can only be set: its amounts aren't added up. A stat the game keeps per arena only, such as a fastest
+ * or highest, such as a top speed, can only be set: its amounts aren't added up. A stat the game keeps per course, such as a fastest
  * lap, has no totals over the game to change, so it can't be edited. Clearing a player's or a game's totals clears
  * their best runs too.
  *
@@ -187,14 +187,14 @@ public final class StatsAdmin {
     }
 
     private boolean knownStat(CommandSender sender, String game, String stat) {
-        var known = view.boardStats(game).contains(stat);
+        var known = view.keeps(game, stat);
         if (!known) {
             messages.send(sender, "stats.unknown-stat", Placeholder.parsed("game", game), Placeholder.unparsed("stat", stat));
         }
         return known;
     }
 
-    /** Whether the game keeps the stat per arena only; tells the sender so. */
+    /** Whether the game keeps the stat per course; tells the sender so. */
     private boolean perCourse(CommandSender sender, String game, String stat) {
         var perCourse = view.perCourse(game, stat);
         if (perCourse) {

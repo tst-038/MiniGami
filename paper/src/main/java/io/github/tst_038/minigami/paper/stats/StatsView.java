@@ -3,6 +3,7 @@ package io.github.tst_038.minigami.paper.stats;
 import io.github.tst_038.minigami.api.message.Messages;
 import io.github.tst_038.minigami.api.registry.IdRegistry;
 import io.github.tst_038.minigami.core.stat.Stat;
+import io.github.tst_038.minigami.core.stat.StatFamily;
 import io.github.tst_038.minigami.paper.game.Game;
 import java.util.Comparator;
 import java.util.List;
@@ -26,8 +27,9 @@ import org.bukkit.entity.Player;
 /**
  * Shows a player's stats, per game, for one game and its variants, or for one game on an arena, and the leaderboards, also per arena. A player online comes
  * from the profile cache; anyone else is looked up by name in the background. A stat's display
- * name is the message {@code stats.name.<stat>}. A stat the game keeps per arena only, such as a fastest lap, is never shown or ranked over the
- * whole game: it shows per arena the player played, and its boards need an arena.
+ * name is the message {@code stats.name.<stat>}; a member of a stat family's is {@code stats.name.<family>} with its {@code %number%}. A stat the
+ * game keeps per course, such as a fastest lap, is never shown or ranked over the whole game or over the variants of an arena: it shows per
+ * variant on each arena the player played, and its boards need an arena, where no variant is the game's own.
  *
  * <p>Call the public methods from the server thread.
  */
@@ -81,13 +83,28 @@ public final class StatsView {
         return stats;
     }
 
-    /** Whether the game keeps the stat per arena only, such as a fastest lap, so it has no amount or board over the whole game. */
+    /**
+     * Whether the game keeps the stat per course, such as a fastest lap, so it has no amount or board over the whole game, nor over the
+     * variants of an arena.
+     */
     public boolean perCourse(String gameId, String statId) {
         return stat(gameId, statId).scope() == Stat.Scope.COURSE;
     }
 
-    /** The stats the loaded game keeps per arena only, by id; none for a game that isn't loaded. */
-    private Set<String> arenaStats(String gameId) {
+    /** Whether the game has the stat: a board of it, or the loaded game keeps it, as a member of a family too, such as {@code section-7}. */
+    public boolean keeps(String gameId, String statId) {
+        return boardStats(gameId).contains(statId) || games.get().find(gameId).flatMap(game -> game.stat(statId)).isPresent();
+    }
+
+    /** The families of stats the loaded game keeps, by id; none for a game that isn't loaded. */
+    public Set<String> statFamilies(String gameId) {
+        var families = new TreeSet<String>();
+        games.get().find(gameId).ifPresent(game -> game.statFamilies().forEach(family -> families.add(family.id())));
+        return families;
+    }
+
+    /** The stats the loaded game declares it keeps per course, by id, without its families' members; none for a game that isn't loaded. */
+    private Set<String> courseStats(String gameId) {
         var stats = new TreeSet<String>();
         games.get().find(gameId).ifPresent(game -> game.stats().stream().filter(stat -> stat.scope() == Stat.Scope.COURSE).forEach(stat -> stats.add(stat.id())));
         return stats;
@@ -98,8 +115,7 @@ public final class StatsView {
      * stats for. It says how its amounts make one and show.
      */
     public Stat stat(String gameId, String statId) {
-        return games.get().find(gameId).stream().flatMap(game -> game.all().stream()).flatMap(variant -> variant.stats().stream())
-                .filter(stat -> stat.id().equals(statId)).findFirst()
+        return games.get().find(gameId).flatMap(game -> game.stat(statId))
                 .or(() -> leaderboards.stat(gameId, statId))
                 .orElseGet(() -> new Stat(statId));
     }
@@ -151,7 +167,7 @@ public final class StatsView {
         if (!knownGame(sender, gameId) || focus.arena().isPresent() && !knownArena(sender, gameId, focus.arena().get())) {
             return false;
         }
-        if (focus.stat().isPresent() && !boardStats(gameId).contains(focus.stat().get())) {
+        if (focus.stat().isPresent() && !keeps(gameId, focus.stat().get())) {
             messages.send(sender, "stats.unknown-stat", gameName(gameId), Placeholder.unparsed("stat", focus.stat().get()));
             return false;
         }
@@ -159,7 +175,7 @@ public final class StatsView {
     }
 
     /**
-     * @param variantId empty for the whole game, its variants added up
+     * @param variantId empty for the whole game, its variants added up; for a stat kept per course, the game itself
      * @param arena empty for every arena together
      */
     public void top(CommandSender sender, String gameId, String stat, Optional<String> variantId, Optional<String> arena) {
@@ -174,22 +190,22 @@ public final class StatsView {
             return;
         }
         var gameName = variant.map(found -> Placeholder.parsed("game", found.name())).orElseGet(() -> gameName(gameId));
-        if (!boardStats(gameId).contains(stat)) {
+        if (!keeps(gameId, stat)) {
             messages.send(sender, "stats.unknown-stat", gameName, Placeholder.unparsed("stat", stat));
             return;
         }
         if (arena.isEmpty() && perCourse(gameId, stat)) {
             var arenas = arenaIds(gameId).stream().filter(on -> !leaderboards.arenaTop(gameId, variantId, on, stat).isEmpty()).toList();
-            messages.send(sender, "stats.arena-stat-top", gameName, Placeholder.component("stat", statName(stat)),
+            messages.send(sender, "stats.arena-stat-top", gameName, Placeholder.component("stat", statName(gameId, stat)),
                     Placeholder.unparsed("command", "/mg leaderboard " + gameId + " " + stat + " arena"),
                     Placeholder.unparsed("arenas", arenas.isEmpty() ? "-" : String.join(", ", arenas)));
             return;
         }
         if (arena.isPresent()) {
-            messages.send(sender, "stats.arena-top-header", gameName, Placeholder.component("stat", statName(stat)),
+            messages.send(sender, "stats.arena-top-header", gameName, Placeholder.component("stat", statName(gameId, stat)),
                     Placeholder.unparsed("arena", arena.get()));
         } else {
-            messages.send(sender, "stats.top-header", gameName, Placeholder.component("stat", statName(stat)));
+            messages.send(sender, "stats.top-header", gameName, Placeholder.component("stat", statName(gameId, stat)));
         }
         var kept = stat(gameId, stat);
         var entries = arena.map(on -> leaderboards.arenaTop(gameId, variantId, on, stat)).orElseGet(() -> leaderboards.top(gameId, variantId, stat));
@@ -220,7 +236,13 @@ public final class StatsView {
             if (only.isEmpty()) {
                 messages.send(sender, "stats.arena-record", totals(totals));
             }
-            sendStats(sender, id, totals, only, true);
+            sendStats(sender, id, totals, only);
+            // Without stats kept per course a variant has nothing of its own to show here.
+            for (var variant : courseStats(id).isEmpty() && statFamilies(id).isEmpty() ? List.<Optional<String>>of() : profile.variants(id, arena)) {
+                var own = profile.arena(id, variant, arena);
+                messages.send(sender, "stats.arena-variant", variantName(id, variant), totals(own));
+                sendCourseStats(sender, id, own, only);
+            }
             return;
         }
         if (focus.game().isPresent()) {
@@ -239,7 +261,7 @@ public final class StatsView {
             if (only.isEmpty() && (game.isPresent() || totals.played() > 0)) {
                 sendRecord(sender, totals, true);
             }
-            sendStats(sender, id, totals, only, false);
+            sendStats(sender, id, totals, only);
             if (only.isEmpty() && game.isPresent() && !game.get().variants().isEmpty()) {
                 // shortcut: a variant since removed from the game's file isn't listed, though it still counts in the totals above.
                 game.get().all().forEach(variant -> {
@@ -250,10 +272,10 @@ public final class StatsView {
                     }
                 });
             }
-            var arenaStats = arenaStats(id);
-            if (only.isEmpty() && !arenaStats.isEmpty() && !profile.arenas(id).isEmpty()) {
+            var courseStats = courseStats(id);
+            if (only.isEmpty() && !courseStats.isEmpty() && !profile.arenas(id).isEmpty()) {
                 messages.send(sender, "stats.arenas");
-                sendArenas(sender, name, id, profile, arenaStats);
+                sendArenas(sender, name, id, profile, courseStats);
             }
             return;
         }
@@ -270,28 +292,53 @@ public final class StatsView {
             if (!kept.isEmpty()) {
                 messages.send(sender, "stats.game-stats", Placeholder.component("stats", joined(kept)));
             }
-            sendArenas(sender, name, id, profile, arenaStats(id));
+            sendArenas(sender, name, id, profile, courseStats(id));
         });
     }
 
     /**
-     * A line per arena the player played the game on, with their record there and the stats, which the game keeps per arena; a click
-     * shows all their stats on that arena. Nothing without stats.
+     * A line per variant the player played the game in on each arena, with their record there and the stats, which the game keeps per
+     * course; a click shows all their stats on that arena. Nothing without stats.
      */
     private void sendArenas(CommandSender sender, String player, String gameId, Profile profile, Set<String> stats) {
         if (stats.isEmpty()) {
             return;
         }
         for (var arena : profile.arenas(gameId)) {
-            var totals = profile.arena(gameId, arena);
-            messages.send(sender, "stats.arena", Placeholder.unparsed("arena", arena), totals(totals),
-                    Placeholder.component("stats", joined(stats.stream().map(stat -> inline(gameId, stat, totals)).toList())),
-                    Placeholder.styling("open", ClickEvent.runCommand("/mg stats " + player + " " + gameId + " arena " + arena)));
+            for (var variant : profile.variants(gameId, arena)) {
+                var totals = profile.arena(gameId, variant, arena);
+                messages.send(sender, "stats.arena", Placeholder.unparsed("arena", arena), variantName(gameId, variant), totals(totals),
+                        Placeholder.component("stats", joined(stats.stream().map(stat -> inline(gameId, stat, totals)).toList())),
+                        Placeholder.styling("open", ClickEvent.runCommand("/mg stats " + player + " " + gameId + " arena " + arena)));
+            }
         }
     }
 
     private Component inline(String gameId, String stat, Totals totals) {
-        return messages.render("stats.stat-inline", Placeholder.component("stat", statName(stat)), StatText.amount("amount", stat(gameId, stat), amount(totals, stat)));
+        return messages.render("stats.stat-inline", Placeholder.component("stat", statName(gameId, stat)), StatText.amount("amount", stat(gameId, stat), amount(totals, stat)));
+    }
+
+    /**
+     * The stats kept per course of one variant on an arena, or the one stat only if it is one: a line per stat, then a line per family
+     * of stats with every member they have, in order, such as each section of a race's course.
+     */
+    private void sendCourseStats(CommandSender sender, String gameId, Totals totals, Optional<String> only) {
+        var stats = new TreeSet<>(courseStats(gameId));
+        totals.stats().keySet().forEach(stat -> stats.add(stat.id()));
+        stats.removeIf(stat -> !perCourse(gameId, stat) || only.isPresent() && !only.get().equals(stat));
+        var families = games.get().find(gameId).map(Game::statFamilies).orElse(Set.of()).stream().sorted(Comparator.comparing(StatFamily::id)).toList();
+        stats.stream().filter(stat -> families.stream().noneMatch(family -> family.number(stat).isPresent())).forEach(stat -> messages.send(sender, "stats.stat",
+                Placeholder.component("stat", statName(gameId, stat)), StatText.amount("amount", stat(gameId, stat), amount(totals, stat))));
+        for (var family : families) {
+            var members = stats.stream().filter(stat -> family.number(stat).isPresent())
+                    .sorted(Comparator.comparingInt(stat -> family.number(stat).getAsInt()))
+                    .map(stat -> messages.render("stats.family-member", Placeholder.component("stat", statName(gameId, stat)),
+                            StatText.amount("amount", stat(gameId, stat), amount(totals, stat))))
+                    .toList();
+            if (!members.isEmpty()) {
+                messages.send(sender, "stats.family", Placeholder.component("stats", joined(members)));
+            }
+        }
     }
 
     private Component joined(List<Component> parts) {
@@ -299,21 +346,19 @@ public final class StatsView {
     }
 
     /**
-     * A line per stat the game keeps or the totals have, or for the one stat only. Over the whole game, not the stats it keeps per arena
-     * only, which only an arena has.
+     * A line per stat the game keeps or the totals have, or for the one stat only. Not the stats it keeps per course, which only a
+     * variant on an arena has.
      */
-    private void sendStats(CommandSender sender, String gameId, Totals totals, Optional<String> only, boolean onArena) {
+    private void sendStats(CommandSender sender, String gameId, Totals totals, Optional<String> only) {
         var stats = games.get().find(gameId).map(StatsView::statIds).orElseGet(TreeSet::new);
         totals.stats().keySet().forEach(stat -> stats.add(stat.id()));
-        if (!onArena) {
-            stats.removeIf(stat -> perCourse(gameId, stat));
-        }
         only.ifPresent(stat -> {
             stats.clear();
             stats.add(stat);
         });
+        stats.removeIf(stat -> perCourse(gameId, stat));
         stats.forEach(stat -> messages.send(sender, "stats.stat",
-                Placeholder.component("stat", statName(stat)), StatText.amount("amount", stat(gameId, stat), amount(totals, stat))));
+                Placeholder.component("stat", statName(gameId, stat)), StatText.amount("amount", stat(gameId, stat), amount(totals, stat))));
     }
 
     private void sendRecord(CommandSender sender, Totals totals, boolean withLeft) {
@@ -338,8 +383,18 @@ public final class StatsView {
                 Formatter.number("left", totals.left()), Formatter.number("minutes", totals.timePlayed().toMinutes()));
     }
 
-    private Component statName(String stat) {
-        return messages.render("stats.name." + stat);
+    /** A stat's display name; a family member's is its family's, with its number. */
+    private Component statName(String gameId, String stat) {
+        return games.get().find(gameId).stream().flatMap(game -> game.statFamilies().stream())
+                .filter(family -> family.number(stat).isPresent()).findFirst()
+                .map(family -> messages.render("stats.name." + family.id(), Formatter.number("number", family.number(stat).getAsInt())))
+                .orElseGet(() -> messages.render("stats.name." + stat));
+    }
+
+    /** {@code %variant%}: the name of the game itself or its variant, as loaded; the id of one since removed. */
+    private TagResolver.Single variantName(String gameId, Optional<String> variant) {
+        return games.get().find(gameId).flatMap(game -> game.variant(variant)).map(found -> Placeholder.parsed("variant", found.name()))
+                .orElseGet(() -> Placeholder.unparsed("variant", variant.orElse(gameId)));
     }
 
     private boolean knownGame(CommandSender sender, String gameId) {
