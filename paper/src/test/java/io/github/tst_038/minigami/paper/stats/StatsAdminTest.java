@@ -37,7 +37,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StatsAdminTest {
 
-    private static final Stat LAP = Stat.lowest("fastest-lap", Stat.Unit.MILLIS).perArena();
+    private static final Stat LAP = Stat.lowest("fastest-lap", Stat.Unit.MILLIS).perCourse();
     private static final Stat KILLS = new Stat("kills");
     private static final Logger LOGGER = Logger.getLogger(StatsAdminTest.class.getName());
     private static final Instant START = Instant.parse("2026-10-28T20:00:00Z");
@@ -248,7 +248,7 @@ class StatsAdminTest {
         admin.set(sender, "alice", "race", LAP.id(), 40_000);
         settle();
 
-        assertEquals(List.of("stats.admin.per-arena", "stats.admin.per-arena"), sent);
+        assertEquals(List.of("stats.admin.per-course", "stats.admin.per-course"), sent);
         assertEquals(List.of(), counts("player_stat_totals").stream().filter(row -> row.contains("race")).toList());
     }
 

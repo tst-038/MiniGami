@@ -51,7 +51,7 @@ public final class StatsAdmin {
 
     /** Raises the stat by the amount; a negative amount lowers it. Refused for a stat that keeps the lowest or highest. */
     public void add(CommandSender sender, String playerName, String game, String stat, long amount) {
-        if (!knownGame(sender, Optional.of(game)) || !knownStat(sender, game, stat) || perArena(sender, game, stat)) {
+        if (!knownGame(sender, Optional.of(game)) || !knownStat(sender, game, stat) || perCourse(sender, game, stat)) {
             return;
         }
         if (view.stat(game, stat).aggregate() != Aggregate.SUM) {
@@ -152,7 +152,7 @@ public final class StatsAdmin {
     }
 
     private void change(CommandSender sender, String playerName, String game, String stat, Edit edit) {
-        if (!knownGame(sender, Optional.of(game)) || !knownStat(sender, game, stat) || perArena(sender, game, stat)) {
+        if (!knownGame(sender, Optional.of(game)) || !knownStat(sender, game, stat) || perCourse(sender, game, stat)) {
             return;
         }
         profiles.find(playerName).whenComplete((found, failure) -> {
@@ -195,12 +195,12 @@ public final class StatsAdmin {
     }
 
     /** Whether the game keeps the stat per arena only; tells the sender so. */
-    private boolean perArena(CommandSender sender, String game, String stat) {
-        var perArena = view.perArena(game, stat);
-        if (perArena) {
-            messages.send(sender, "stats.admin.per-arena", Placeholder.unparsed("stat", stat));
+    private boolean perCourse(CommandSender sender, String game, String stat) {
+        var perCourse = view.perCourse(game, stat);
+        if (perCourse) {
+            messages.send(sender, "stats.admin.per-course", Placeholder.unparsed("stat", stat));
         }
-        return perArena;
+        return perCourse;
     }
 
     private boolean knownGame(CommandSender sender, Optional<String> game) {

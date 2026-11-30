@@ -30,9 +30,9 @@ public final class Race implements GameType {
     static final String RACING = "racing";
 
     // Times and speeds only compare on the same course, so they are kept per arena.
-    static final Stat FASTEST_LAP = Stat.lowest("fastest-lap", Stat.Unit.MILLIS).perArena();
-    static final Stat BEST_TIME = Stat.lowest("best-time", Stat.Unit.MILLIS).perArena();
-    static final Stat TOP_SPEED = Stat.highest("top-speed", Stat.Unit.HUNDREDTHS).perArena();
+    static final Stat FASTEST_LAP = Stat.lowest("fastest-lap", Stat.Unit.MILLIS).perCourse();
+    static final Stat BEST_TIME = Stat.lowest("best-time", Stat.Unit.MILLIS).perCourse();
+    static final Stat TOP_SPEED = Stat.highest("top-speed", Stat.Unit.HUNDREDTHS).perCourse();
     static final Stat FINISHES = new Stat("finishes");
     static final Stat LAPS = new Stat("laps");
 

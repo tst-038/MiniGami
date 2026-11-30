@@ -147,7 +147,7 @@ public final class Leaderboards implements Listener {
                         .map(entry -> entry.name().isPresent() ? entry : new Entry(entry.id(), cachedName.apply(entry.id()), entry.amount()))
                         .toList()));
                 // Rows stored before a stat was kept per arena only still add it up over the game; that mixes courses, so it gets no board.
-                read.entrySet().removeIf(board -> board.getKey().arena().isEmpty() && board.getValue().stat().scope() == Stat.Scope.ARENA);
+                read.entrySet().removeIf(board -> board.getKey().arena().isEmpty() && board.getValue().stat().scope() == Stat.Scope.COURSE);
                 boards = read;
             }
         }, serverThread);

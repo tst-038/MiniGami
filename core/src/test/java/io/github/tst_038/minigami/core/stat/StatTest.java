@@ -64,12 +64,12 @@ class StatTest {
     @Test
     void aStatIsOfTheGameUnlessDeclaredPerArenaAndKeepsTheRest() {
         var lap = Stat.lowest("fastest-lap", Unit.MILLIS);
-        var perArena = lap.perArena();
+        var perCourse = lap.perCourse();
 
         assertEquals(Stat.Scope.GAME, lap.scope());
-        assertEquals(Stat.Scope.ARENA, perArena.scope());
-        assertEquals(Aggregate.LOWEST, perArena.aggregate());
-        assertEquals(Unit.MILLIS, perArena.unit());
-        assertEquals(lap, perArena);
+        assertEquals(Stat.Scope.COURSE, perCourse.scope());
+        assertEquals(Aggregate.LOWEST, perCourse.aggregate());
+        assertEquals(Unit.MILLIS, perCourse.unit());
+        assertEquals(lap, perCourse);
     }
 }

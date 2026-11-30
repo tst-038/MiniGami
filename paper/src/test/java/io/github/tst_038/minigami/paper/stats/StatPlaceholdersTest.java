@@ -129,7 +129,7 @@ class StatPlaceholdersTest {
 
     @Test
     void aStatTheGameKeepsPerArenaOnlyHasOnlyTheArenaForms() {
-        declared.put("spleef", Set.of(new Stat("kills").perArena()));
+        declared.put("spleef", Set.of(new Stat("kills").perCourse()));
         leaderboards.refresh();
         storage.submit(connection -> null).join();
         List.copyOf(serverThread).forEach(Runnable::run);

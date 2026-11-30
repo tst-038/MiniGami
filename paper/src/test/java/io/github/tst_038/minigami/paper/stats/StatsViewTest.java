@@ -49,7 +49,7 @@ class StatsViewTest {
 
     private static final Stat KILLS = new Stat("kills");
     private static final Stat CAPTURES = new Stat("captures");
-    private static final Stat LAP = Stat.lowest("fastest-lap", Stat.Unit.MILLIS).perArena();
+    private static final Stat LAP = Stat.lowest("fastest-lap", Stat.Unit.MILLIS).perCourse();
     private static final Stat LAPS = new Stat("laps");
     private static final Logger LOGGER = Logger.getLogger(StatsViewTest.class.getName());
     private static final Instant START = Instant.parse("2026-10-28T20:00:00Z");

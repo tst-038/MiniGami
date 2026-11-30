@@ -92,7 +92,7 @@ public final class Stat {
          * On one arena only, such as a fastest lap, which only compares on the same course: kept, shown and ranked per arena, never
          * as one amount over the game.
          */
-        ARENA
+        COURSE
     }
 
     private final String id;
@@ -151,9 +151,9 @@ public final class Stat {
         return scope;
     }
 
-    /** This stat, kept per arena only, such as {@code Stat.lowest("fastest-lap", Unit.MILLIS).perArena()}. */
-    public Stat perArena() {
-        return new Stat(id, aggregate, unit, Scope.ARENA);
+    /** This stat, kept per arena only, such as {@code Stat.lowest("fastest-lap", Unit.MILLIS).perCourse()}. */
+    public Stat perCourse() {
+        return new Stat(id, aggregate, unit, Scope.COURSE);
     }
 
     /** Whether MiniGami keeps this stat itself from the results of the matches ({@link #WINS} and {@link #PLAYED}), so nothing may count it. */

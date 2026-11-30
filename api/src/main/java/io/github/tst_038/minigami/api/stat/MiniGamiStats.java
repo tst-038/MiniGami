@@ -29,7 +29,7 @@ public interface MiniGamiStats {
      *
      * @param amounts what to add, per player and stat; a negative amount takes away. The map is copied, so it may be reused
      * @throws IllegalArgumentException if the game id is invalid, or a stat is {@code played} or {@code wins}, which MiniGami
-     *         keeps itself from the matches it runs, or a stat is kept per arena only ({@link Stat#perArena()}), as these amounts have no arena
+     *         keeps itself from the matches it runs, or a stat is kept per arena only ({@link Stat#perCourse()}), as these amounts have no arena
      */
     void add(String game, Map<UUID, Map<Stat, Long>> amounts);
 }

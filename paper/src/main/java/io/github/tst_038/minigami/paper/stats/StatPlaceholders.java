@@ -78,7 +78,7 @@ public final class StatPlaceholders {
         }
         var variant = length == 6 ? Optional.of(parts[2]) : Optional.<String>empty();
         var stat = parts[length - 3];
-        if (arena.isEmpty() && perArena(parts[1], stat)) {
+        if (arena.isEmpty() && perCourse(parts[1], stat)) {
             return null;
         }
         var board = arena.isPresent() ? leaderboards.arenaTop(parts[1], variant, arena.get(), stat) : leaderboards.top(period, parts[1], variant, stat);
@@ -90,7 +90,7 @@ public final class StatPlaceholders {
     }
 
     private String own(Optional<UUID> viewer, Period period, Optional<String> arena, String[] parts) {
-        if (arena.isEmpty() && perArena(parts[1], parts[parts.length - 1])) {
+        if (arena.isEmpty() && perCourse(parts[1], parts[parts.length - 1])) {
             return null;
         }
         var profile = viewer.flatMap(id -> profiles.of(id, period));
@@ -113,8 +113,8 @@ public final class StatPlaceholders {
         };
     }
 
-    private boolean perArena(String game, String stat) {
-        return stat(game, stat).scope() == Stat.Scope.ARENA;
+    private boolean perCourse(String game, String stat) {
+        return stat(game, stat).scope() == Stat.Scope.COURSE;
     }
 
     /** The stat as its game declares it or as stored, so its amount shows in its unit; one nobody has an amount of yet is added up and shows as a number. */

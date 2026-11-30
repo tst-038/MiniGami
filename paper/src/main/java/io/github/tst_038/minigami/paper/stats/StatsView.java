@@ -82,14 +82,14 @@ public final class StatsView {
     }
 
     /** Whether the game keeps the stat per arena only, such as a fastest lap, so it has no amount or board over the whole game. */
-    public boolean perArena(String gameId, String statId) {
-        return stat(gameId, statId).scope() == Stat.Scope.ARENA;
+    public boolean perCourse(String gameId, String statId) {
+        return stat(gameId, statId).scope() == Stat.Scope.COURSE;
     }
 
     /** The stats the loaded game keeps per arena only, by id; none for a game that isn't loaded. */
     private Set<String> arenaStats(String gameId) {
         var stats = new TreeSet<String>();
-        games.get().find(gameId).ifPresent(game -> game.stats().stream().filter(stat -> stat.scope() == Stat.Scope.ARENA).forEach(stat -> stats.add(stat.id())));
+        games.get().find(gameId).ifPresent(game -> game.stats().stream().filter(stat -> stat.scope() == Stat.Scope.COURSE).forEach(stat -> stats.add(stat.id())));
         return stats;
     }
 
@@ -178,7 +178,7 @@ public final class StatsView {
             messages.send(sender, "stats.unknown-stat", gameName, Placeholder.unparsed("stat", stat));
             return;
         }
-        if (arena.isEmpty() && perArena(gameId, stat)) {
+        if (arena.isEmpty() && perCourse(gameId, stat)) {
             var arenas = arenaIds(gameId).stream().filter(on -> !leaderboards.arenaTop(gameId, variantId, on, stat).isEmpty()).toList();
             messages.send(sender, "stats.arena-stat-top", gameName, Placeholder.component("stat", statName(stat)),
                     Placeholder.unparsed("command", "/mg leaderboard " + gameId + " " + stat + " arena"),
@@ -228,7 +228,7 @@ public final class StatsView {
             var game = games.get().find(id);
             var totals = profile.game(id);
             messages.send(sender, "stats.game-header", player, gameName(id));
-            if (only.isPresent() && perArena(id, only.get())) {
+            if (only.isPresent() && perCourse(id, only.get())) {
                 if (profile.arenas(id).isEmpty()) {
                     messages.send(sender, "stats.none");
                 }
@@ -265,7 +265,7 @@ public final class StatsView {
             var totals = profile.game(id);
             messages.send(sender, "stats.game-name", gameName(id));
             sendRecord(sender, totals, false);
-            var kept = totals.stats().keySet().stream().filter(stat -> !perArena(id, stat.id())).sorted(Comparator.comparing(Stat::id))
+            var kept = totals.stats().keySet().stream().filter(stat -> !perCourse(id, stat.id())).sorted(Comparator.comparing(Stat::id))
                     .map(stat -> inline(id, stat.id(), totals)).toList();
             if (!kept.isEmpty()) {
                 messages.send(sender, "stats.game-stats", Placeholder.component("stats", joined(kept)));
@@ -306,7 +306,7 @@ public final class StatsView {
         var stats = games.get().find(gameId).map(StatsView::statIds).orElseGet(TreeSet::new);
         totals.stats().keySet().forEach(stat -> stats.add(stat.id()));
         if (!onArena) {
-            stats.removeIf(stat -> perArena(gameId, stat));
+            stats.removeIf(stat -> perCourse(gameId, stat));
         }
         only.ifPresent(stat -> {
             stats.clear();

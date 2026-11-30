@@ -191,7 +191,7 @@ class StatsRecorderTest {
 
     @Test
     void aStatKeptPerArenaGetsNoTotalsOverTheGameOrPerDay() {
-        var lap = Stat.lowest("fastest-lap", Stat.Unit.MILLIS).perArena();
+        var lap = Stat.lowest("fastest-lap", Stat.Unit.MILLIS).perCourse();
         for (var arena : List.of("short", "long")) {
             recorder.record(new MatchRecord("race", "boat-race", Optional.empty(), arena, START, START.plusSeconds(90),
                     new MatchResult(List.of(new Placement(1, List.of(alice)))),

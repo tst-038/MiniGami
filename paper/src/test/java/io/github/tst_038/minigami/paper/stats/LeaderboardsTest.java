@@ -191,7 +191,7 @@ class LeaderboardsTest {
         // Stored while the game still kept it over every arena, so it has totals over the game and per day too.
         lap(START, Optional.empty(), "short", Map.of(alice, 20_000L), lap);
         lap(Instant.parse("2026-11-24T20:00:00Z"), Optional.of("night"), "long", Map.of(alice, 90_000L), lap);
-        declared.put("tdm", Set.of(lap.perArena()));
+        declared.put("tdm", Set.of(lap.perCourse()));
         leaderboards.refresh();
         settle();
 
@@ -199,7 +199,7 @@ class LeaderboardsTest {
         assertTrue(leaderboards.top("tdm", Optional.of("night"), lap.id()).isEmpty());
         assertTrue(leaderboards.top(Period.WEEK, "tdm", Optional.empty(), lap.id()).isEmpty());
         assertEquals(List.of(new Entry(alice, Optional.empty(), 90_000)), leaderboards.arenaTop("tdm", Optional.empty(), "long", lap.id()));
-        assertEquals(Optional.of(Stat.Scope.ARENA), leaderboards.stat("tdm", lap.id()).map(Stat::scope));
+        assertEquals(Optional.of(Stat.Scope.COURSE), leaderboards.stat("tdm", lap.id()).map(Stat::scope));
         assertEquals(Set.of(Stat.WINS, Stat.PLAYED, lap.id()), leaderboards.stats("tdm"));
     }
 
