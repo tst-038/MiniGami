@@ -143,9 +143,10 @@ class PluginStatsTest {
     }
 
     @Test
-    void theStatsMiniGamiKeepsItselfAreRefusedAndNothingIsStored() {
+    void theStatsMiniGamiKeepsItselfAndStatsKeptPerArenaAreRefusedAndNothingIsStored() {
         assertThrows(IllegalArgumentException.class, () -> stats.add("koth", Map.of(alice, Map.of(new Stat(Stat.PLAYED), 1L))));
         assertThrows(IllegalArgumentException.class, () -> stats.add("koth", Map.of(alice, Map.of(new Stat(Stat.WINS), 1L))));
+        assertThrows(IllegalArgumentException.class, () -> stats.add("koth", Map.of(alice, Map.of(Stat.lowest("best-time", Stat.Unit.MILLIS).perArena(), 1L))));
         settle();
 
         assertEquals(List.of(), rows("SELECT * FROM player_stat_totals"));

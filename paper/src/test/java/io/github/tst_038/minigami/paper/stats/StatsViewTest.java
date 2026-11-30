@@ -127,7 +127,7 @@ class StatsViewTest {
     }
 
     /** A game's base; the view only asks for its name and stats. */
-    private static Variant variant(String id, String name, Set<Stat> stats) {
+    static Variant variant(String id, String name, Set<Stat> stats) {
         var type = new GameType() {
             @Override
             public String id() {

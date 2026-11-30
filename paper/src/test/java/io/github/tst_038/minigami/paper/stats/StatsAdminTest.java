@@ -37,6 +37,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StatsAdminTest {
 
+    private static final Stat LAP = Stat.lowest("fastest-lap", Stat.Unit.MILLIS).perArena();
     private static final Stat KILLS = new Stat("kills");
     private static final Logger LOGGER = Logger.getLogger(StatsAdminTest.class.getName());
     private static final Instant START = Instant.parse("2026-10-28T20:00:00Z");
@@ -67,6 +68,7 @@ class StatsAdminTest {
         // Only the ids of the games are asked for.
         games.register(new Game("tdm", null, Map.of()));
         games.register(new Game("spleef", null, Map.of()));
+        games.register(new Game("race", StatsViewTest.variant("race", "Boat Race", Set.of(LAP)), Map.of()));
         var messages = new Messages(new YamlConfiguration(), LOGGER);
         var view = new StatsView(profiles, leaderboards, () -> games, null, messages, LOGGER);
         admin = new StatsAdmin(storage, profiles, leaderboards, view, Runnable::run, messages, LOGGER);
@@ -238,6 +240,16 @@ class StatsAdminTest {
 
         assertEquals(List.of("stats.admin.changed"), sent);
         assertEquals(6, profiles.of(alice).orElseThrow().game("koth").stat(new Stat("captures")));
+    }
+
+    @Test
+    void aStatKeptPerArenaOnlyCantBeChangedByCommand() {
+        admin.add(sender, "alice", "race", LAP.id(), 2);
+        admin.set(sender, "alice", "race", LAP.id(), 40_000);
+        settle();
+
+        assertEquals(List.of("stats.admin.per-arena", "stats.admin.per-arena"), sent);
+        assertEquals(List.of(), counts("player_stat_totals").stream().filter(row -> row.contains("race")).toList());
     }
 
     @Test

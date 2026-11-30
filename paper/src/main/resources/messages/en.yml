@@ -410,6 +410,8 @@ stats:
     changed: "%prefix%<gray>%player%<gray>'s <white>%stat%</white> in <white>%game%</white> is now <gold>%amount%</gold>."
     # A stat that keeps the best amount, such as a fastest lap, isn't added up; give it its amount with set. %stat%
     not-added-up: "%prefix%<red><white>%stat%</white> keeps the best amount, so it can't be added to; use set."
+    # A stat kept per arena only, such as a race's fastest lap, has no totals over the game to change. %stat%
+    per-arena: "%prefix%<red><white>%stat%</white> is kept per arena only, so it can't be changed by command; reset the player's game stats instead."
     confirm: "%prefix%<red>That can't be undone. Add <white>confirm</white> at the end of the command to do it."
     reset-player: "%prefix%<gray>Cleared the <white>%game%</white> stats of <white>%player%</white> (* is every game)."
     reset-game: "%prefix%<gray>Cleared everyone's stats in <white>%game%</white>."
