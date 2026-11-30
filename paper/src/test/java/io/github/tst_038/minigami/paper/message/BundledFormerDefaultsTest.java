@@ -49,7 +49,8 @@ class BundledFormerDefaultsTest {
 
     @Test
     void everyTextChangedSinceTheLastReleaseListsItsOldWording() throws Exception {
-        var tag = git("describe", "--tags", "--abbrev=0", "--match", "v*").strip();
+        // The newest release by version, not the nearest by history: releases are tagged on main, which staging doesn't contain.
+        var tag = git("tag", "--list", "v*", "--sort=-v:refname").lines().findFirst().orElse("").strip();
         var released = git("show", tag + ":" + EN);
         assumeTrue(!tag.isEmpty() && !released.isEmpty(), "no release tag in this checkout");
         var old = new YamlConfiguration();
