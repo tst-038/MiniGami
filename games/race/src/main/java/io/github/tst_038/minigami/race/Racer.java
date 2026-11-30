@@ -59,7 +59,7 @@ final class Racer {
 
     /** Where they are on the course, as the race order sees it. */
     TrackPosition position() {
-        return trackPoints.position(progress.points());
+        return trackPoints.position();
     }
 
     /** Where they are sent back to: where they were when they last passed a gate that counted, or their start. */

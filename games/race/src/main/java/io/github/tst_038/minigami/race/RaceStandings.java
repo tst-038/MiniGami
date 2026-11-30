@@ -19,8 +19,8 @@ import org.bukkit.entity.Player;
 
 /**
  * How the racers stand, in the race order the race places them by in the end: as {@code %standings%} in the sidebar, a line per
- * racer with their place, their lap and how far behind the leader they are, or their time once they finished, or that they are
- * out; at most {@code standings-lines} of them, the viewer's own always among them. With {@code lead} among the announcements,
+ * racer with their place, their lap and how far they are from the viewer racing (or else the leader), or their time once they
+ * finished, or that they are out; at most {@code standings-lines} of them, the viewer's own always among them. With {@code lead} among the announcements,
  * everyone hears who takes the lead ({@link LeadWatch}).
  */
 final class RaceStandings implements Feature {
@@ -101,28 +101,36 @@ final class RaceStandings implements Feature {
             return context.messages().render("race.standings.finished", place, name, Laps.time(racer.progress().reachedTicks()));
         }
         return context.messages().render("race.standings.racing", place, name, Formatter.number("lap", racer.progress().lap()),
-                Laps.laps(run.settings()), gap(context, id, racer, viewer, leader));
+                Laps.laps(run.settings()), gap(context, id, viewer, leader));
     }
 
     /**
-     * {@code %gap%}: how far the racer is from the reference at the last gate both passed, empty for the reference itself and
-     * when they have no gate in common yet. A viewer who is racing is the reference, and a racer slower than them is behind, one
-     * faster ahead; for everyone else the leader is, with the sign in {@code %sign%} as it is no judgement of the viewer's.
+     * {@code %gap%}: how far the racer is from the reference, empty for the reference itself, when they have no point in common
+     * yet, and right after an overtake until the one overtaken reaches the next point. A viewer who is racing is the reference;
+     * for everyone else the leader is, with the sign in {@code %sign%} as it is no judgement of the viewer's. Of the two, whoever
+     * is further along in the race order is ahead, so a racer further back is behind (green, {@code +}) and one further on ahead
+     * (red, {@code -}), as the lines are ordered.
      */
-    private TagResolver gap(MatchContext context, UUID id, Racer racer, UUID viewer, Optional<UUID> leader) {
+    private TagResolver gap(MatchContext context, UUID id, UUID viewer, Optional<UUID> leader) {
         boolean relative = racing(context, viewer);
         var reference = (relative ? Optional.of(viewer) : leader).filter(other -> !other.equals(id));
-        var difference = reference.map(other -> {
-            int split = Math.min(run.position(id).gates(), run.position(other).gates()) - 1;
-            return split < 0 ? OptionalLong.empty() : OptionalLong.of(racer.splits().at(split).orElseThrow() - run.racer(other).orElseThrow().splits().at(split).orElseThrow());
-        }).filter(OptionalLong::isPresent).map(OptionalLong::getAsLong);
-        return Placeholder.component("gap", difference.map(millis -> {
-            var gap = Placeholder.unparsed("gap", Laps.millis(Math.abs(millis)));
-            if (!relative) {
-                return context.messages().render("race.standings.gap-leader", Placeholder.unparsed("sign", millis < 0 ? "-" : "+"), gap);
+        return Placeholder.component("gap", reference.flatMap(other -> {
+            boolean behind = TrackPosition.AHEAD_FIRST.compare(run.position(id), run.position(other)) > 0;
+            var ticks = behind ? ticksBehind(id, other) : ticksBehind(other, id);
+            if (ticks.isEmpty()) {
+                return Optional.<Component>empty();
             }
-            return context.messages().render(millis < 0 ? "race.standings.gap-ahead" : "race.standings.gap-behind", gap);
+            var gap = Placeholder.unparsed("gap", Laps.millis(ticks.getAsLong() * Laps.MILLIS_PER_TICK));
+            if (!relative) {
+                return Optional.of(context.messages().render("race.standings.gap-leader", Placeholder.unparsed("sign", behind ? "+" : "-"), gap));
+            }
+            return Optional.of(context.messages().render(behind ? "race.standings.gap-behind" : "race.standings.gap-ahead", gap));
         }).orElse(Component.empty()));
+    }
+
+    /** How many ticks the one racer is behind the other, who is ahead of them in the race order. */
+    private OptionalLong ticksBehind(UUID behind, UUID ahead) {
+        return run.racer(behind).orElseThrow().trackPoints().ticksBehind(run.racer(ahead).orElseThrow().trackPoints());
     }
 
     /** Whether this viewer is a racer still racing, who sees the gaps to themselves rather than to the leader. */

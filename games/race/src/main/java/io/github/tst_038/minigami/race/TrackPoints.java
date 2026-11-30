@@ -1,7 +1,12 @@
 package io.github.tst_038.minigami.race;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.OptionalLong;
+
 /**
- * The track points one racer passed in the section they are riding, and when they reached their {@link TrackPosition}.
+ * Where one racer is in the race order and when they got there: the gates that counted, the track points they passed in the
+ * section they are riding, and the tick they reached each of these points, which tells how far apart two racers are.
  *
  * <p>Passing a track point counts it and every one before it in the section, so one that was skipped doesn't hold the racer
  * back. One they passed already, or one behind them, doesn't move them on, so riding back gains nothing. A gate that counts
@@ -9,39 +14,72 @@ package io.github.tst_038.minigami.race;
  */
 final class TrackPoints {
 
+    /** A point that orders racers, the gate they passed or a track point after it, and the tick they reached it. */
+    private record Reach(int gates, int trackPoints, long tick) {
+
+        /** Whether this is the same point as the other, whenever either reached it. */
+        boolean at(Reach other) {
+            return gates == other.gates && trackPoints == other.trackPoints;
+        }
+    }
+
+    /** Every point they reached and still count, in order. */
+    private final List<Reach> reaches = new ArrayList<>();
+    private int gates;
     private int passed;
     private long reached = TrackPosition.NEVER;
     private long reachedGate = TrackPosition.NEVER;
 
-    /** They passed a gate that counted; {@code order} is when, as {@link TrackPosition#reached} counts it. */
-    void gate(long order) {
+    /** They passed a gate that counted on tick {@code tick}; {@code order} is when, as {@link TrackPosition#reached} counts it. */
+    void gate(long order, long tick) {
+        gates++;
         passed = 0;
         reached = order;
         reachedGate = order;
+        reaches.add(new Reach(gates, 0, tick));
     }
 
     /**
-     * They passed the track point with this index in the section they ride, from 0; {@code order} as for {@link #gate}.
+     * They passed the track point with this index in the section they ride, from 0; {@code order} and {@code tick} as for {@link #gate}.
      *
      * @return whether it moved them on
      */
-    boolean pass(int index, long order) {
+    boolean pass(int index, long order, long tick) {
         if (index < passed) {
             return false;
         }
-        passed = index + 1;
+        while (passed <= index) {
+            reaches.add(new Reach(gates, ++passed, tick));
+        }
         reached = order;
         return true;
     }
 
     /** They were sent back to the gate they last passed: as far along as when they passed it. */
     void back() {
+        reaches.subList(reaches.size() - passed, reaches.size()).clear();
         passed = 0;
         reached = reachedGate;
     }
 
-    /** @param gates the gates that counted, over all laps */
-    TrackPosition position(int gates) {
+    TrackPosition position() {
         return new TrackPosition(gates, passed, reached);
+    }
+
+    /**
+     * How many ticks this racer is behind one ahead of them in the race order: how much later they reached the furthest point both
+     * reached, as timing does at every point that orders racers and nowhere else, so it changes only as a point is passed. Empty
+     * when they have no point in common, and when the other reached that point later: they overtook since, and the gap shows
+     * again once this racer reaches the next point the other did.
+     */
+    OptionalLong ticksBehind(TrackPoints ahead) {
+        for (var reach : reaches.reversed()) {
+            var there = ahead.reaches.stream().filter(other -> other.at(reach)).findFirst();
+            if (there.isPresent()) {
+                long behind = reach.tick() - there.get().tick();
+                return behind < 0 ? OptionalLong.empty() : OptionalLong.of(behind);
+            }
+        }
+        return OptionalLong.empty();
     }
 }
