@@ -1,0 +1,50 @@
+name: Docs
+
+# Builds the docs site; main is published as "dev", a release as its major.minor version and "latest" (branch gh-pages).
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  pull_request:
+    paths:
+      - docs/**
+      - mkdocs.yml
+      - requirements-docs.txt
+      - .github/workflows/docs.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: docs
+  cancel-in-progress: false
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-docs.txt
+      - run: pip install -r requirements-docs.txt
+      - run: mkdocs build --strict
+      - if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - if: github.event_name == 'push'
+        run: |
+          mike deploy --push --alias-type redirect dev
+          mike list latest > /dev/null 2>&1 || { mike alias --push --alias-type redirect dev latest; mike set-default --push latest; }
+      - if: github.event_name == 'release' && !github.event.release.prerelease
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          mike deploy --push --update-aliases --alias-type redirect "$(echo "${TAG#v}" | cut -d. -f1,2)" latest
+          mike set-default --push latest
