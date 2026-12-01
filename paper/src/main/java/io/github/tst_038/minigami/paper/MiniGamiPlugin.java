@@ -350,6 +350,12 @@ public final class MiniGamiPlugin extends JavaPlugin {
                 problems.addAll(loadedGames.problems());
                 problems.addAll(loadedNights.problems());
                 problems.addAll(loadedSchedules.problems());
+                var deprecations = new ArrayList<ConfigProblem>();
+                deprecations.addAll(loadedSettings.deprecations());
+                deprecations.addAll(loadedArenas.deprecations());
+                deprecations.addAll(loadedGames.deprecations());
+                deprecations.addAll(loadedNights.deprecations());
+                deprecations.addAll(loadedSchedules.deprecations());
                 var gametypeOf = new HashMap<String, String>();
                 gameFiles.files().forEach((id, file) -> gametypeOf.put(id, file.getString("gametype", "")));
                 var settingsFile = parsed(settingsText);
@@ -357,7 +363,7 @@ public final class MiniGamiPlugin extends JavaPlugin {
                         Map.of(ConfigEditor.Kind.CONFIG, Map.of("", settingsFile), ConfigEditor.Kind.ARENA, Map.copyOf(arenaFiles.files()),
                                 ConfigEditor.Kind.GAME, Map.copyOf(gameFiles.files()), ConfigEditor.Kind.NIGHT, Map.copyOf(nightFiles.files()),
                                 ConfigEditor.Kind.SCHEDULE, Map.copyOf(scheduleFiles.files())));
-                info.loaded(settingsFile, arenaFiles.files(), gameFiles.files(), nightFiles.files(), scheduleFiles.files(), problems);
+                info.loaded(settingsFile, arenaFiles.files(), gameFiles.files(), nightFiles.files(), scheduleFiles.files(), problems, deprecations);
                 var waiting = new ArrayList<Audience>();
                 for (Audience next; (next = requesters.poll()) != null; ) {
                     waiting.add(next);
@@ -386,8 +392,9 @@ public final class MiniGamiPlugin extends JavaPlugin {
                 loadedGames.problems().forEach(problem -> getLogger().warning("Skipped: " + problem));
                 loadedNights.problems().forEach(problem -> getLogger().warning("Skipped: " + problem));
                 loadedSchedules.problems().forEach(problem -> getLogger().warning("Skipped: " + problem));
+                deprecations.forEach(deprecation -> getLogger().warning("Deprecated: " + deprecation));
                 getLogger().info("Loaded arenas: " + arenas.ids() + ", games: " + games.ids() + ", loot tables: " + lootTables.ids().size() + ", game nights: " + nightTemplates.ids() + ", schedules: " + schedules.ids());
-                var blocking = doctor.loaded(problems, gameFiles.files().keySet(), arenaFiles.files().keySet());
+                var blocking = doctor.loaded(problems, deprecations, gameFiles.files().keySet(), arenaFiles.files().keySet());
                 if (requester == null) {
                     // A match the server stopped in the middle of left its arena changed.
                     maps.resetAll(arenas.ids().stream().map(id -> arenas.find(id).orElseThrow()).toList());
@@ -401,6 +408,10 @@ public final class MiniGamiPlugin extends JavaPlugin {
                     if (!problems.isEmpty()) {
                         messages.send(audience, "reload.skipped", Formatter.number("problems", problems.size()));
                         problems.forEach(problem -> messages.send(audience, "reload.problem", Placeholder.unparsed("problem", problem.toString())));
+                    }
+                    if (!deprecations.isEmpty()) {
+                        messages.send(audience, "reload.deprecated", Formatter.number("count", deprecations.size()));
+                        deprecations.forEach(deprecation -> messages.send(audience, "reload.deprecation", Placeholder.unparsed("problem", deprecation.toString())));
                     }
                 }
             });

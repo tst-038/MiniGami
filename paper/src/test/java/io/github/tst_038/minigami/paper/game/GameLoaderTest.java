@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.tst_038.minigami.api.config.ConfigProblem;
 import io.github.tst_038.minigami.api.config.ConfigReader;
 import io.github.tst_038.minigami.api.config.YamlFiles;
+import io.github.tst_038.minigami.api.config.setting.Kind;
+import io.github.tst_038.minigami.api.config.setting.Setting;
 import io.github.tst_038.minigami.api.feature.Feature;
 import io.github.tst_038.minigami.api.feature.FeatureFactory;
 import io.github.tst_038.minigami.api.feature.MatchContext;
@@ -135,6 +137,80 @@ class GameLoaderTest {
         @Override
         public OptionalInt requiredTeams() {
             return OptionalInt.of(2);
+        }
+    };
+
+    /** A game with a setting it renamed, still reading the old key. */
+    private static final Setting<Boolean> GLOW = Setting.of("glow", Kind.bool(), "whether players glow").orElse(false).renamedFrom("shine", Kind.bool(), "");
+
+    private static final GameType RENAMED = new GameType() {
+        @Override
+        public String id() {
+            return "renamed";
+        }
+
+        @Override
+        public List<Phase> phases() {
+            return GAME.phases();
+        }
+
+        @Override
+        public Map<String, List<Feature>> features() {
+            return Map.of();
+        }
+
+        @Override
+        public WinCondition winCondition() {
+            return new LastManStanding();
+        }
+
+        @Override
+        public GameType configure(ConfigReader config) {
+            config.read(GLOW);
+            return this;
+        }
+
+        @Override
+        public List<Setting<?>> settings() {
+            return List.of(GLOW);
+        }
+    };
+
+    /** A game with a renamed setting inside each item of a list. */
+    private static final Setting<Boolean> ITEM_GLOW = Setting.of("glow", Kind.bool(), "whether the item glows").orElse(false)
+            .renamedFrom("shine", Kind.bool(), "");
+    private static final Setting<List<ConfigReader>> ITEMS = Setting.of("items", Kind.sections(List.of(ITEM_GLOW), null), "the items").orElse(List.of());
+
+    private static final GameType RENAMED_ITEM = new GameType() {
+        @Override
+        public String id() {
+            return "renamed-item";
+        }
+
+        @Override
+        public List<Phase> phases() {
+            return GAME.phases();
+        }
+
+        @Override
+        public Map<String, List<Feature>> features() {
+            return Map.of();
+        }
+
+        @Override
+        public WinCondition winCondition() {
+            return new LastManStanding();
+        }
+
+        @Override
+        public GameType configure(ConfigReader config) {
+            config.read(ITEMS).forEach(item -> item.read(ITEM_GLOW));
+            return this;
+        }
+
+        @Override
+        public List<Setting<?>> settings() {
+            return List.of(ITEMS);
         }
     };
 
@@ -648,11 +724,55 @@ class GameLoaderTest {
     }
 
     @Test
+    void aVariantsOldKeyInsideAListItemIsReportedOnlyForTheVariantThatSetsIt() throws Exception {
+        games.register(RENAMED_ITEM);
+        var base = "gametype: renamed-item, min-players: 1, max-players: 2, waiting: arena, arenas: [demo]";
+        var inherited = load("{" + base + ", items: [{shine: true}], variants: {more: {name: More}}}");
+        var own = load("{" + base + ", variants: {more: {name: More, items: [{shine: true}]}}}");
+
+        assertEquals(List.of("games/fall.yml: items[0].shine: renamed to 'glow'; the old name still works for now, a later version refuses it"),
+                deprecations(inherited));
+        assertEquals(List.of("games/fall.yml: variants.more.items[0].shine: renamed to 'glow'; the old name still works for now, a later version refuses it"),
+                deprecations(own));
+    }
+
+    @Test
     void aVariantRepeatsNoProblemOfItsGame() throws Exception {
         var loaded = load("{gametype: test, min-players: 1, max-players: 1, waiting: arena, arenas: [nope], variants: {more: {name: More, lives: 3}}}");
 
         assertEquals(1, problems(loaded).size());
         assertTrue(problems(loaded).getFirst().startsWith("games/fall.yml: arenas"));
+    }
+
+    private static List<String> deprecations(YamlFiles.Loaded<Game> loaded) {
+        return loaded.deprecations().stream().map(ConfigProblem::toString).toList();
+    }
+
+    @Test
+    void aVariantsOldKeyIsReportedOnlyForTheVariantThatSetsIt() throws Exception {
+        games.register(RENAMED);
+        var base = "gametype: renamed, min-players: 1, max-players: 2, waiting: arena, arenas: [demo]";
+        var inherited = load("{" + base + ", shine: true, variants: {more: {name: More}}}");
+        var own = load("{" + base + ", variants: {more: {name: More, shine: true}}}");
+        var broken = load("{" + base + ", variants: {more: {name: More, shine: true, max-players: 0}}}");
+
+        assertEquals(List.of("games/fall.yml: shine: renamed to 'glow'; the old name still works for now, a later version refuses it"), deprecations(inherited));
+        assertEquals(List.of("games/fall.yml: variants.more.shine: renamed to 'glow'; the old name still works for now, a later version refuses it"),
+                deprecations(own));
+        // A variant that doesn't load keeps its warning too.
+        assertEquals(deprecations(own), deprecations(broken));
+        assertTrue(problems(broken).stream().anyMatch(problem -> problem.startsWith("games/fall.yml: variants.more.max-players")), problems(broken).toString());
+    }
+
+    @Test
+    void aVariantsNewKeyReplacesTheGamesOldKey() throws Exception {
+        games.register(RENAMED);
+        var loaded = load("{gametype: renamed, min-players: 1, max-players: 2, waiting: arena, arenas: [demo], shine: true, "
+                + "variants: {more: {name: More, glow: false}}}");
+
+        assertEquals(List.of("games/fall.yml: shine: renamed to 'glow'; the old name still works for now, a later version refuses it"), deprecations(loaded));
+        assertEquals(List.of(), problems(loaded));
+        assertTrue(loaded.entries().find("fall").orElseThrow().variants().containsKey("more"));
     }
 
     @Test

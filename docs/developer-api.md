@@ -208,6 +208,23 @@ Menu.open(player, new MenuContent() {
 });
 ```
 
+## Renaming a config key
+
+A `Setting` can name the key it had before, so files that still use the old name load for one minor release instead of
+failing:
+
+```java
+Setting.of("vehicles", Kind.choices(VehicleType.class), "what racers ride")
+        .renamedFrom("vehicle", Kind.choice(FormerVehicle.class).map(FormerVehicle::vehicles),
+                "boat is [oak-boat], none is []")
+        .orElse(Set.of())
+```
+
+`renamedFrom(old, kind, hint)` reads the old key through `ConfigReader.read` using `kind`, which turns the old value into
+the setting's, and adds `hint` to the warning. Setting both names is reported as a problem. To retire the old name, stop
+declaring `renamedFrom` and call `ConfigReader.refuse(old, "renamed to '<new>'")` in the loader for one release, then
+delete that line.
+
 ## Building from source
 
 Requires Java 25. The Gradle wrapper downloads everything else.

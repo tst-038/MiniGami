@@ -111,9 +111,11 @@ public record YamlFiles(String folder, String layout, Map<String, YamlConfigurat
     /**
      * The valid entries of a folder, and the problems of the files that aren't valid.
      *
+     * @param deprecations what each file still loads with but should change, such as a renamed key
      * @param keys per file, valid or not: the keys it has and the keys its parser asked for
      */
-    public record Loaded<T>(IdRegistry<T> entries, List<ConfigProblem> problems, Map<String, SortedMap<String, List<String>>> keys) {
+    public record Loaded<T>(IdRegistry<T> entries, List<ConfigProblem> problems, List<ConfigProblem> deprecations,
+                            Map<String, SortedMap<String, List<String>>> keys) {
     }
 
     /**
@@ -129,12 +131,14 @@ public record YamlFiles(String folder, String layout, Map<String, YamlConfigurat
             BiFunction<String, ConfigReader, T> parser) {
         var entries = new IdRegistry<>(idOf);
         var allProblems = new ArrayList<>(problems);
+        var allDeprecations = new ArrayList<ConfigProblem>();
         var keys = new TreeMap<String, SortedMap<String, List<String>>>();
         files.forEach((id, config) -> {
             var file = fileName(id);
             var reader = readers.apply(file, config);
             var entry = parser.apply(id, reader);
             keys.put(id, keys(config, reader));
+            allDeprecations.addAll(reader.deprecations());
             try {
                 reader.check();
                 entries.register(entry);
@@ -144,7 +148,7 @@ public record YamlFiles(String folder, String layout, Map<String, YamlConfigurat
                 allProblems.add(new ConfigProblem(file, "", e.getMessage()));
             }
         });
-        return new Loaded<>(entries, allProblems, keys);
+        return new Loaded<>(entries, allProblems, allDeprecations, keys);
     }
 
     /**
