@@ -1,9 +1,9 @@
 name: Docs
 
-# Builds the docs site; staging and main are published under their own names, a release as its major.minor version and "latest" (branch gh-pages).
+# Builds the docs site; main is published as "latest", each release as a frozen major.minor version (branch gh-pages).
 on:
   push:
-    branches: [main, staging]
+    branches: [main]
   release:
     types: [published]
   pull_request:
@@ -40,12 +40,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - if: github.event_name == 'push'
         run: |
-          mike deploy --push --alias-type redirect "$GITHUB_REF_NAME"
-      - if: github.event_name == 'push' && github.ref_name == 'main'
-        run: mike list latest > /dev/null 2>&1 || { mike alias --push --alias-type redirect main latest; mike set-default --push latest; }
+          mike deploy --push latest
+          mike set-default --push latest
       - if: github.event_name == 'release' && !github.event.release.prerelease
         env:
           TAG: ${{ github.event.release.tag_name }}
-        run: |
-          mike deploy --push --update-aliases --alias-type redirect "$(echo "${TAG#v}" | cut -d. -f1,2)" latest
-          mike set-default --push latest
+        run: mike deploy --push "$(echo "${TAG#v}" | cut -d. -f1,2)"
