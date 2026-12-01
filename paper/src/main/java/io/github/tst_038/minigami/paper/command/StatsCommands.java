@@ -1,5 +1,6 @@
 package io.github.tst_038.minigami.paper.command;
 
+import static io.github.tst_038.minigami.paper.command.Nodes.ADMIN;
 import static io.github.tst_038.minigami.paper.command.Nodes.bySender;
 import static io.github.tst_038.minigami.paper.command.Nodes.string;
 import static io.github.tst_038.minigami.paper.command.Nodes.suggest;
@@ -83,6 +84,7 @@ final class StatsCommands {
     /** {@code /mga stats add|set <player> <game> <stat> <amount>}, and {@code reset <player> [game]} and {@code reset-game <game> [variant]}, which ask for {@code confirm}. */
     static ArgumentBuilder<CommandSourceStack, ?> admin(StatsAdmin admin, StatsView view, Messages messages) {
         return Commands.literal("stats")
+                .requires(ADMIN)
                 .then(Commands.literal("add").then(edit(view, LongArgumentType.longArg(),
                         (sender, context) -> admin.add(sender, string(context, "player"), string(context, "game"), string(context, "stat"),
                                 LongArgumentType.getLong(context, "amount")))))

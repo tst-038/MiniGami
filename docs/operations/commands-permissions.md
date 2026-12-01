@@ -54,8 +54,8 @@ such as `@a[distance=..10]`; the sender hears one summary for all of them. `/mga
 | `/mga lobby set` · `/mga lobby tp` | admin |
 | `/mga player <player> snapshot [restore]` | admin |
 | `/mga join <game> <players> [variant]` | admin |
-| `/mga stats add, set <player> <game> <stat> <amount>` · `reset <player> [game]` · `reset-game <game> [variant]` (each reset asks for `confirm`) | helper or ban (anyone who can use `/mga`) |
-| `/mga placeholders [game]` (the placeholders that exist) | helper or ban (anyone who can use `/mga`) |
+| `/mga stats add, set <player> <game> <stat> <amount>` · `reset <player> [game]` · `reset-game <game> [variant]` (each reset asks for `confirm`) | admin |
+| `/mga placeholders [game]` (the placeholders that exist) | admin |
 | `/mga reload` · `/mga doctor [game or arena]` · `/mga debug` | admin |
 
 `add <key> <value>` and `remove <key> <value>` after any `set`/`unset` (config, arena, game, variant, night and schedule
