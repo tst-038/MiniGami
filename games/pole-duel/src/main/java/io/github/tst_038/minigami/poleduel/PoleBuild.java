@@ -69,10 +69,10 @@ final class PoleBuild implements Feature {
 
     /** Fails when poles for the most players cannot be set out, ignoring whether the ground is solid, which only a running world shows. */
     @Override
-    public void diagnose(ArenaLayout arena, Diagnosis diagnosis) {
+    public void diagnose(ArenaLayout arena, int maxPlayers, Diagnosis diagnosis) {
         for (var region : arena.regions(PoleDuel.REGION)) {
-            if (!tallEnough(region) || Poles.place(bounds(region), settings.maxPlayers(), settings.minDistance(), new Random(0)).isEmpty()) {
-                diagnosis.blocking("pole-duel-too-small", Map.of("region", region.id(), "players", String.valueOf(settings.maxPlayers()),
+            if (!tallEnough(region) || Poles.place(bounds(region), maxPlayers, settings.minDistance(), new Random(0)).isEmpty()) {
+                diagnosis.blocking("pole-duel-too-small", Map.of("region", region.id(), "players", String.valueOf(maxPlayers),
                         "height", String.valueOf(settings.height() + 3)));
             }
         }

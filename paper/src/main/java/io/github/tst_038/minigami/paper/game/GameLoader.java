@@ -308,7 +308,7 @@ public final class GameLoader {
             // Written out, spawns.mode random beats the arena's spawns (made for other games); by default it only stands in for missing ones.
             var arena = forcedRandom && !inRegion.area().isEmpty() ? inRegion.withoutSpawns() : inRegion;
             var diagnosis = Diagnosis.run(Variant.key(id, variant), arena.id(), new Hosting(arena, game, mostTeams, teams.isPresent(), changesBlocks, featureRegions, !(randomSpawns && !arena.area().isEmpty()) && (game.usesSpawns() || waiting == Waiting.ARENA && arena.waitingSpot().isEmpty()), usesLoot, allFeatures,
-                    teams.isPresent() || !roles.isEmpty() ? spawnTags : Set.of()), checks);
+                    teams.isPresent() || !roles.isEmpty() ? spawnTags : Set.of(), maxPlayers), checks);
             if (diagnosis.isReady()) {
                 playable.add(arena);
             }

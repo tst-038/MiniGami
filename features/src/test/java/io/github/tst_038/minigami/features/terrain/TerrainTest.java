@@ -142,7 +142,7 @@ class TerrainTest {
             }
         };
 
-        var findings = Diagnosis.run("g", "a", arena, List.of((subject, diagnosis) -> terrain.diagnose(subject, diagnosis))).findings();
+        var findings = Diagnosis.run("g", "a", arena, List.of((subject, diagnosis) -> terrain.diagnose(subject, 1, diagnosis))).findings();
 
         assertEquals(List.of("anchor-outside-area", "anchor-below-sea"), findings.stream().map(finding -> finding.code()).toList());
         assertFalse(findings.isEmpty());
