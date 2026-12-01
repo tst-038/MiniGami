@@ -1,6 +1,6 @@
 # Race
 
-Race is a course of numbered checkpoints ending at a finish, ridden on foot, in a boat (`vehicle: boat`) or flying with an
+Race is a course of numbered checkpoints ending at a finish, ridden on foot, in a boat (`vehicles`) or flying with an
 elytra the kit gives. Racers pass the checkpoints in order and the finish ends each lap; `laps` says how many times round.
 Skipping checkpoints, using the reset item, landing (`reset-on-landing`) or falling (`reset-drop`) puts a racer back at the
 last checkpoint they passed, boat and all. The winner depends on `mode`: in `race` the first over the finish wins and the
@@ -50,7 +50,7 @@ finish.
 | Phase | Length | Game mode | What happens |
 |---|---|---|---|
 | waiting | until the start countdown ends | unchanged | Players wait where the game puts them; `waiting: arena` or `lobby` decides where. |
-| racing | `play-seconds`, default 600 s | adventure | The course is laid out, racers line up at the spawns, a boat each is handed out with `vehicle: boat`, and the race runs. In `race` and `elimination` it also ends when everyone still in finished, or `finish-seconds` after the first finish; an infinite elimination ends when one racer is left. |
+| racing | `play-seconds`, default 600 s | adventure | The course is laid out, racers line up at the spawns, each racer is handed a vehicle from `vehicles`, and the race runs. In `race` and `elimination` it also ends when everyone still in finished, or `finish-seconds` after the first finish; an infinite elimination ends when one racer is left. |
 | ending | 10 s (`ending-seconds` changes it) | adventure | The winner is announced and the match closes. |
 
 ## Settings
@@ -65,7 +65,7 @@ loader, and the game does not load until it is fixed.
 | `eliminate-per-lap` | `1` | whole number 1–100 | Elimination only: how many of the last racers are out each time the leader completes a lap. At least one racer always stays in. |
 | `play-seconds` | `600` | whole number 30–86400 | The most the race lasts, in seconds. Time up places the racers by how far they got, or by fastest run in a time trial. |
 | `finish-seconds` | `60` | whole number 0–3600 | Once the first racer finishes, how long the others have left. `0` waits for everyone, or for `play-seconds`. A race and an elimination have a finish line; a time trial runs until `play-seconds` and ignores this. |
-| `vehicle` | `none` | `none`, `boat` | What every racer rides. `boat` seats each racer in a boat of their own, which they cannot leave until the race is over; `none` runs, or flies with what the kit gives. |
+| `vehicles` | `[]` | any of `oak-boat`, `spruce-boat`, `birch-boat`, `jungle-boat`, `acacia-boat`, `dark-oak-boat`, `mangrove-boat`, `cherry-boat`, `pale-oak-boat`, `poplar-boat`, `bamboo-raft`; `[]` for none | What racers ride. Each racer is given one of these picked at random, which they cannot leave until the race is over; a racer who comes back after quitting may get another. List a single one for every racer to have the same. `[]` runs, or flies with what the kit gives. `vehicle` is the old name for this key: `vehicle: boat` still reads as `[oak-boat]` and `vehicle: none` as `[]`, with a warning until the next minor release, after which it is refused. |
 | `missed-checkpoints` | `1` | whole number 1–100 | How many checkpoints in a row a racer may skip before being sent back to the last one they passed. `1` lets them skip none; with `2` one skipped checkpoint is let go until they turn back for it. |
 | `reset-drop` | no limit | whole number 1–4096 | Blocks below the last checkpoint they passed before a racer is sent back, such as after falling off the course. Left out, any drop is allowed. |
 | `reset-on-landing` | `false` | `true`, `false` | Send a racer back when they land on a block after flying with an elytra. They are set gliding again if they still wear one. |
@@ -220,7 +220,8 @@ laps: 3
 play-seconds: 600
 # Once someone finishes, the others have this long to finish too (0 = until play-seconds is up).
 finish-seconds: 60
-vehicle: boat
+# What the racers ride, each given one of these at random. List a single one to give everyone the same.
+vehicles: [oak-boat, spruce-boat, birch-boat, jungle-boat, acacia-boat, dark-oak-boat, mangrove-boat, cherry-boat, pale-oak-boat, poplar-boat, bamboo-raft]
 # How many checkpoints a racer may skip in one go before being sent back to the last one they passed (1 = none).
 missed-checkpoints: 1
 # Right click this item to go back to the last checkpoint, such as when stuck.
