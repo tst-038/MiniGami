@@ -1,14 +1,1 @@
-[
-  {
-    "version": "staging",
-    "title": "staging",
-    "aliases": []
-  },
-  {
-    "version": "main",
-    "title": "main",
-    "aliases": [
-      "latest"
-    ]
-  }
-]
+[]
