@@ -41,6 +41,7 @@ import net.kyori.adventure.text.format.TextColor;
 import io.github.tst_038.minigami.api.colour.ColourNames;
 import io.github.tst_038.minigami.paper.hud.Hud;
 import io.github.tst_038.minigami.paper.sky.SkyChoices;
+import io.github.tst_038.minigami.paper.sky.Weather;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.title.Title;
@@ -945,6 +946,26 @@ class GameLoaderTest {
         var unknown = "unknown time of day '%s'; use ticks from 0 to 23999 or one of: day, noon, sunset, night, midnight, sunrise";
         assertEquals(List.of("games/fall.yml: daytime: " + unknown.formatted("dusk"), "games/fall.yml: daytime: " + unknown.formatted("24000"),
                 "games/fall.yml: daytime: " + unknown.formatted("-1")), problems(load(base + ", daytime: [day, dusk, 24000, -1]}")));
+    }
+
+    @Test
+    void weatherIsOneOrAListAndAVariantCanGoBackToTheWorlds() throws Exception {
+        var base = "{gametype: test, min-players: 2, max-players: 8, waiting: arena, arenas: [hills]";
+
+        assertEquals(SkyChoices.WORLDS, load(base + "}").entries().find("fall").orElseThrow().base().sky());
+        assertEquals(List.of(Weather.STORM), load(base + ", weather: storm}").entries().find("fall").orElseThrow().base().sky().weathers());
+        assertEquals(List.of(Weather.SUN), load(base + ", weather: sun}").entries().find("fall").orElseThrow().base().sky().weathers());
+        var game = load(base + ", weather: [sun, storm], variants: {"
+                + "dry: {name: Dry, weather: sun}, plain: {name: Plain, weather: []}, same: {name: Same}}}").entries().find("fall").orElseThrow();
+        assertEquals(List.of(Weather.SUN, Weather.STORM), game.base().sky().weathers());
+        assertEquals(List.of(Weather.SUN), game.variants().get("dry").sky().weathers());
+        assertEquals(SkyChoices.WORLDS, game.variants().get("plain").sky());
+        assertEquals(game.base().sky(), game.variants().get("same").sky());
+        assertEquals(List.of("games/fall.yml: weather: unknown weather 'thunder'; use one of: sun, storm"),
+                problems(load(base + ", weather: [sun, thunder]}")));
+        var both = load(base + ", daytime: night, weather: storm}").entries().find("fall").orElseThrow().base().sky();
+        assertEquals(List.of(13000), both.times());
+        assertEquals(List.of(Weather.STORM), both.weathers());
     }
 
     private static List<String> arenaIds(YamlFiles.Loaded<Game> loaded) {
