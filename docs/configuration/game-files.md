@@ -57,6 +57,7 @@ Every key a game file can have at its top level; the sections below explain each
 | `stats` | list | none | stat group ids | extra stats to keep |
 | `advancements` | true / false | `false` | `true`, `false` | whether players earn advancements |
 | `daytime` | one value or list | the world's time | time names or ticks | the time of day players see |
+| `weather` | one value or list | the world's weather | `sun` or `storm` | the weather players see |
 | `quit` | section | `then: out` | `then`, `rejoin-seconds` | what quitting does |
 | `hud` | section or `false` | `config.yml`'s `hud:` | `sidebar`, `boss-bar`, `titles`, `fireworks`, `sounds` | the match HUD |
 | `roles` | section | none | one role per key | roles handed out in order |
@@ -187,10 +188,12 @@ After `rejoin-seconds` a player who has not come back is out. `quit: { then: out
 | `arenas` | list of ids | none | arena ids, at least one when the key is present | the arenas the game may use; an unknown id is a problem, and an arena that is not ready is left out with a finding instead of failing the file |
 | `region` | one name or a list | none (the whole arena) | one or more arena region names | plays only inside these regions of each arena; only spawns inside them are used, so one map can host several games; also required by `spawns.respawn: highest-floor` |
 | `daytime` | one value or a list | the world's time | a time name, ticks 0–23999, or a list of them | the time of day players see; with a list one is rolled per match and everyone sees the same; only their view changes |
+| `weather` | one value or a list | the world's weather | `sun` or `storm`, or a list of them | the weather players see; with a list one is rolled per match and everyone sees the same; only their view changes; no thunder |
 
 A game with no playable arenas still loads, but `/mg join` says it is not ready. `/mga doctor <arena>` explains what an
 arena is missing. Region names and how they are set on an arena are described in [Arenas](arenas.md); the time-of-day
-values are in [Time of day](files-and-hud.md#time-of-day).
+values are in [Time of day](files-and-hud.md#time-of-day) and the weather values in
+[Weather](files-and-hud.md#weather).
 
 `region: point-a` and `region: [point-a, point-b]` are the same kind of list. A missing region is reported by the arena
 check for that game, not as a bad key in the file, because arenas are set up separately from games.
@@ -361,7 +364,7 @@ choice: players join it with `/mg join <game> <variant>`, and its name is what t
 A variant is laid over the game's file key by key:
 
 - Sections are merged, so a variant may change only the hider's `lives` under `roles:` and keep the rest of that role.
-- A scalar replaces the game's value, and a list replaces the whole list. `daytime: []` clears a list the game sets.
+- A scalar replaces the game's value, and a list replaces the whole list. `daytime: []` and `weather: []` clear a list the game sets.
 - `false` on a feature turns that feature off; other values under `features` add or override the options.
 - `gametype` is refused: a variant plays its game's type. `enabled` belongs to the game, not to a variant.
 - The variant gets the HUD from `config.yml` and the game, then its own `hud:` on top.
@@ -400,6 +403,7 @@ Every problem below leaves the whole file out. The message names the file and th
 | `arenas` | `needs at least one arena`; `no valid arena 'x'; arenas: ...` |
 | `stats` | `unknown stat group 'x'; known: ...` |
 | `daytime` | `unknown time of day 'x'; use ticks from 0 to 23999 or one of: ...` |
+| `weather` | `unknown weather 'x'; use one of: sun, storm` |
 | `quit.then` | `stay needs rejoin-seconds above 0; without a way back quitting puts them out` |
 | `start.countdown-seconds` | `must be less than seconds (n)`; or, when the file sets only `seconds`, `start.seconds` must be more than the countdown |
 | `messages.<key>` | `unknown message` |

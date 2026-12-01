@@ -214,3 +214,25 @@ Players see it from the moment the match takes them over: when they join, if the
 when play starts, if they wait in place. They keep it through deaths and while they spectate. Whichever way they leave
 (the match ends, they leave, are kicked or quit, a game night moves them on, or the server stops), they get back the
 view they had, also a personal time another plugin such as Essentials set for them.
+
+## Weather
+
+A game or variant can set the weather its players see, like `/pweather`. Only their own view changes, never the
+world's weather, so an arena can share its world with survival:
+
+```yaml
+weather: storm                                                   # always rain, or snow in a cold biome
+# weather: [sun, storm]                                          # or one of these, rolled per match
+```
+
+`sun` is clear weather and `storm` is rain, which falls as snow in a cold biome and shows nothing in a dry one such as a
+desert. Thunder is not part of it: a storm is rain, never lightning. With a list, each match rolls one, independently of
+`daytime`, and all its players see the same. Left out, players see the world's weather; `weather: []` does the same, so
+a variant can turn off a weather its game sets. Edit it in game with `/mga game <game> set weather storm`, per variant
+with `/mga game <game> variant <variant> set weather sun`, or `add` and `remove` single entries of a list. Values
+complete as you type.
+
+Players see it from the moment the match takes them over: when they join, if they wait in the lobby or the arena, or
+when play starts, if they wait in place. They keep it through deaths and while they spectate. Whichever way they leave
+(the match ends, they leave, are kicked or quit, a game night moves them on, or the server stops), they get back the
+view they had, also a personal weather another plugin such as Essentials set for them.
