@@ -6,4 +6,5 @@ run/
 *.iml
 out/
 .DS_Store
+site/
 .venv/
