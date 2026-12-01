@@ -80,6 +80,13 @@ Games do **not** extend each other. A top-level `extends:` is refused with a mes
 `variants:` instead, or copy the other game's file. Any other key that is not in this reference is reported as
 `unknown key`, so a typo cannot silently be ignored.
 
+## Renamed keys
+
+A renamed key still loads under its old name for one minor release. It is warned about in the log, after `/mga reload`,
+in `/mga game <id> info` and in `/mga doctor`; set the current name when you next edit the file. Setting both the old and
+new names is a problem, so the file is left out until the old one is removed. This reference lists only the current
+names, and a later release refuses the old one.
+
 ## Players and lives
 
 | Key | Type | Default | Values | Does |

@@ -69,9 +69,11 @@ public final class SettingsLoader {
     /**
      * The settings, and why the defaults were used instead if the file is invalid.
      *
+     * @param deprecations what the file still loads with but should change, such as a renamed key
      * @param keys the keys the file has and the keys reading it asked for
      */
-    public record Loaded(Settings settings, List<ConfigProblem> problems, SortedMap<String, List<String>> keys) {
+    public record Loaded(Settings settings, List<ConfigProblem> problems, List<ConfigProblem> deprecations,
+            SortedMap<String, List<String>> keys) {
     }
 
     private SettingsLoader() {
@@ -174,7 +176,7 @@ public final class SettingsLoader {
             config.loadFromString(yaml);
         } catch (InvalidConfigurationException e) {
             return new Loaded(Settings.DEFAULTS, List.of(new ConfigProblem(FILE, "", "can't be read: " + e.getMessage())),
-                    Collections.emptySortedMap());
+                    List.of(), Collections.emptySortedMap());
         }
         var reader = ConfigReader.of(FILE, config);
         reader.suggest("lobby", List.of(ConfigValues.HERE));
@@ -201,9 +203,10 @@ public final class SettingsLoader {
         var keys = YamlFiles.keys(config, reader);
         try {
             reader.check();
-            return new Loaded(new Settings(lobby, blocksPerTick, hud, start, partyInviteSeconds, leaderboards, palette, playerColours), List.of(), keys);
+            return new Loaded(new Settings(lobby, blocksPerTick, hud, start, partyInviteSeconds, leaderboards, palette, playerColours), List.of(),
+                    reader.deprecations(), keys);
         } catch (InvalidConfigException e) {
-            return new Loaded(Settings.DEFAULTS, e.problems(), keys);
+            return new Loaded(Settings.DEFAULTS, e.problems(), reader.deprecations(), keys);
         }
     }
 }
