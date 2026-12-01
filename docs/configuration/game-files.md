@@ -90,8 +90,8 @@ Games do **not** extend each other. A top-level `extends:` is refused with a mes
 | `respawn-seconds` | whole number | `0` | 0–3600 | how long a dead player who still has lives waits before coming back at the arena's respawning spot; `0` respawns at once |
 | `name-tags` | choice | `everyone` | `everyone`, `teammates`, `nobody` | who sees a player's name tag during the match; `teammates` hides it from the other teams, not from players outside the match |
 
-`max-players` must be at least `min-players`. In `pole-duel` the same top-level key is also reused to size the pole
-region check: the arena must have room for that many poles. There is no separate pole limit.
+`max-players` must be at least `min-players`. In `pole-duel` the same key also sizes the pole region check: the arena
+must have room for that many poles. There is no separate pole limit.
 
 The game type's own `lives` default is `1` for `last-standing`, `hide-and-seek`, `item-race`, `pole-duel` and `the-wall`,
 and `0` (always respawn) for the other types. A type can add its own rule: `the-wall` only starts counting lives in its
