@@ -80,7 +80,7 @@ final class StatsCommands {
         return Commands.argument("variant", StringArgumentType.word()).suggests(suggest(context -> view.variantIds(string(context, "game"))));
     }
 
-    /** {@code /mg stats add|set <player> <game> <stat> <amount>}, and {@code reset <player> [game]} and {@code reset-game <game> [variant]}, which ask for {@code confirm}. */
+    /** {@code /mga stats add|set <player> <game> <stat> <amount>}, and {@code reset <player> [game]} and {@code reset-game <game> [variant]}, which ask for {@code confirm}. */
     static ArgumentBuilder<CommandSourceStack, ?> admin(StatsAdmin admin, StatsView view, Messages messages) {
         return Commands.literal("stats")
                 .then(Commands.literal("add").then(edit(view, LongArgumentType.longArg(),

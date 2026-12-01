@@ -48,11 +48,12 @@ team-palette:
 player-colours:
   # MiniGami's own name above players' heads, in exactly the team colour, with the vanilla look and who-sees-it rules
   # (the game's name-tags setting, invisibility, sneaking). Off: the vanilla name tag. A name-tag plugin such as TAB must
-  # leave match players alone for this to show; see the README.
+  # leave match players alone for this to show; see https://tst-038.github.io/MiniGami/latest/configuration/teams-and-tags/.
   name-tag: true
   # The player's name in the tab list in exactly the team colour (text and styling of their display name kept, its own
   # colours removed), given back when they leave or the match ends. Off: left alone. Set TAB's
-  # tablist-name-formatting to leave match players alone for this to show; see the README.
+  # tablist-name-formatting to leave match players alone for this to show; see
+  # https://tst-038.github.io/MiniGami/latest/configuration/teams-and-tags/.
   tab-list: true
   # The player's display name, which chat plugins such as EssentialsChat show as {DISPLAYNAME}, in exactly the team
   # colour, given back as above. Off: left alone.

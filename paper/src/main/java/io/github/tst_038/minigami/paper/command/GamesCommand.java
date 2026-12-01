@@ -71,7 +71,7 @@ public final class GamesCommand {
         }
     }
 
-    /** {@code /mga}: everything a player may do. */
+    /** {@code /mg}: everything a player may do. */
     public static LiteralCommandNode<CommandSourceStack> playerRoot(Messages messages, PublicMatches publicMatches, RunningMatches running, PartyService parties, Nights nights,
             Schedules schedules, StatsView stats) {
         var help = Help.command(messages);
