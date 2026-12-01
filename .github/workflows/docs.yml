@@ -1,9 +1,9 @@
 name: Docs
 
-# Builds the docs site; main is published as "dev", a release as its major.minor version and "latest" (branch gh-pages).
+# Builds the docs site; staging and main are published under their own names, a release as its major.minor version and "latest" (branch gh-pages).
 on:
   push:
-    branches: [main]
+    branches: [main, staging]
   release:
     types: [published]
   pull_request:
@@ -24,10 +24,10 @@ jobs:
   docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -40,8 +40,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - if: github.event_name == 'push'
         run: |
-          mike deploy --push --alias-type redirect dev
-          mike list latest > /dev/null 2>&1 || { mike alias --push --alias-type redirect dev latest; mike set-default --push latest; }
+          mike deploy --push --alias-type redirect "$GITHUB_REF_NAME"
+      - if: github.event_name == 'push' && github.ref_name == 'main'
+        run: mike list latest > /dev/null 2>&1 || { mike alias --push --alias-type redirect main latest; mike set-default --push latest; }
       - if: github.event_name == 'release' && !github.event.release.prerelease
         env:
           TAG: ${{ github.event.release.tag_name }}
