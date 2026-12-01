@@ -2,9 +2,16 @@
 build/
 .kotlin/
 run/
+paper/run/
 .idea/
 *.iml
 out/
 .DS_Store
 site/
 .venv/
+
+# Local AI harness files & worktrees
+.omp/
+.claude/worktrees/
+.claude/settings.local.json
+CLAUDE.local.md
