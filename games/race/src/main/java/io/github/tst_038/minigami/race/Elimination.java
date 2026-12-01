@@ -47,7 +47,7 @@ final class Elimination implements RaceMode {
         // Last first, so the one who was further behind places lower.
         var last = racing.stream().sorted(Comparator.comparingInt((Player racer) -> run.place(racer.getUniqueId())).reversed()).limit(out).toList();
         for (var racer : last) {
-            run.boats().ifPresent(boats -> boats.free(racer));
+            run.vehicles().ifPresent(vehicles -> vehicles.free(racer));
             context.eliminate(racer);
             context.messages().send(context.audience(), "race.eliminated", Placeholder.component("player", context.playerName(racer)),
                     Formatter.number("lap", lap));

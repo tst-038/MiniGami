@@ -1,6 +1,7 @@
 package io.github.tst_038.minigami.race;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,7 +18,7 @@ import org.junit.jupiter.api.Test;
 
 class RaceSettingsTest {
 
-    private static final Set<String> KEYS = Set.of("mode", "laps", "eliminate-per-lap", "play-seconds", "finish-seconds", "vehicle", "missed-checkpoints", "reset-drop",
+    private static final Set<String> KEYS = Set.of("mode", "laps", "eliminate-per-lap", "play-seconds", "finish-seconds", "vehicles", "missed-checkpoints", "reset-drop",
             "reset-on-landing", "reset-item", "live-bar", "announce", "standings-lines");
 
     private static ConfigReader strict(String text) throws Exception {
@@ -39,7 +40,7 @@ class RaceSettingsTest {
                 eliminate-per-lap: 2
                 play-seconds: 900
                 finish-seconds: 0
-                vehicle: boat
+                vehicles: [oak-boat, birch-boat]
                 missed-checkpoints: 2
                 reset-drop: 12
                 reset-on-landing: true
@@ -51,7 +52,7 @@ class RaceSettingsTest {
         var settings = RaceSettings.read(config);
         config.check();
 
-        assertEquals(new RaceSettings(RaceSettings.Mode.TIME_TRIAL, OptionalInt.of(3), 2, 900, 0, RaceSettings.Vehicle.BOAT, 2, Optional.of(12), true, Optional.of(Material.RED_DYE), false,
+        assertEquals(new RaceSettings(RaceSettings.Mode.TIME_TRIAL, OptionalInt.of(3), 2, 900, 0, Set.of(VehicleType.OAK_BOAT, VehicleType.BIRCH_BOAT), 2, Optional.of(12), true, Optional.of(Material.RED_DYE), false,
                 Set.of(RaceSettings.Announcement.LAPS, RaceSettings.Announcement.FINISH), 8), settings);
     }
 
@@ -62,7 +63,7 @@ class RaceSettingsTest {
         config.check();
 
         assertEquals(RaceSettings.defaults(), settings);
-        assertEquals(new RaceSettings(RaceSettings.Mode.RACE, OptionalInt.of(1), 1, 600, 60, RaceSettings.Vehicle.NONE, 1, Optional.empty(), false, Optional.empty(), true,
+        assertEquals(new RaceSettings(RaceSettings.Mode.RACE, OptionalInt.of(1), 1, 600, 60, Set.of(), 1, Optional.empty(), false, Optional.empty(), true,
                 Set.of(RaceSettings.Announcement.LEAD, RaceSettings.Announcement.FINAL_LAP, RaceSettings.Announcement.FINISH), 5), settings);
     }
 
@@ -149,5 +150,41 @@ class RaceSettingsTest {
         RaceSettings.read(config);
 
         assertThrows(InvalidConfigException.class, config::check);
+    }
+
+    @Test
+    void theOldBoatVehicleReadsAsAnOakBoatWithAWarning() throws Exception {
+        var config = strict("vehicle: boat\n");
+        var settings = RaceSettings.read(config);
+        config.check();
+
+        assertEquals(Set.of(VehicleType.OAK_BOAT), settings.vehicles());
+        assertEquals(1, config.deprecations().size());
+        assertEquals("vehicle", config.deprecations().getFirst().key());
+        assertTrue(config.deprecations().getFirst().message().contains("vehicles"), config.deprecations().getFirst().message());
+    }
+
+    @Test
+    void theOldNoneVehicleReadsAsNoVehicles() throws Exception {
+        var config = strict("vehicle: none\n");
+        var settings = RaceSettings.read(config);
+        config.check();
+
+        assertEquals(Set.of(), settings.vehicles());
+        assertEquals(1, config.deprecations().size());
+    }
+
+    @Test
+    void theOldVehicleAndTheNewVehiclesTogetherAreAConfigProblem() throws Exception {
+        var config = strict("vehicle: boat\nvehicles: [birch-boat]\n");
+        var settings = RaceSettings.read(config);
+
+        assertThrows(InvalidConfigException.class, config::check);
+        assertEquals(Set.of(VehicleType.BIRCH_BOAT), settings.vehicles());
+    }
+
+    @Test
+    void theOldVehicleKeyIsNotOfferedForCompletion() {
+        assertFalse(Setting.keys(new Race().settings(), false).containsKey("vehicle"));
     }
 }

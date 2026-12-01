@@ -16,7 +16,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.util.Vector;
 
 /**
- * One race, shared by the features of its phases: the course, each racer with their best run on it, and their boats. Made
+ * One race, shared by the features of its phases: the course, each racer with their best run on it, and their vehicles. Made
  * fresh for every match.
  */
 final class RaceRun {
@@ -29,14 +29,14 @@ final class RaceRun {
 
     private final RaceSettings settings;
     private final Map<UUID, Racer> racers = new HashMap<>();
-    private final Optional<Boats> boats;
+    private final Optional<RacerVehicles> vehicles;
     private Course course;
     /** Goes up every time a racer reaches a gate or track point, so it tells which of two racers got where they are first. */
     private long positionsReached;
 
     RaceRun(RaceSettings settings) {
         this.settings = settings;
-        this.boats = settings.vehicle() == RaceSettings.Vehicle.BOAT ? Optional.of(new Boats()) : Optional.empty();
+        this.vehicles = settings.vehicles().isEmpty() ? Optional.empty() : Optional.of(new RacerVehicles(settings.vehicles()));
     }
 
     /**
@@ -61,8 +61,8 @@ final class RaceRun {
         return course;
     }
 
-    Optional<Boats> boats() {
-        return boats;
+    Optional<RacerVehicles> vehicles() {
+        return vehicles;
     }
 
     Optional<Racer> racer(UUID id) {
@@ -123,7 +123,7 @@ final class RaceRun {
     }
 
     /**
-     * Puts a racer back on tick {@code now} where they last passed a gate that counted, in their boat if they race in one, and still,
+     * Puts a racer back on tick {@code now} where they last passed a gate that counted, in their vehicle if they race in one, and still,
      * and as far along the course as they were there. One who was flying glides again once the client has them there: until then
      * the server still has them where they were, which may be on the ground, and stops a glide begun now on the next tick.
      */
@@ -139,9 +139,9 @@ final class RaceRun {
         });
     }
 
-    /** Puts the racer at this spot, in their boat if they race in one, and still. */
+    /** Puts the racer at this spot, in their vehicle if they race in one, and still. */
     private void put(Player player, Location to) {
-        boats.ifPresentOrElse(all -> all.seat(player, to), () -> player.teleport(to));
+        vehicles.ifPresentOrElse(all -> all.seat(player, to), () -> player.teleport(to));
         player.setVelocity(new Vector());
         player.setFallDistance(0);
     }
@@ -159,7 +159,7 @@ final class RaceRun {
         }
     }
 
-    /** Where a racer is, as the spot to send them back to: their boat's place if they sit in one, facing where they look. */
+    /** Where a racer is, as the spot to send them back to: their vehicle's place if they sit in one, facing where they look. */
     static Location spotOf(Player player) {
         var at = player.getVehicle() == null ? player.getLocation() : player.getVehicle().getLocation();
         at.setYaw(player.getLocation().getYaw());

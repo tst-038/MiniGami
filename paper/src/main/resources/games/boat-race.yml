@@ -21,7 +21,8 @@ laps: 3
 play-seconds: 600
 # Once someone finishes, the others have this long to finish too (0 = until play-seconds is up).
 finish-seconds: 60
-vehicle: boat
+# What the racers ride, each given one of these at random. List a single one to give everyone the same.
+vehicles: [oak-boat, spruce-boat, birch-boat, jungle-boat, acacia-boat, dark-oak-boat, mangrove-boat, cherry-boat, pale-oak-boat, poplar-boat, bamboo-raft]
 # How many checkpoints a racer may skip in one go before being sent back to the last one they passed (1 = none).
 missed-checkpoints: 1
 # Right click this item to go back to the last checkpoint, such as when stuck.
