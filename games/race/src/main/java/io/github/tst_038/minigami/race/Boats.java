@@ -11,7 +11,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.boat.OakBoat;
 import org.bukkit.util.Vector;
 
-/** The boat of each racer, which can't be broken and goes away when the race is over. */
+/** The boat of each racer, which can't be broken, goes away when the race is over, and is never saved with the racer, so a quit and login can't bring it back. */
 final class Boats {
 
     private final Map<UUID, Boat> boats = new HashMap<>();
@@ -21,7 +21,10 @@ final class Boats {
     void seat(Player player, Location at) {
         var boat = boats.get(player.getUniqueId());
         if (boat == null || !boat.isValid()) {
-            boat = at.getWorld().spawn(at, OakBoat.class, spawned -> spawned.setInvulnerable(true));
+            boat = at.getWorld().spawn(at, OakBoat.class, spawned -> {
+                spawned.setInvulnerable(true);
+                spawned.setPersistent(false);
+            });
             boats.put(player.getUniqueId(), boat);
         }
         // A teleport keeps the passengers, so a seated racer comes along.
