@@ -45,8 +45,10 @@ public interface Feature {
      * Checks that the arena suits this feature in ways the engine can't know, such as regions too
      * small for what it builds. Blocking findings keep the arena from hosting the game; the codes need a
      * text in the messages' {@code diagnosis} section.
+     *
+     * @param maxPlayers the most players a match of the game takes, which the arena has to have room for
      */
-    default void diagnose(ArenaLayout arena, Diagnosis diagnosis) {
+    default void diagnose(ArenaLayout arena, int maxPlayers, Diagnosis diagnosis) {
     }
 
     /** The arena regions it relies on, by name. A game with it only plays in arenas that have them all. */

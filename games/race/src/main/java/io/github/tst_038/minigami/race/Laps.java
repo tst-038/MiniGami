@@ -71,7 +71,7 @@ final class Laps implements Feature {
     }
 
     @Override
-    public void diagnose(ArenaLayout arena, Diagnosis diagnosis) {
+    public void diagnose(ArenaLayout arena, int maxPlayers, Diagnosis diagnosis) {
         Course.problems(ids(arena, Course.CHECKPOINT), ids(arena, Course.TRACK_POINT))
                 .forEach(problem -> diagnosis.blocking(problem.code(), problem.values()));
     }
