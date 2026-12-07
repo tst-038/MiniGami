@@ -291,7 +291,10 @@ public final class Schedules {
         join(player, player, id);
     }
 
-    /** An admin puts another player in the call; the admin hears why if that can't be done. */
+    /**
+     * An admin puts another player in the call; the admin hears why if that can't be done. A player
+     * answers it themself, with their party, only when every member of it may join.
+     */
     public void join(CommandSender sender, Player player, Optional<String> id) {
         if (id.isPresent() && find(sender, id.get()).isEmpty()) {
             return;
@@ -314,7 +317,12 @@ public final class Schedules {
             call.match = match.get();
             offer(call.match, call.schedule);
         }
-        publicMatches.join(player, call.match);
+        if (sender == player) {
+            publicMatches.joinIfAllowed(player, call.match);
+        } else {
+            // Staff adding another player is an override: their join permission is not asked.
+            publicMatches.join(player, call.match);
+        }
     }
 
     public void list(CommandSender sender) {
