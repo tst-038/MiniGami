@@ -103,9 +103,8 @@ public final class PublicMatches {
 
     /**
      * Puts the player in this match, with their party if they lead one, such as the match a schedule
-     * opened for whoever answers its call. Called directly by a source, it does not ask their play
-     * permission: being let in is up to whoever offers the match. A click on an onlookers message
-     * asks it before joining.
+     * opened for whoever answers its call. Called directly by a source, it does not ask whether any
+     * of them may join: being let in is up to whoever offers the match. Use {@link #joinIfAllowed} to ask.
      *
      * @return whether they joined; if not, they heard why
      */
@@ -114,8 +113,12 @@ public final class PublicMatches {
         return group.isPresent() && join(group.get(), match, player);
     }
 
-    /** The join action of a public match: asks whether everyone in the group may join, then puts them in, all or none. */
-    private void answer(Player player, LiveMatch match) {
+    /**
+     * The join action of a public match, all or none: asks whether every member of the player's
+     * group, with them, may join it, and only then puts them in. Whoever clicks to join, such as on
+     * an onlookers message or a schedule's call, comes through here.
+     */
+    public void joinIfAllowed(Player player, LiveMatch match) {
         var group = group(player);
         if (group.isEmpty()) {
             return;
@@ -263,7 +266,7 @@ public final class PublicMatches {
     }
 
     private Opening opening() {
-        return Opening.publicMatch(parties::all, this::answer);
+        return Opening.publicMatch(parties::all, this::joinIfAllowed);
     }
 
     /** The variant's public match that is still gathering players and has room for this many, or a new one in a free arena. */
