@@ -379,6 +379,12 @@ and its other variants; deleting a variant keeps the stats already counted. Vari
 `/mga game <game> variant create <variant> <name>`, changed with `... variant <variant> set <key> <value>` and removed
 with `... variant <variant> delete`.
 
+Players need the variant's own permission `minigami.play.<game>.<variant>`, which the game's node gives them too;
+`/mg list` and `/mg join` leave out the variants a player lacks. A variant's node follows its key in the file: change
+the key and a reload moves the node, but grants or denials on the old node stay on that name. Renaming a game with
+`/mga game <game> rename <new>` renames its variant nodes too, and leaves grants on the old nodes behind. See
+[Commands and permissions](../operations/commands-permissions.md#permissions).
+
 ## Problems the loader reports
 
 Every problem below leaves the whole file out. The message names the file and the key; the wording is what the log and
