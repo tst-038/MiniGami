@@ -105,7 +105,9 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 import java.util.random.RandomGenerator;
+import java.util.stream.Collectors;
 import net.kyori.adventure.audience.Audience;
 import org.bukkit.command.CommandSender;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -374,7 +376,7 @@ public final class MiniGamiPlugin extends JavaPlugin {
                 }
                 arenas = loadedArenas.entries();
                 games = loadedGames.entries();
-                playPermissions.sync(games.ids());
+                playPermissions.sync(games.ids().stream().collect(Collectors.toMap(Function.identity(), id -> games.find(id).orElseThrow().variants().keySet())));
                 nightTemplates = loadedNights.entries();
                 playPermissions.syncNights(nightTemplates.ids());
                 schedules = loadedSchedules.entries();

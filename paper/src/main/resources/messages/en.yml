@@ -16,7 +16,7 @@ join:
   unknown-game: "%prefix%<red>Unknown game <white>%game%</white>. See <white>/mg list</white>."
   # %game%: the game's name, %variant%: as typed, %variants%: the ones it has
   unknown-variant: "%prefix%%game%<red> has no variant <white>%variant%</white>. Try: <white>%variants%</white>"
-  # %player%: who may not play this game (a permission, minigami.play.<game>)
+  # %player%: who may not play this game or variant (a permission, minigami.play.<game> or minigami.play.<game>.<variant>)
   not-allowed: "%prefix%<red>%player% can't play this game."
   # %game%: the game's or variant's name
   no-free-arena: "%prefix%<red>All arenas for %game%<red> are busy. Try again soon."
@@ -108,8 +108,9 @@ match:
   # %players%: the winning team's players, each in the team's colour. %team%: the team's name, in its colour
   winner-team: "%prefix%%players% <gray>won the match!"
   no-winner: "%prefix%<gray>Nobody won."
-  # How a match ended, to online players outside it who may join it: minigami.play.<game>; for a game a
-  # schedule opened only minigami.schedule.join.<schedule>, and for a game night's only minigami.night.join.<night>.
+  # How a match ended, to online players outside it who may join it: minigami.play.<game> or
+  # minigami.play.<game>.<variant>; for a game a schedule opened only minigami.schedule.join.<schedule>, and for a
+  # game night's only minigami.night.join.<night>.
   # %game%: the game's or variant's name; the rest as in winner, winner-team
   onlookers:
     # To those who may still join a public or scheduled game, while it gathers. %player%, %players%, %needed%, %game%
