@@ -1,0 +1,1894 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A multi-game minigame engine for Paper">
+      
+      
+      
+        <link rel="canonical" href="https://tst-038.github.io/MiniGami/1.10/games/shifting-maze/">
+      
+      
+        <link rel="prev" href="../pole-duel/">
+      
+      
+        <link rel="next" href="../the-wall/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Shifting maze - MiniGami</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#shifting-maze" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="MiniGami" class="md-header__button md-logo" aria-label="MiniGami" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MiniGami
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Shifting maze
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/tst-038/MiniGami" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    tst-038/MiniGami
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="MiniGami" class="md-nav__button md-logo" aria-label="MiniGami" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    MiniGami
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/tst-038/MiniGami" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    tst-038/MiniGami
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Games
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Games
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Game types
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../last-standing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Last standing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../team-deathmatch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Team deathmatch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../domination/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domination
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hide-and-seek/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hide and seek
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../king/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    King
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../build-battle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build battle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../paint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Paint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pole-duel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pole duel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shifting maze
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shifting maze
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#arena" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arena
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#roles-ranks-and-teams" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Roles, ranks and teams
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stats-and-hud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stats and HUD
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Messages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tips
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../the-wall/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The wall
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../item-race/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Item race
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../race/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Race
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Configuration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../configuration/files-and-hud/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files and HUD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../configuration/game-files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Game files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../configuration/arenas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arenas, loot and terrain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../configuration/teams-and-tags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Teams, name tags and colours
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../configuration/features/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Features per phase
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/commands-permissions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commands and permissions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/nights-and-schedules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Game nights and schedules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/stats-placeholders/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stats and placeholders
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developer-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#arena" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arena
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#roles-ranks-and-teams" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Roles, ranks and teams
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stats-and-hud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stats and HUD
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Messages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tips
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/tst-038/MiniGami/edit/main/docs/games/shifting-maze.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="shifting-maze">Shifting Maze<a class="headerlink" href="#shifting-maze" title="Permanent link">&para;</a></h1>
+<p>Teams of runners are put in the corners of a maze that is built fresh for every match, each team with its own keys to find. Minotaurs hunt them while walls keep shifting, and any runner a minotaur touches is out; a runner's team must have all its keys before the centre opens and its members can get out. A team escapes once none of its members is left in the maze: all of them got out, or the last one still inside was caught after the rest had got out. Escaped teams rank in the order they got out, and the chase lasts <code>run-seconds</code>, or ends early when no runner team is left in the maze or no minotaur is left.</p>
+<h2 id="arena">Arena<a class="headerlink" href="#arena" title="Permanent link">&para;</a></h2>
+<p>An arena for Shifting Maze needs:</p>
+<ul>
+<li>WorldEdit or FastAsyncWorldEdit. The maze is built and its walls are moved through WorldEdit edits; FastAsyncWorldEdit is recommended for the larger builds.</li>
+<li>A region called <code>maze</code>. Its bottom layer is the floor; above it the walls are built, so the region must be at least <code>wall-height + 1</code> blocks tall (one more layer if <code>blocks.ceiling</code> is set). It must fit at least 2×2 maze cells: with default cells and walls that is at least 9 blocks across each way. The floor may be empty, because the saved map is reset after every match, and there must be enough free cells for every team's <code>keys</code>.</li>
+<li>Spawns. Every game of this type needs at least one arena spawn, so the arena must have them; once the maze stands, the game puts each team at its own corner and each minotaur in a lair instead.</li>
+<li>A saved map covering the whole maze, so the walls, keys and wool are cleared after every match. The game puts every player at their start when the maze stands, and a respawn or a rejoin puts them back there.</li>
+</ul>
+<p>Select each area with WorldEdit and run:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>/mga arena example spawn add
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>/mga arena example region maze set
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>/mga arena example map save
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>/mga doctor example
+</code></pre></div>
+<p><code>/mga doctor example</code> reports a missing <code>maze</code> region or spawns, and any other reason the arena is not ready. The maze's own size check runs when a match starts: a region too small for 2×2 cells, or for the walls and ceiling, sends <code>shifting-maze.too-small</code> and puts everyone out a tick later.</p>
+<h2 id="phases">Phases<a class="headerlink" href="#phases" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Length</th>
+<th>Game mode</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>waiting</code></td>
+<td>no limit</td>
+<td>the players' own</td>
+<td>Players gather and wait for the start.</td>
+</tr>
+<tr>
+<td><code>building</code></td>
+<td>60 s at most, during the start countdown</td>
+<td>adventure</td>
+<td>The floor, walls and optional ceiling are placed from the <code>blocks</code> mixes, then each team's corner, the exit and the key spots are fixed. Ends as soon as the maze stands; too small a region ends the match at once.</td>
+</tr>
+<tr>
+<td><code>head-start</code></td>
+<td><code>head-start-seconds</code>, but at least 1 tick</td>
+<td>adventure</td>
+<td>Everyone is put at their team's corner, or at a lair for the minotaurs; no walls move yet. The example role options freeze the minotaurs and blind them here.</td>
+</tr>
+<tr>
+<td><code>running</code></td>
+<td><code>run-seconds</code></td>
+<td>adventure</td>
+<td>The minotaurs are let go: keys can be taken, the exit opens for a team with all its keys, walls shift every <code>shift-seconds</code>, and the sight glow comes and goes. Ends when time is up, when every runner team has escaped or been caught, or when no minotaur is left.</td>
+</tr>
+<tr>
+<td><code>ending</code></td>
+<td>10 s, or <code>ending-seconds</code></td>
+<td>adventure</td>
+<td>The result is announced: escaped teams first, then the minotaurs, then whoever is left in the maze.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="settings">Settings<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Range / values</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cell-width</code></td>
+<td><code>3</code></td>
+<td>whole number 2–8</td>
+<td>Blocks across a maze cell. Cells and walls alternate along each axis.</td>
+</tr>
+<tr>
+<td><code>wall-thickness</code></td>
+<td><code>1</code></td>
+<td>whole number 1–3</td>
+<td>Blocks thick a wall is. Changes how many cells fit in the region.</td>
+</tr>
+<tr>
+<td><code>wall-height</code></td>
+<td><code>3</code></td>
+<td>whole number 2–8</td>
+<td>Blocks high the walls are. The region must be at least this plus one blocks tall, and one more with a ceiling.</td>
+</tr>
+<tr>
+<td><code>loops</code></td>
+<td><code>15</code></td>
+<td>whole number 0–100</td>
+<td>Extra openings knocked through the generated walls, so the maze has more than one route.</td>
+</tr>
+<tr>
+<td><code>head-start-seconds</code></td>
+<td><code>10</code></td>
+<td>whole number 0–120</td>
+<td>How long the runners are ahead before the minotaurs are let loose. <code>0</code> still gives a one-tick phase.</td>
+</tr>
+<tr>
+<td><code>run-seconds</code></td>
+<td><code>300</code></td>
+<td>whole number 30–3600</td>
+<td>How long the chase lasts before the result is decided.</td>
+</tr>
+<tr>
+<td><code>shift-seconds</code></td>
+<td><code>20</code></td>
+<td>whole number 5–600</td>
+<td>Seconds between rounds of wall shifts.</td>
+</tr>
+<tr>
+<td><code>shifts</code></td>
+<td><code>3</code></td>
+<td>whole number 1–50</td>
+<td>Walls moved each round. A round stops early when no further shift keeps the maze connected, or when a wall it would close has a player in the doorway; a wall is never closed on someone.</td>
+</tr>
+<tr>
+<td><code>keys</code></td>
+<td><code>3</code></td>
+<td>whole number 0–20</td>
+<td>Keys each runner team must find before its exit opens. <code>0</code> opens the exit from the start.</td>
+</tr>
+<tr>
+<td><code>warning</code></td>
+<td>on</td>
+<td>a section, or <code>false</code> to turn the cues off</td>
+<td>How a coming wall shift is announced. <code>false</code> removes the countdown, the flicker, the particles and the sound; the walls then move as soon as a round is planned.</td>
+</tr>
+<tr>
+<td><code>warning.seconds</code></td>
+<td><code>3</code></td>
+<td>whole number 1–30, and below <code>shift-seconds</code></td>
+<td>How long before the shift the announcement starts. A value at or above <code>shift-seconds</code> is a file error.</td>
+</tr>
+<tr>
+<td><code>warning.flicker</code></td>
+<td><code>true</code></td>
+<td><code>true</code> or <code>false</code></td>
+<td>Whether walls about to open flicker to <code>blocks.warning</code> on the players' screens. Closing walls are not flickered.</td>
+</tr>
+<tr>
+<td><code>warning.particles</code></td>
+<td><code>true</code></td>
+<td><code>true</code> or <code>false</code></td>
+<td>Whether the walls about to move get a dust outline: green for opening, red for closing.</td>
+</tr>
+<tr>
+<td><code>warning.sound</code></td>
+<td><code>block.grindstone.use</code></td>
+<td>a sound id</td>
+<td>Played once a second from a moving wall, rising in pitch, to players within 16 blocks. A blank value leaves the sound out.</td>
+</tr>
+<tr>
+<td><code>safe-zone</code></td>
+<td>on</td>
+<td>a section, or <code>false</code> to turn the zone off</td>
+<td>Cells around the exit where a runner whose team has all its keys cannot be caught.</td>
+</tr>
+<tr>
+<td><code>safe-zone.radius</code></td>
+<td><code>0</code></td>
+<td>whole number 0–3</td>
+<td>Cells around the exit cell in every direction that are safe. <code>0</code> makes only the exit cell itself safe.</td>
+</tr>
+<tr>
+<td><code>sight</code></td>
+<td>on</td>
+<td>a section, or <code>false</code> to turn it off</td>
+<td>What the minotaurs are shown now and then.</td>
+</tr>
+<tr>
+<td><code>sight.every-seconds</code></td>
+<td><code>30</code></td>
+<td>whole number 5–600</td>
+<td>Seconds between glows.</td>
+</tr>
+<tr>
+<td><code>sight.seconds</code></td>
+<td><code>3</code></td>
+<td>whole number 1–30</td>
+<td>How long each glow lasts. Every runner still in the maze gets the real glowing effect, so everyone sees it.</td>
+</tr>
+<tr>
+<td><code>blocks</code></td>
+<td>the mixes below</td>
+<td>a section</td>
+<td>The blocks and item the maze is made of.</td>
+</tr>
+<tr>
+<td><code>blocks.floor</code></td>
+<td><code>cobblestone</code> 35, <code>mossy_cobblestone</code> 20, <code>stone</code> 25, <code>gravel</code> 8, <code>andesite</code> 8, <code>water</code> 3, <code>shroomlight</code> 2</td>
+<td>a block name, or block names with weights 1–1000</td>
+<td>The floor's blocks. Each floor block picks one at random, by weight; a plain name means weight 1.</td>
+</tr>
+<tr>
+<td><code>blocks.wall</code></td>
+<td><code>stone_bricks</code> 40, <code>mossy_stone_bricks</code> 20, <code>cracked_stone_bricks</code> 15, <code>cobblestone</code> 15, <code>mossy_cobblestone</code> 10</td>
+<td>a block name, or block names with weights 1–1000</td>
+<td>The walls' blocks, read as the floor's. Also used when a wall closes during a shift.</td>
+</tr>
+<tr>
+<td><code>blocks.ceiling</code></td>
+<td>none (open top)</td>
+<td>a block name, or left out</td>
+<td>Roofs the maze one layer above the walls. Left out, the maze has no roof.</td>
+</tr>
+<tr>
+<td><code>blocks.warning</code></td>
+<td><code>cracked_stone_bricks</code></td>
+<td>a block name</td>
+<td>What an opening wall flickers to during its warning.</td>
+</tr>
+<tr>
+<td><code>blocks.exit</code></td>
+<td><code>gold_block</code></td>
+<td>a block name</td>
+<td>Marks the exit by replacing the blocks under the centre cell with it.</td>
+</tr>
+<tr>
+<td><code>blocks.key</code></td>
+<td><code>tripwire_hook</code></td>
+<td>a material name</td>
+<td>The item a key is shown as. It floats over a block of the team's wool; walking over that cell takes it.</td>
+</tr>
+</tbody>
+</table>
+<p>Every setting is optional. <code>/mga gametype shifting-maze info</code> lists them in game, and <code>/mga game &lt;game&gt; set &lt;key&gt; &lt;value&gt;</code> changes one. The keys every game shares, such as <code>max-players</code> and <code>teams</code>, are in <a href="../../configuration/game-files/">Game files</a>. A file with a problem, such as <code>warning.seconds</code> not below <code>shift-seconds</code>, is reported by the loader and left out of the games until it is fixed.</p>
+<h2 id="roles-ranks-and-teams">Roles, ranks and teams<a class="headerlink" href="#roles-ranks-and-teams" title="Permanent link">&para;</a></h2>
+<p>Shifting Maze's code needs exactly one role, <code>minotaur</code>; the game file must define exactly that role and no other. The role is a team of its own, and the players left over form the runner teams from the shared <code>teams</code> setting:</p>
+<ul>
+<li>With <code>teams: { size: 2 }</code> (the bundled example) runners pair up; <code>size: 1</code> makes everyone run alone, up to the 16 teams of the team palette.</li>
+<li>The example gives the minotaur <code>per: 5</code>, so one player in five becomes a minotaur. The role's <code>per</code> or <code>players</code> is described with the other role keys in <a href="../../configuration/game-files/">Game files</a>.</li>
+<li>A runner team gets one corner of the maze, its own keys and its own escape; without <code>teams</code> the players left after the minotaur role have no team, no corner and no way out, so set <code>teams</code> for this game.</li>
+<li>There are four corners and four lairs. A fifth runner team shares the first corner, and more than four minotaurs share the lairs.</li>
+<li>The example's minotaur has <code>lives: 0</code>, can see every name tag, and its role features freeze it and give blindness during <code>head-start</code>, then speed during <code>running</code>. Those are role feature options, not built into the game.</li>
+</ul>
+<h2 id="example">Example<a class="headerlink" href="#example" title="Permanent link">&para;</a></h2>
+<p>An abridged copy of the bundled <code>shifting-maze.yml</code>, comments kept:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Minotaurs hunt teams of runners through a maze built when the match starts. Find your team's keys, then reach the centre.</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="c1"># The arena needs: a region called maze (floor layer at its bottom, at least wall-height + 1 high, empty when the map is saved),</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># spawns, a saved map that covers the maze (/mga arena &lt;id&gt; map save) and WorldEdit (FastAsyncWorldEdit recommended).</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nt">gametype</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">shifting-maze</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;gold&gt;Shifting</span><span class="nv"> </span><span class="s">Maze"</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nt">min-players</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nt">max-players</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="nt">waiting</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">arena</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="nt">name-tags</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">teammates</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="nt">cell-width</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="nt">wall-thickness</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="nt">wall-height</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="nt">shift-seconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="nt">shifts</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="nt">warning</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> seconds</span><span class="p">:</span><span class="w"> </span><span class="nv">6</span><span class="p p-Indicator">,</span><span class="nt"> flicker</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> particles</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> sound</span><span class="p">:</span><span class="w"> </span><span class="s">"block.grindstone.use"</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="nt">keys</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="nt">head-start-seconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="nt">run-seconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="nt">sight</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> every-seconds</span><span class="p">:</span><span class="w"> </span><span class="nv">30</span><span class="p p-Indicator">,</span><span class="nt"> seconds</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="nt">safe-zone</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> radius</span><span class="p">:</span><span class="w"> </span><span class="nv">0</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="nt">blocks</span><span class="p">:</span>
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="w">  </span><span class="c1"># A block, or blocks with weights: each block of the floor/wall picks one at random. Add lava or water pools here if you like.</span>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="w">  </span><span class="nt">floor</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> cobblestone</span><span class="p">:</span><span class="w"> </span><span class="nv">35</span><span class="p p-Indicator">,</span><span class="nt"> mossy_cobblestone</span><span class="p">:</span><span class="w"> </span><span class="nv">20</span><span class="p p-Indicator">,</span><span class="nt"> stone</span><span class="p">:</span><span class="w"> </span><span class="nv">25</span><span class="p p-Indicator">,</span><span class="nt"> gravel</span><span class="p">:</span><span class="w"> </span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="nt"> andesite</span><span class="p">:</span><span class="w"> </span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="nt"> water</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="nt"> shroomlight</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="w">  </span><span class="nt">wall</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> stone_bricks</span><span class="p">:</span><span class="w"> </span><span class="nv">40</span><span class="p p-Indicator">,</span><span class="nt"> mossy_stone_bricks</span><span class="p">:</span><span class="w"> </span><span class="nv">20</span><span class="p p-Indicator">,</span><span class="nt"> cracked_stone_bricks</span><span class="p">:</span><span class="w"> </span><span class="nv">15</span><span class="p p-Indicator">,</span><span class="nt"> cobblestone</span><span class="p">:</span><span class="w"> </span><span class="nv">15</span><span class="p p-Indicator">,</span><span class="nt"> mossy_cobblestone</span><span class="p">:</span><span class="w"> </span><span class="nv">10</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="w">  </span><span class="nt">warning</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cracked_stone_bricks</span>
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="w">  </span><span class="nt">exit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gold_block</span>
+<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a><span class="w">  </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tripwire_hook</span>
+<a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="w">  </span><span class="c1"># ceiling: stone_bricks   # dark inside: turn off mob spawning or light the maze</span>
+<a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a><span class="nt">roles</span><span class="p">:</span>
+<a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a><span class="w">  </span><span class="nt">minotaur</span><span class="p">:</span>
+<a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Minotaur</span>
+<a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a><span class="w">    </span><span class="nt">color</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dark_red</span>
+<a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a><span class="w">    </span><span class="nt">per</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
+<a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a><span class="w">    </span><span class="nt">lives</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a><span class="w">    </span><span class="nt">name-tags</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">everyone</span>
+<a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a><span class="w">    </span><span class="nt">features</span><span class="p">:</span>
+<a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a><span class="w">      </span><span class="nt">head-start</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> freeze</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{},</span><span class="nt"> effects</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> blindness</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a><span class="w">      </span><span class="nt">running</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> effects</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> speed</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a><span class="c1"># Teams of 2 among the runners; size: 1 makes everyone run alone (at most 16 runners then).</span>
+<a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a><span class="nt">teams</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> size</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a><span class="nt">lives</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a><span class="nt">arenas</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">example</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-1-43" name="__codelineno-1-43" href="#__codelineno-1-43"></a><span class="nt">features</span><span class="p">:</span>
+<a id="__codelineno-1-44" name="__codelineno-1-44" href="#__codelineno-1-44"></a><span class="w">  </span><span class="nt">running</span><span class="p">:</span>
+<a id="__codelineno-1-45" name="__codelineno-1-45" href="#__codelineno-1-45"></a><span class="w">    </span><span class="nt">no-hunger</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span>
+<a id="__codelineno-1-46" name="__codelineno-1-46" href="#__codelineno-1-46"></a><span class="w">    </span><span class="nt">no-damage</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> causes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">fall</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-1-47" name="__codelineno-1-47" href="#__codelineno-1-47"></a><span class="nt">quit</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> then</span><span class="p">:</span><span class="w"> </span><span class="nv">out</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-1-48" name="__codelineno-1-48" href="#__codelineno-1-48"></a><span class="nt">hud</span><span class="p">:</span>
+<a id="__codelineno-1-49" name="__codelineno-1-49" href="#__codelineno-1-49"></a><span class="w">  </span><span class="nt">sidebar</span><span class="p">:</span>
+<a id="__codelineno-1-50" name="__codelineno-1-50" href="#__codelineno-1-50"></a><span class="w">    </span><span class="nt">default</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">""</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"&lt;gray&gt;Time:</span><span class="nv"> </span><span class="s">&lt;yellow&gt;%time%"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"&lt;gray&gt;Next</span><span class="nv"> </span><span class="s">shift:</span><span class="nv"> </span><span class="s">&lt;white&gt;%next-shift%"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"&lt;gray&gt;Next</span><span class="nv"> </span><span class="s">glow:</span><span class="nv"> </span><span class="s">&lt;white&gt;%next-glow%"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"&lt;gray&gt;Team:</span><span class="nv"> </span><span class="s">%team%"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"&lt;dark_red&gt;Minotaurs:</span><span class="nv"> </span><span class="s">&lt;white&gt;%minotaur%"</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-1-51" name="__codelineno-1-51" href="#__codelineno-1-51"></a><span class="w">    </span><span class="nt">building</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">""</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"&lt;gray&gt;Building</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">maze..."</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"&lt;gray&gt;Team:</span><span class="nv"> </span><span class="s">%team%"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"&lt;dark_red&gt;Minotaurs:</span><span class="nv"> </span><span class="s">&lt;white&gt;%minotaur%"</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-1-52" name="__codelineno-1-52" href="#__codelineno-1-52"></a><span class="w">  </span><span class="nt">boss-bar</span><span class="p">:</span>
+<a id="__codelineno-1-53" name="__codelineno-1-53" href="#__codelineno-1-53"></a><span class="w">    </span><span class="nt">text</span><span class="p">:</span>
+<a id="__codelineno-1-54" name="__codelineno-1-54" href="#__codelineno-1-54"></a><span class="w">      </span><span class="nt">head-start</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;green&gt;Head</span><span class="nv"> </span><span class="s">start</span><span class="nv"> </span><span class="s">&lt;white&gt;%time%</span><span class="nv"> </span><span class="s">&lt;gray&gt;until</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">Minotaurs</span><span class="nv"> </span><span class="s">wake"</span>
+<a id="__codelineno-1-55" name="__codelineno-1-55" href="#__codelineno-1-55"></a><span class="w">      </span><span class="nt">running</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;gold&gt;Shifting</span><span class="nv"> </span><span class="s">Maze</span><span class="nv"> </span><span class="s">&lt;white&gt;%time%"</span>
+</code></pre></div>
+<p>The bundled <code>shifting-maze.yml</code> has no variants. The <code>roles</code>, <code>teams</code>, <code>lives</code>, <code>features</code>, <code>quit</code> and <code>hud</code> sections are shared keys (see <a href="../../configuration/game-files/">Game files</a> and <a href="../../configuration/features/">Features per phase</a>); the values above are examples, not the defaults.</p>
+<h2 id="stats-and-hud">Stats and HUD<a class="headerlink" href="#stats-and-hud" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Stat</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>keys</code></td>
+<td>Keys taken, counted for the runner who takes each one. A team's keys are shared: the count in the action bar is the team's.</td>
+</tr>
+<tr>
+<td><code>escapes</code></td>
+<td>Runners who got out of the maze, counted once their team has nobody left inside; a team whose last runner is caught also escapes when everyone else got out.</td>
+</tr>
+<tr>
+<td><code>catches</code></td>
+<td>Runners a minotaur put out with a hit, counted for that minotaur.</td>
+</tr>
+</tbody>
+</table>
+<p>The game keeps no separate points stat: the point a runner earns for getting out of the maze is recorded as <code>escapes</code>. Add <code>stats: [combat]</code> if you also want kills and deaths.</p>
+<table>
+<thead>
+<tr>
+<th>HUD value</th>
+<th>Shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>%next-shift%</code></td>
+<td>The time until the next walls move, as <code>m:ss</code>, rounding up. It counts to the move, not to the start of its warning; empty before the maze stands.</td>
+</tr>
+<tr>
+<td><code>%next-glow%</code></td>
+<td>The time until the minotaurs' next sight glow; empty while <code>sight</code> is off.</td>
+</tr>
+<tr>
+<td><code>%minotaur%</code></td>
+<td>How many minotaurs are still in the game. The related role value <code>%minotaur-out%</code> counts those who left.</td>
+</tr>
+</tbody>
+</table>
+<p>Shared values such as <code>%time%</code>, <code>%team%</code> and <code>%players%</code> are documented in <a href="../../configuration/files-and-hud/">Files and HUD</a>.</p>
+<h2 id="messages">Messages<a class="headerlink" href="#messages" title="Permanent link">&para;</a></h2>
+<p>The messages are under <code>shifting-maze.</code> in <code>messages/en.yml</code>:</p>
+<ul>
+<li><code>shifting-maze.head-start</code> and <code>shifting-maze.head-start-minotaur</code> — when the runners are let into the maze, one wording for runners and one for minotaurs.</li>
+<li><code>shifting-maze.running</code> and <code>shifting-maze.running-minotaur</code> — when the minotaurs are let go.</li>
+<li><code>shifting-maze.too-small</code> — the region cannot hold the maze or give every team its keys; everyone is put out a tick later.</li>
+<li><code>shifting-maze.shift-countdown</code> — the action bar countdown while walls are about to move.</li>
+<li><code>shifting-maze.key-found</code> — to a team when one of its runners takes a key.</li>
+<li><code>shifting-maze.keys-bar</code> — the action bar with the team's keys and how many are out.</li>
+<li><code>shifting-maze.exit-locked</code> — the action bar at the centre when the team still needs keys.</li>
+<li><code>shifting-maze.member-out</code> — to a team when one of its runners gets out.</li>
+<li><code>shifting-maze.escaped</code> — to everyone when a team has escaped.</li>
+</ul>
+<p>A game file can replace any of them under <code>messages:</code>, nested by message section:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">messages</span><span class="p">:</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">shifting-maze</span><span class="p">:</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">escaped</span><span class="p">:</span><span class="w"> </span><span class="s">"%prefix%%team%</span><span class="nv"> </span><span class="s">&lt;green&gt;got</span><span class="nv"> </span><span class="s">out</span><span class="nv"> </span><span class="s">of</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">maze!"</span>
+</code></pre></div>
+<p>The same text can be changed in game with <code>/mga messages set &lt;key&gt; &lt;text&gt;</code>; see <a href="../../configuration/files-and-hud/">Files and HUD</a>.</p>
+<h2 id="tips">Tips<a class="headerlink" href="#tips" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Keep <code>warning.seconds</code> below <code>shift-seconds</code>.</strong> The range of <code>warning.seconds</code> is 1–30 and <code>shift-seconds</code> starts at 5, so a short shift needs a shorter warning. A value that is not below it is reported as <code>warning.seconds: must be less than shift-seconds (N)</code>, and the game file is left out of <code>/mga game list</code> until it is fixed.</li>
+<li><strong><code>false</code> is a switch, not a section.</strong> Write <code>warning: false</code>, <code>safe-zone: false</code> or <code>sight: false</code> to turn that part off; leaving the key out keeps it on with its defaults. Inside a section, <code>flicker: false</code> or <code>particles: false</code> turns one cue off, and a blank <code>sound</code> leaves the sound out.</li>
+<li><strong>A <code>false</code> warning changes the rhythm.</strong> With the warning off, a planned round of shifts is applied at once, so the walls move every <code>shift-seconds</code> with nothing to see or hear beforehand.</li>
+<li><strong>Size the region for cells, walls and keys.</strong> At least 2×2 cells must fit, the region must be <code>wall-height + 1</code> blocks tall (<code>+2</code> with a ceiling), and there must be enough free cells for <code>keys</code> per team. Otherwise <code>shifting-maze.too-small</code> ends the match at the start; <code>/mga doctor</code> cannot check this for you.</li>
+<li><strong>Weighted block maps have limits.</strong> Weights are 1–1000 each, and a plain block name means weight 1. An unknown block name is reported as a problem, and a <code>floor</code> or <code>wall</code> section with no valid block is reported as needing at least one block, then falls back to the default mix.</li>
+<li><strong>A ceiling makes the maze dark.</strong> The bundled file notes it: turn off mob spawning or light the maze if you set <code>blocks.ceiling</code>.</li>
+<li><strong>A shift swaps openings rather than adding them.</strong> Each move opens one wall and closes another on the path between its two cells, so the number of openings stays the same and the maze stays connected. <code>loops</code> only adds openings to the maze as first generated.</li>
+<li><strong>Walls never close on a player.</strong> A closing wall checks the players' bounding boxes first, so a doorway with someone in it is left for another round. That, and a move that would cut the maze in two, can make a round move fewer walls than <code>shifts</code>.</li>
+<li><strong>The safe zone needs the keys.</strong> A runner is protected near the exit only once the team has every key; without them, a minotaur can still catch them there. <code>safe-zone.radius: 0</code> protects only the exit cell.</li>
+<li><strong>Sight is a real glowing effect.</strong> Every runner still in the maze glows, and everyone can see it. It stops when the time is up or the runner gets out.</li>
+<li><strong>No fall damage, no hunger.</strong> The bundled file uses <code>no-damage: { causes: [fall] }</code> and <code>no-hunger</code> so the chase is decided by the minotaurs, not by the terrain.</li>
+<li><strong><code>keys: 0</code> opens the exit at once.</strong> A team can walk straight to the centre; every member must still get there (or be caught) before the team counts as escaped.</li>
+<li><strong>Getting out is not the end of the match.</strong> Escaped teams rank first, in the order they got out (teams that got out together share a place). When time runs out, the minotaurs come next, then the teams still inside the maze, and last the teams that were all caught. The chase goes on until every runner team has escaped or been caught, or <code>run-seconds</code> runs out.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../pole-duel/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Pole duel">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Pole duel
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../the-wall/" class="md-footer__link md-footer__link--next" aria-label="Next: The wall">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                The wall
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.action.edit", "content.code.copy", "navigation.footer", "navigation.sections", "navigation.top", "search.highlight", "search.suggest"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
