@@ -66,6 +66,10 @@ time while fewer players than that are online and could join: 0 or left out mean
 `min-players` still applies on top. `/mga schedule now` ignores both `min-online` and the game's minimum, and only busy
 arenas stop it. `join-seconds` is how long players have to join; a game that hasn't started by then is called off.
 
+A party leader answering a call, with `/mg schedule join` or by clicking [Join], brings their party too, but only when
+every online member of it may answer that schedule (`minigami.schedule.join.<schedule>`). If one of them lacks it,
+nobody joins and the leader is told which member may not play.
+
 | Key | Default | Values | Does |
 |---|---|---|---|
 | `name` | the file's id | MiniMessage text | The schedule's name in messages and its list. |
@@ -106,5 +110,7 @@ Staff steer schedules by hand (all mod commands, under `/mga schedule`):
 | `pause` / `resume <schedule>` | Stop and restart opening games, until the server restarts. |
 
 `/mga schedule list` (helper) lists the schedules. `info`, `create <id> <game> <when>`, `delete` and `edit` change the
-files (admin), and `/mga schedule join <schedule> <players>` (admin) puts players into the call. Any waiting match,
-scheduled or not, also starts with `/mga match <match> start` or `/mga start`.
+files (admin), and `/mga schedule join <schedule> <players>` (admin) puts players into the call. That is a staff
+override: it does not ask whether the added players may join the schedule, and if one can't be added (the match is full
+or has started, or they are banned) the staff member hears why, not the party leader. Any waiting match, scheduled or
+not, also starts with `/mga match <match> start` or `/mga start`.
