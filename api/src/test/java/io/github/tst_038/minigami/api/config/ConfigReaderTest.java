@@ -2,6 +2,7 @@ package io.github.tst_038.minigami.api.config;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.github.tst_038.minigami.api.config.setting.Kind;
@@ -292,5 +293,90 @@ class ConfigReaderTest {
         assertEquals(Material.OAK_LOG, reader.material("a"));
         reader.material("b");
         assertThrows(InvalidConfigException.class, reader::check);
+    }
+
+    private static final Setting<Integer> TIMEOUT = Setting.of("timeout", Kind.integer(1, 20), "ticks to wait")
+            .renamedFrom("delay", Kind.integer(1, 20), "counted in ticks");
+    private static final Setting<Integer> LIMIT = Setting.of("limit", Kind.integer(1, 9), "the limit")
+            .renamedFrom("max", Kind.integer(1, 9), "");
+
+    @Test
+    void aRenamedKeyIsTranslatedAndWarnedAboutWhileCheckPasses() throws Exception {
+        var config = new YamlConfiguration();
+        config.loadFromString("delay: 4");
+        var reader = ConfigReader.strict("a.yml", config, List.of(TIMEOUT));
+
+        assertEquals(4, reader.read(TIMEOUT));
+        assertDoesNotThrow(reader::check);
+        assertEquals(List.of(new ConfigProblem("a.yml", "delay",
+                "renamed to 'timeout'; counted in ticks; the old name still works for now, a later version refuses it")), reader.deprecations());
+    }
+
+    @Test
+    void bothKeysPresentIsAProblemAtTheOldKeyAndTheNewValueWins() throws Exception {
+        var config = new YamlConfiguration();
+        config.loadFromString("delay: 4\ntimeout: 7");
+        var reader = ConfigReader.strict("a.yml", config, List.of(TIMEOUT));
+
+        assertEquals(7, reader.read(TIMEOUT));
+        var e = assertThrows(InvalidConfigException.class, reader::check);
+        assertEquals(List.of(new ConfigProblem("a.yml", "delay", "renamed to 'timeout', which is set too; remove 'delay'")), e.problems());
+        assertEquals(List.of(), reader.deprecations());
+    }
+
+    @Test
+    void aBadValueUnderTheOldKeyIsAProblemThere() throws Exception {
+        var config = new YamlConfiguration();
+        config.loadFromString("delay: fast");
+        var reader = ConfigReader.strict("a.yml", config, List.of(TIMEOUT));
+
+        assertEquals(1, reader.read(TIMEOUT));
+        var e = assertThrows(InvalidConfigException.class, reader::check);
+        assertEquals(List.of(new ConfigProblem("a.yml", "delay", "must be a whole number")), e.problems());
+    }
+
+    @Test
+    void aRequiredSettingIsSatisfiedByItsOldKey() throws Exception {
+        var reader = read("max: 5");
+
+        assertEquals(5, reader.read(LIMIT));
+        assertDoesNotThrow(reader::check);
+        assertEquals(List.of(new ConfigProblem("modes/test.yml", "max",
+                "renamed to 'limit'; the old name still works for now, a later version refuses it")), reader.deprecations());
+    }
+
+    @Test
+    void aMissingRequiredSettingIsReportedUnderTheNewKey() throws Exception {
+        var reader = read("");
+
+        reader.read(LIMIT);
+
+        assertEquals(List.of("modes/test.yml: limit: is missing"), problems(reader));
+    }
+
+    @Test
+    void oldKeysInsideSectionsAreReportedByFullPathWithoutTrippingStrictMode() throws Exception {
+        var limit = Setting.of("limit", Kind.integer(1, 9), "the limit").renamedFrom("max", Kind.integer(1, 9), "");
+        var x = Setting.of("x", Kind.integer(1, 9), "the x");
+        var section = Setting.of("sec", Kind.section(List.of(limit)), "a section");
+        var renamedSection = Setting.of("new-sec", Kind.section(List.of(x)), "a renamed section")
+                .renamedFrom("old-sec", Kind.section(List.of(x)), "");
+        var config = new YamlConfiguration();
+        config.loadFromString("sec: { max: 5 }\nold-sec: { x: 3 }");
+        var reader = ConfigReader.strict("a.yml", config, List.of(section, renamedSection));
+
+        assertEquals(5, reader.read(section).read(limit));
+        assertEquals(3, reader.read(renamedSection).read(x));
+        assertDoesNotThrow(reader::check);
+        assertEquals(List.of("sec.max", "old-sec"), reader.deprecations().stream().map(ConfigProblem::key).toList());
+    }
+
+    @Test
+    void aFormerKeyIsNotAskedForCompletion() throws Exception {
+        var reader = read("delay: 4");
+
+        reader.read(TIMEOUT);
+
+        assertFalse(reader.askedKeys().containsKey("delay"));
     }
 }

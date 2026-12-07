@@ -7,6 +7,7 @@ import io.github.tst_038.minigami.api.config.ConfigReader;
 import io.github.tst_038.minigami.api.config.InvalidConfigException;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
@@ -87,5 +88,32 @@ class SettingTest {
         assertEquals(Set.of(Then.STAY, Then.DIE), config.read(ends));
         assertEquals(List.of("stay", "die"), Setting.keys(List.of(ends), true).get("ends"));
         assertThrows(InvalidConfigException.class, config::check, "fly is no constant");
+    }
+
+    @Test
+    void aFormerKeyIsNotOneOfTheSettingsKeys() {
+        var timeout = Setting.of("timeout", Kind.integer(1, 20), "ticks to wait").renamedFrom("delay", Kind.integer(1, 20), "");
+
+        assertEquals(List.of("timeout"), List.copyOf(Setting.keys(List.of(timeout), false).keySet()));
+        assertEquals(Map.of("timeout", List.of("1")), Setting.keys(List.of(timeout), true));
+    }
+
+    @Test
+    void aFormerKeyMustBeOneKeyDifferentFromTheNewOne() {
+        assertThrows(IllegalArgumentException.class, () -> Setting.of("timeout", Kind.integer(1, 9), "").renamedFrom(" ", Kind.integer(1, 9), ""));
+        assertThrows(IllegalArgumentException.class, () -> Setting.of("timeout", Kind.integer(1, 9), "").renamedFrom("old.key", Kind.integer(1, 9), ""));
+        assertThrows(IllegalArgumentException.class, () -> Setting.of("timeout", Kind.integer(1, 9), "").renamedFrom("timeout", Kind.integer(1, 9), ""));
+        assertThrows(IllegalArgumentException.class, () -> Setting.of("", Kind.integer(1, 9), "").renamedFrom("timeout", Kind.integer(1, 9), ""));
+    }
+
+    @Test
+    void renamingKeepsTheFallbackAndAFallbackKeepsTheFormer() {
+        var timeout = Setting.of("timeout", Kind.integer(1, 20), "ticks to wait")
+                .renamedFrom("delay", Kind.integer(1, 20), "counted in ticks")
+                .orElse(5);
+
+        assertEquals(Optional.of(5), timeout.fallback());
+        assertEquals("delay", timeout.former().orElseThrow().key());
+        assertEquals("counted in ticks", timeout.former().orElseThrow().hint());
     }
 }

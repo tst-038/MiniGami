@@ -664,6 +664,8 @@ info:
   # %key%, %values%: what it can be
   setting: "<gray> - <white>%key%</white>: %values% <dark_gray>%description%"
   setting-required: "<gray> - <white>%key%</white> <red>(required)</red>: %values% <dark_gray>%description%"
+  # %former%: what this setting was called before; that name still works for now
+  setting-renamed: "<gray>   formerly <white>%former%</white>; the old name still works for now"
   any-value: "<dark_gray>any value"
   no-settings: "<gray> No settings of its own."
   # %games%: clickable
@@ -675,6 +677,10 @@ info:
 reload:
   done: "%prefix%<green>Config loaded: <white>%arenas%</white> arenas, <white>%games%</white> games, <white>%nights%</white> game nights."
   problem: "<red> - %problem%"
+  # %count%: how many keys are still under a name the setting no longer has
+  deprecated: "%prefix%<yellow><white>%count%</white> key(s) use an old name; change them before a later version refuses them:"
+  # %problem%: the file, the old key, and the name to use instead
+  deprecation: "<yellow> - %problem%"
   skipped: "%prefix%<yellow><white>%problems%</white> file(s) have problems and were left out. <white>/mga reload</white> shows them again:"
   # %findings%: how many arena problems leave an arena out of a game
   findings: "%prefix%<yellow><white>%findings%</white> arena problem(s) keep games out of arenas; <click:run_command:'/mga doctor'><hover:show_text:'Click to see them'><white>/mga doctor</white></hover></click> lists them."
@@ -999,6 +1005,8 @@ doctor:
   arena-not-loaded: "<red> ✖ Arena <white>%arena%</white> didn't load, so no game plays in it:"
   # %problem%: a problem in a file
   problem: "<red>   - %problem%"
+  # %problem%: a key that still loads under an old name
+  deprecation: "<yellow>   ● %problem%"
   reload: "<gray>   Its file changed since the last load; <white>/mga reload</white> to load it."
   # One finding. %arena%, %game%: the game's id and variant, %reason%: one of the diagnosis texts, %fix%: the fix line or nothing
   blocking: "<red>   ✖ <white>%arena%</white> can't host <white>%game%</white>: %reason%%fix%"

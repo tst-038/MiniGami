@@ -90,6 +90,7 @@ class BundledGamesTest {
         var loaded = loader.load(new YamlFiles("games", files, List.of()), arenas, false, resource("config.yml").getConfigurationSection("hud"), io.github.tst_038.minigami.paper.game.Start.DEFAULT, messages::isString, Settings.DEFAULTS.teamPalette());
 
         assertEquals(List.of(), loaded.problems());
+        assertEquals(List.of(), loaded.deprecations());
         assertEquals(MiniGamiPlugin.EXAMPLE_GAMES.size(), loaded.entries().ids().size());
     }
 
