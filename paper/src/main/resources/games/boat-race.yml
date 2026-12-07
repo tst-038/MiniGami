@@ -33,7 +33,7 @@ live-bar: true
 # reset-drop: 10
 features:
   racing:
-    no-damage: {}
+    no-damage: { causes: [all] }
     no-hunger: {}
 hud:
   sidebar:
