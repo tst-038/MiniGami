@@ -21,7 +21,6 @@ import java.util.Set;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import net.kyori.adventure.audience.Audience;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.command.CommandSender;
@@ -104,16 +103,36 @@ public final class PublicMatches {
 
     /**
      * Puts the player in this match, with their party if they lead one, such as the match a schedule
-     * opened for whoever answers its call. Their play permission is not asked: being let in is up to
-     * whoever offers the match.
+     * opened for whoever answers its call. Called directly by a source, it does not ask their play
+     * permission: being let in is up to whoever offers the match. A click on an onlookers message
+     * asks it before joining.
      *
      * @return whether they joined; if not, they heard why
      */
     public boolean join(Player player, LiveMatch match) {
         var group = group(player);
-        return group.isPresent() && join(group.get(), match.variant(), match.banScopes(), player,
+        return group.isPresent() && join(group.get(), match, player);
+    }
+
+    /** The join action of a public match: asks whether everyone in the group may join, then puts them in, all or none. */
+    private void answer(Player player, LiveMatch match) {
+        var group = group(player);
+        if (group.isEmpty()) {
+            return;
+        }
+        var denied = group.get().stream().filter(member -> !match.mayJoin(member)).findFirst();
+        if (denied.isPresent()) {
+            messages.send(player, "join.not-allowed", Placeholder.component("player", denied.get().name()));
+            return;
+        }
+        join(group.get(), match, player);
+    }
+
+    /** Puts the group in the match, all or none; the player is who asked and hears why they can't. */
+    private boolean join(List<Player> group, LiveMatch match, Player player) {
+        return join(group, match.variant(), match.banScopes(), player,
                 () -> messages.send(player, "join.match-full", Placeholder.parsed("game", match.variant().name())),
-                () -> Optional.of(match).filter(candidate -> candidate.isJoinable() && candidate.hasRoom(group.get().size()))).isPresent();
+                () -> Optional.of(match).filter(candidate -> candidate.isJoinable() && candidate.hasRoom(group.size()))).isPresent();
     }
 
     /** The player and the online members of their party; empty, and they are told, if they are in a party they don't lead. */
@@ -233,14 +252,18 @@ public final class PublicMatches {
                         .mapToInt(match -> match.members().size()).sum();
                 messages.send(sender, variant.id().isEmpty() ? "list.game" : "list.variant", Placeholder.parsed("game", variant.name()),
                         Formatter.number("players", players),
-                        Placeholder.styling("join", Clicks.by(player -> join(player, entry.getKey().id(), variant.id()))));
+                        Clicks.tag("join", player -> join(player, entry.getKey().id(), variant.id())));
             }
         }
     }
 
     /** A new public match of the variant in a free arena, rather than one already gathering players; empty if no arena is free. */
     public Optional<LiveMatch> open(Variant variant) {
-        return running.open(variant, Opening.publicMatch(parties::all));
+        return running.open(variant, opening());
+    }
+
+    private Opening opening() {
+        return Opening.publicMatch(parties::all, this::answer);
     }
 
     /** The variant's public match that is still gathering players and has room for this many, or a new one in a free arena. */
@@ -248,6 +271,6 @@ public final class PublicMatches {
         return running.running().stream()
                 .filter(match -> match.isPublic() && match.variant().key().equals(variant.key()) && match.isJoinable() && match.hasRoom(players))
                 .findFirst()
-                .or(() -> running.open(variant, Opening.publicMatch(parties::all)));
+                .or(() -> running.open(variant, opening()));
     }
 }

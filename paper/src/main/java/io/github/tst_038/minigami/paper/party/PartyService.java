@@ -18,7 +18,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.LongSupplier;
 import java.util.logging.Level;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -122,7 +121,7 @@ public final class PartyService {
         messages.send(leader, "party.invited", Placeholder.unparsed("player", target.getName()),
                 Formatter.number("seconds", inviteTicks.getAsLong() / 20));
         messages.send(target, "party.invite", Placeholder.unparsed("leader", leader.getName()),
-                Placeholder.styling("accept", Clicks.by(invitee -> accept(invitee, leader.getName()))));
+                Clicks.tag("accept", invitee -> accept(invitee, leader.getName())));
     }
 
     /** @param leaderName who invited the player, as typed */
