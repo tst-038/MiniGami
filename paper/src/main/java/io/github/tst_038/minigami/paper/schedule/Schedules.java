@@ -33,7 +33,6 @@ import java.util.logging.Level;
 import java.util.random.RandomGenerator;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -241,11 +240,11 @@ public final class Schedules {
         long seconds = Math.max(0, (Duration.between(clock.instant(), call.closesAt).toMillis() + 999) / 1000);
         messages.send(Audience.audience(couldJoin(call.schedule)), key, Placeholder.parsed("name", call.schedule.name()), Placeholder.parsed("game", call.variant.name()),
                 Formatter.number("seconds", seconds), Formatter.number("needed", call.variant.minPlayers()),
-                Placeholder.styling("join", Clicks.by(player -> {
+                Clicks.tag("join", player -> {
                     if (player.hasPermission(PlayPermissions.schedule(call.schedule.id()))) {
                         join(player, Optional.of(call.schedule.id()));
                     }
-                })));
+                }));
     }
 
     private void tickCalls() {

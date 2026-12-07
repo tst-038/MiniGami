@@ -44,7 +44,6 @@ import java.util.random.RandomGenerator;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Location;
@@ -182,11 +181,11 @@ public final class Nights implements Listener {
         var name = Placeholder.parsed("name", template.get().name());
         messages.send(host, "night.opened", name);
         var permission = PlayPermissions.night(template.get().id());
-        messages.send(mayJoin(active.night), "night.open", name, Placeholder.styling("join", Clicks.by(player -> {
+        messages.send(mayJoin(active.night), "night.open", name, Clicks.tag("join", player -> {
             if (player.hasPermission(permission)) {
                 join(player);
             }
-        })));
+        }));
     }
 
     /**
@@ -553,7 +552,7 @@ public final class Nights implements Listener {
         Optional<LiveMatch> opened;
         try {
             // Private: only the night's players are put in.
-            opened = running.open(variant.get(), new Opening(false, formation(night)));
+            opened = running.open(variant.get(), Opening.privateMatch(formation(night)));
         } catch (RuntimeException e) {
             plugin.getLogger().log(Level.WARNING, "Could not open " + variant.get().key() + " for the night", e);
             messages.send(host, "night.open-failed");

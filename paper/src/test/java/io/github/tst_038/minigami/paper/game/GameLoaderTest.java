@@ -297,7 +297,7 @@ class GameLoaderTest {
     private YamlFiles.Loaded<Game> load(String yaml, boolean hasLobby) throws Exception {
         var config = new YamlConfiguration();
         config.loadFromString(yaml);
-        return new GameLoader(games, features, statGroups, Hosting.checks(true, () -> io.github.tst_038.minigami.api.loot.LootTables.NONE), Set::of).load(new YamlFiles("games", Map.of("fall", config), List.of()), arenas, hasLobby, hud, CONFIG_START, Set.of("match.joined", "match.left")::contains, palette);
+        return new GameLoader(games, features, statGroups, Hosting.checks(true, () -> io.github.tst_038.minigami.api.loot.LootTables.NONE), Set::of).load(new YamlFiles("games", Map.of("fall", config), List.of()), arenas, hasLobby, hud, CONFIG_START, Set.of("match.joined", "match.left", "match.onlookers.joined")::contains, palette);
     }
 
     private YamlFiles.Loaded<Game> loadAll(Map<String, String> yamlById) throws Exception {
@@ -307,7 +307,7 @@ class GameLoaderTest {
             config.loadFromString(entry.getValue());
             files.put(entry.getKey(), config);
         }
-        return new GameLoader(games, features, statGroups, Hosting.checks(true, () -> io.github.tst_038.minigami.api.loot.LootTables.NONE), Set::of).load(new YamlFiles("games", files, List.of()), arenas, true, hud, CONFIG_START, Set.of("match.joined", "match.left")::contains, palette);
+        return new GameLoader(games, features, statGroups, Hosting.checks(true, () -> io.github.tst_038.minigami.api.loot.LootTables.NONE), Set::of).load(new YamlFiles("games", files, List.of()), arenas, true, hud, CONFIG_START, Set.of("match.joined", "match.left", "match.onlookers.joined")::contains, palette);
     }
 
     @Test
@@ -417,13 +417,14 @@ class GameLoaderTest {
                         variants:
                           loud:
                             name: Loud
-                            messages: { match: { left: "OUT" } }
+                            messages: { match: { left: "OUT", onlookers: { joined: "<join>[Join]</join>" } } }
                         """,
                 "broken", "{gametype: test, min-players: 1, max-players: 2, waiting: arena, arenas: [demo], messages: {match: {joind: x}}}"));
 
         var plain = loaded.entries().find("plain").orElseThrow();
         assertEquals(Map.of("match.joined", "in", "match.left", "out"), plain.base().messages());
-        assertEquals(Map.of("match.joined", "in", "match.left", "OUT"), plain.variants().get("loud").messages());
+        assertEquals(Map.of("match.joined", "in", "match.left", "OUT", "match.onlookers.joined", "<join>[Join]</join>"),
+                plain.variants().get("loud").messages());
         assertEquals(List.of("games/broken.yml: messages.match.joind: unknown message"), problems(loaded));
     }
 

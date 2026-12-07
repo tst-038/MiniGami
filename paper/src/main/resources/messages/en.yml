@@ -16,7 +16,8 @@ join:
   unknown-game: "%prefix%<red>Unknown game <white>%game%</white>. See <white>/mg list</white>."
   # %game%: the game's name, %variant%: as typed, %variants%: the ones it has
   unknown-variant: "%prefix%%game%<red> has no variant <white>%variant%</white>. Try: <white>%variants%</white>"
-  # %player%: who may not play this game or variant (a permission, minigami.play.<game> or minigami.play.<game>.<variant>)
+  # %player%: who may not play this game or variant, or join this match (a permission: minigami.play.<game>,
+  # minigami.play.<game>.<variant>, or for a scheduled match minigami.schedule.join.<schedule>)
   not-allowed: "%prefix%<red>%player% can't play this game."
   # %game%: the game's or variant's name
   no-free-arena: "%prefix%<red>All arenas for %game%<red> are busy. Try again soon."
@@ -24,7 +25,7 @@ join:
   not-ready: "%prefix%%game%<red> isn't ready to play yet."
   # Its file is there but did not load; staff also hear why. %game%: the game as typed
   unavailable: "%prefix%<white>%game%</white> <red>is unavailable right now."
-  # The match a schedule opened is full or has started. %game%: its name
+  # The match a schedule opened, or one clicked to join, is full or has already started. %game%: its name
   match-full: "%prefix%%game%<red> is full or has already started."
   party-leader-only: "%prefix%<red>Only the party leader can join a game."
   # %size%: players in the party who are online, %max%: most players the game holds
@@ -113,7 +114,8 @@ match:
   # game night's only minigami.night.join.<night>.
   # %game%: the game's or variant's name; the rest as in winner, winner-team
   onlookers:
-    # To those who may still join a public or scheduled game, while it gathers. %player%, %players%, %needed%, %game%
+    # To those who may still join a public or scheduled game, while it gathers. %player%, %players%, %needed%, %game%;
+    # <join>…</join> joins this very match on click: not in this text, add it for one game or variant under its file's messages:
     joined: "%prefix%<white>%player%</white> <gray>joined %game%<gray> <dark_gray>(<white>%players%</white>/%needed%)"
     winner: "%prefix%<gold>%player%</gold> <gray>won %game%<gray>!"
     winner-team: "%prefix%%players% <gray>won %game%<gray>!"

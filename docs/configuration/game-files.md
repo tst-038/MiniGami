@@ -331,6 +331,24 @@ A game without `messages` uses `messages/en.yml` as it is. Messages changed with
 `messages:` section only affects matches of that game and its variants. The reload rules for `messages/en.yml`, and the
 ways to change a message in game, are in [Configuration files and HUD](files-and-hud.md).
 
+A game or variant can put a `<join>` tag in `match.onlookers.joined`, the message sent to players outside a match while
+it gathers. Only that game's or variant's matches show the button, because the text is theirs:
+
+```yaml
+variants:
+  quick:
+    name: Quick
+    messages:
+      match:
+        onlookers:
+          joined: "%prefix%<white>%player%</white> <gray>joined %game%<gray>. <join><hover:show_text:'Click to join'><green>[Join]</green></hover></join>"
+```
+
+A click joins that very match, with the clicker's party. Players need the play permission, `minigami.play.<game>` or
+`minigami.play.<game>.<variant>`, or `minigami.schedule.join.<schedule>` for a match a schedule opened; a party joins
+only when every member has it. A match that is already full, has started or is over answers `%game% is full or has
+already started`. A night's match never sends the message, so it has no button to click.
+
 ## HUD
 
 The game's `hud:` section is laid over the `hud:` section of `config.yml`: only the keys written here replace the shared
@@ -371,6 +389,7 @@ choice: players join it with `/mg join <game> <variant>`, and its name is what t
 A variant is laid over the game's file key by key:
 
 - Sections are merged, so a variant may change only the hider's `lives` under `roles:` and keep the rest of that role.
+- `messages:` is merged key by key, so a variant's text replaces the game's for that key only.
 - A scalar replaces the game's value, and a list replaces the whole list. `daytime: []` and `weather: []` clear a list the game sets.
 - `false` on a feature turns that feature off; other values under `features` add or override the options.
 - `gametype` is refused: a variant plays its game's type. `enabled` belongs to the game, not to a variant.
