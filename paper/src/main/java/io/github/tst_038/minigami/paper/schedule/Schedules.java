@@ -243,7 +243,7 @@ public final class Schedules {
                 Formatter.number("seconds", seconds), Formatter.number("needed", call.variant.minPlayers()),
                 Placeholder.styling("join", Clicks.by(player -> {
                     if (player.hasPermission(PlayPermissions.schedule(call.schedule.id()))) {
-                        join(player, Optional.empty());
+                        join(player, Optional.of(call.schedule.id()));
                     }
                 })));
     }
