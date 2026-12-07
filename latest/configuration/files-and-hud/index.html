@@ -961,6 +961,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#weather" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Weather
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1418,6 +1429,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#weather" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Weather
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1855,6 +1877,22 @@ and all its players see the same. The time stands still for the whole match. Lef
 when play starts, if they wait in place. They keep it through deaths and while they spectate. Whichever way they leave
 (the match ends, they leave, are kicked or quit, a game night moves them on, or the server stops), they get back the
 view they had, also a personal time another plugin such as Essentials set for them.</p>
+<h2 id="weather">Weather<a class="headerlink" href="#weather" title="Permanent link">&para;</a></h2>
+<p>A game or variant can set the weather its players see, like <code>/pweather</code>. Only their own view changes, never the
+world's weather, so an arena can share its world with survival:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">weather</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">storm</span><span class="w">                                                   </span><span class="c1"># always rain, or snow in a cold biome</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="c1"># weather: [sun, storm]                                          # or one of these, rolled per match</span>
+</code></pre></div>
+<p><code>sun</code> is clear weather and <code>storm</code> is rain, which falls as snow in a cold biome and shows nothing in a dry one such as a
+desert. Thunder is not part of it: a storm is rain, never lightning. With a list, each match rolls one, independently of
+<code>daytime</code>, and all its players see the same. Left out, players see the world's weather; <code>weather: []</code> does the same, so
+a variant can turn off a weather its game sets. Edit it in game with <code>/mga game &lt;game&gt; set weather storm</code>, per variant
+with <code>/mga game &lt;game&gt; variant &lt;variant&gt; set weather sun</code>, or <code>add</code> and <code>remove</code> single entries of a list. Values
+complete as you type.</p>
+<p>Players see it from the moment the match takes them over: when they join, if they wait in the lobby or the arena, or
+when play starts, if they wait in place. They keep it through deaths and while they spectate. Whichever way they leave
+(the match ends, they leave, are kicked or quit, a game night moves them on, or the server stops), they get back the
+view they had, also a personal weather another plugin such as Essentials set for them.</p>
 
 
 

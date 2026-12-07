@@ -1352,7 +1352,7 @@ such as <code>@a[distance=..10]</code>; the sender hears one summary for all of 
 </tr>
 <tr>
 <td><code>/mg schedule join [schedule]</code></td>
-<td>Join the game a schedule just opened; without a schedule, the one that called you</td>
+<td>Join the game a schedule just opened; without a schedule, the one that called you. A leader brings the party only when every online member may answer it</td>
 </tr>
 </tbody>
 </table>
@@ -1479,7 +1479,7 @@ such as <code>@a[distance=..10]</code>; the sender hears one summary for all of 
 </tr>
 <tr>
 <td><code>/mga stats add, set &lt;player&gt; &lt;game&gt; &lt;stat&gt; &lt;amount&gt;</code> · <code>reset &lt;player&gt; [game]</code> · <code>reset-game &lt;game&gt; [variant]</code> (each reset asks for <code>confirm</code>)</td>
-<td>helper or ban (anyone who can use <code>/mga</code>)</td>
+<td>admin</td>
 </tr>
 <tr>
 <td><code>/mga placeholders [game]</code> (the placeholders that exist)</td>
@@ -1537,7 +1537,12 @@ admins; add one by name to bring them in.</p>
 <tr>
 <td><code>minigami.play.&lt;game&gt;</code></td>
 <td>everyone (<code>minigami.play.*</code>)</td>
-<td>Join that game</td>
+<td>Join that game; gives its variants too</td>
+</tr>
+<tr>
+<td><code>minigami.play.&lt;game&gt;.&lt;variant&gt;</code></td>
+<td>everyone (<code>minigami.play.&lt;game&gt;</code>)</td>
+<td>Join that variant</td>
 </tr>
 <tr>
 <td><code>minigami.night.join.&lt;night&gt;</code></td>
@@ -1547,10 +1552,49 @@ admins; add one by name to bring them in.</p>
 <tr>
 <td><code>minigami.schedule.join.&lt;schedule&gt;</code></td>
 <td>everyone (<code>minigami.schedule.join</code>)</td>
-<td>Hear and join that schedule's games, whatever <code>minigami.play.&lt;game&gt;</code> says</td>
+<td>Hear and join that schedule's games, whatever <code>minigami.play.&lt;game&gt;</code> or <code>.&lt;game&gt;.&lt;variant&gt;</code> says</td>
 </tr>
 </tbody>
 </table>
+<p>A game's node is also the parent of each of its variants' nodes, so a denial on the game reaches its variants. The base
+game has no node of its own; it uses the game's node, because any name for it could also be a variant's id. Playing,
+seeing or hearing about a variant asks only for the variant's node, never the game's as well.</p>
+<table>
+<thead>
+<tr>
+<th>What an admin sets</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nothing</td>
+<td>every game and variant is playable</td>
+</tr>
+<tr>
+<td><code>minigami.play.&lt;game&gt;: false</code></td>
+<td>that game and all its variants are denied</td>
+</tr>
+<tr>
+<td><code>minigami.play.*: false</code></td>
+<td>every game and variant is denied</td>
+</tr>
+<tr>
+<td><code>minigami.play.&lt;game&gt;.&lt;variant&gt;: false</code></td>
+<td>only that variant is denied; the game and its other variants still work</td>
+</tr>
+<tr>
+<td>the game <code>false</code> and a variant <code>true</code></td>
+<td>that variant is playable, so a rank can have only one variant: with LuckPerms a node set directly wins over one implied by its parent, so deny the game and allow one variant works; with plain Bukkit attachments the result can depend on order, so deny unwanted variants one by one when portability matters</td>
+</tr>
+<tr>
+<td>the base game denied and its variants allowed</td>
+<td>only under LuckPerms: set the game false and each variant true</td>
+</tr>
+</tbody>
+</table>
+<p>In LuckPerms, a wildcard such as <code>minigami.play.&lt;game&gt;.*</code> covers the variants but not the base game, which is the game's
+own node. Game nights and schedules ignore these nodes, as their own permissions say.</p>
 <p>To keep one schedule or night for a rank, set its own permission to false for everyone and true for that rank,
 for instance <code>minigami.schedule.join.hour-game-solo</code>.</p>
 <h2 id="bans">Bans<a class="headerlink" href="#bans" title="Permanent link">&para;</a></h2>

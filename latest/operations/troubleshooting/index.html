@@ -1192,7 +1192,8 @@
 <p>A game only plays in the arenas listed by it that are set up for it. An arena that isn't is left out (no error, since it
 may still be being set up), and <code>/mga doctor</code> says why:</p>
 <ul>
-<li><code>/mga doctor</code>: every game, whether it is ready, and what keeps it out of its arenas; also files that didn't load.</li>
+<li><code>/mga doctor</code>: every game, whether it is ready, and what keeps it out of its arenas; also files that didn't load, and
+  files that still use an old key name.</li>
 <li><code>/mga doctor &lt;game&gt;</code>: one game and its variants. <code>/mga doctor &lt;arena&gt;</code>: one arena, for every game that lists it.</li>
 </ul>
 <p>Each line names the arena, the game, the reason and, when a command fixes it, that command (click to fill it in), e.g.
@@ -1250,6 +1251,10 @@ may still be being set up), and <code>/mga doctor</code> says why:</p>
 <p>When a join fails, players hear whether the game is busy (all its arenas are in use), not ready (no arena is set up for
 it) or can't be played (its file didn't load); staff with <code>minigami.admin</code> also get the reasons. Startup and
 <code>/mga reload</code> log the findings to the console, each only once until it changes.</p>
+<p>A key that still uses an old name is listed by <code>/mga doctor</code> and logged as
+<code>Deprecated: games/x.yml: vehicle: renamed to 'vehicles'; boat is [oak-boat], none is []; the old name still works for now, a later version refuses it</code>.
+The file still loads, since a deprecation isn't a problem. Set the new name; setting both names is a problem, so the file is
+left out.</p>
 
 
 

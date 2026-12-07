@@ -1259,6 +1259,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#renaming-a-config-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Renaming a config key
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#building-from-source" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1385,6 +1396,17 @@
     <span class="md-ellipsis">
       
         Menus
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#renaming-a-config-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Renaming a config key
       
     </span>
   </a>
@@ -1603,9 +1625,21 @@ enabled. Use them on the server thread.</p>
 <a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">ItemStack</span><span class="w"> </span><span class="nf">next</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">page</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">pages</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">arrow</span><span class="p">(</span><span class="s">"Page "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">page</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"/"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">pages</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
 <a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="p">});</span>
 </code></pre></div>
+<h2 id="renaming-a-config-key">Renaming a config key<a class="headerlink" href="#renaming-a-config-key" title="Permanent link">&para;</a></h2>
+<p>A <code>Setting</code> can name the key it had before, so files that still use the old name load for one minor release instead of
+failing:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">Setting</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"vehicles"</span><span class="p">,</span><span class="w"> </span><span class="n">Kind</span><span class="p">.</span><span class="na">choices</span><span class="p">(</span><span class="n">VehicleType</span><span class="p">.</span><span class="na">class</span><span class="p">),</span><span class="w"> </span><span class="s">"what racers ride"</span><span class="p">)</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">        </span><span class="p">.</span><span class="na">renamedFrom</span><span class="p">(</span><span class="s">"vehicle"</span><span class="p">,</span><span class="w"> </span><span class="n">Kind</span><span class="p">.</span><span class="na">choice</span><span class="p">(</span><span class="n">FormerVehicle</span><span class="p">.</span><span class="na">class</span><span class="p">).</span><span class="na">map</span><span class="p">(</span><span class="n">FormerVehicle</span><span class="p">::</span><span class="n">vehicles</span><span class="p">),</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">                </span><span class="s">"boat is [oak-boat], none is []"</span><span class="p">)</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">        </span><span class="p">.</span><span class="na">orElse</span><span class="p">(</span><span class="n">Set</span><span class="p">.</span><span class="na">of</span><span class="p">())</span>
+</code></pre></div>
+<p><code>renamedFrom(old, kind, hint)</code> reads the old key through <code>ConfigReader.read</code> using <code>kind</code>, which turns the old value into
+the setting's, and adds <code>hint</code> to the warning. Setting both names is reported as a problem. To retire the old name, stop
+declaring <code>renamedFrom</code> and call <code>ConfigReader.refuse(old, "renamed to '&lt;new&gt;'")</code> in the loader for one release, then
+delete that line.</p>
 <h2 id="building-from-source">Building from source<a class="headerlink" href="#building-from-source" title="Permanent link">&para;</a></h2>
 <p>Requires Java 25. The Gradle wrapper downloads everything else.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>./gradlew<span class="w"> </span>build
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>./gradlew<span class="w"> </span>build
 </code></pre></div>
 <p>The plugin jar ends up in <code>paper/build/libs/</code>. <code>./gradlew runServer</code> starts a local Paper test server with the plugin.
 <code>./gradlew publishToMavenLocal</code> publishes <code>minigami-api</code> and <code>minigami-core</code> for other plugins to compile against, and

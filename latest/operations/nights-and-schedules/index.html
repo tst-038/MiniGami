@@ -1372,6 +1372,9 @@ picked, and if there is none the time is skipped and only hosts (<code>minigami.
 time while fewer players than that are online and could join: 0 or left out means no limit, and each game's own
 <code>min-players</code> still applies on top. <code>/mga schedule now</code> ignores both <code>min-online</code> and the game's minimum, and only busy
 arenas stop it. <code>join-seconds</code> is how long players have to join; a game that hasn't started by then is called off.</p>
+<p>A party leader answering a call, with <code>/mg schedule join</code> or by clicking [Join], brings their party too, but only when
+every online member of it may answer that schedule (<code>minigami.schedule.join.&lt;schedule&gt;</code>). If one of them lacks it,
+nobody joins and the leader is told which member may not play.</p>
 <table>
 <thead>
 <tr>
@@ -1492,8 +1495,10 @@ work the same on every list setting.</p>
 </tbody>
 </table>
 <p><code>/mga schedule list</code> (helper) lists the schedules. <code>info</code>, <code>create &lt;id&gt; &lt;game&gt; &lt;when&gt;</code>, <code>delete</code> and <code>edit</code> change the
-files (admin), and <code>/mga schedule join &lt;schedule&gt; &lt;players&gt;</code> (admin) puts players into the call. Any waiting match,
-scheduled or not, also starts with <code>/mga match &lt;match&gt; start</code> or <code>/mga start</code>.</p>
+files (admin), and <code>/mga schedule join &lt;schedule&gt; &lt;players&gt;</code> (admin) puts players into the call. That is a staff
+override: it does not ask whether the added players may join the schedule, and if one can't be added (the match is full
+or has started, or they are banned) the staff member hears why, not the party leader. Any waiting match, scheduled or
+not, also starts with <code>/mga match &lt;match&gt; start</code> or <code>/mga start</code>.</p>
 
 
 

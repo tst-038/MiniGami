@@ -1454,7 +1454,7 @@
 
 
 <h1 id="race">Race<a class="headerlink" href="#race" title="Permanent link">&para;</a></h1>
-<p>Race is a course of numbered checkpoints ending at a finish, ridden on foot, in a boat (<code>vehicle: boat</code>) or flying with an
+<p>Race is a course of numbered checkpoints ending at a finish, ridden on foot, in a boat (<code>vehicles</code>) or flying with an
 elytra the kit gives. Racers pass the checkpoints in order and the finish ends each lap; <code>laps</code> says how many times round.
 Skipping checkpoints, using the reset item, landing (<code>reset-on-landing</code>) or falling (<code>reset-drop</code>) puts a racer back at the
 last checkpoint they passed, boat and all. The winner depends on <code>mode</code>: in <code>race</code> the first over the finish wins and the
@@ -1513,7 +1513,7 @@ finish.</p>
 <td>racing</td>
 <td><code>play-seconds</code>, default 600 s</td>
 <td>adventure</td>
-<td>The course is laid out, racers line up at the spawns, a boat each is handed out with <code>vehicle: boat</code>, and the race runs. In <code>race</code> and <code>elimination</code> it also ends when everyone still in finished, or <code>finish-seconds</code> after the first finish; an infinite elimination ends when one racer is left.</td>
+<td>The course is laid out, racers line up at the spawns, each racer is handed a vehicle from <code>vehicles</code>, and the race runs. In <code>race</code> and <code>elimination</code> it also ends when everyone still in finished, or <code>finish-seconds</code> after the first finish; an infinite elimination ends when one racer is left.</td>
 </tr>
 <tr>
 <td>ending</td>
@@ -1567,10 +1567,10 @@ loader, and the game does not load until it is fixed.</p>
 <td>Once the first racer finishes, how long the others have left. <code>0</code> waits for everyone, or for <code>play-seconds</code>. A race and an elimination have a finish line; a time trial runs until <code>play-seconds</code> and ignores this.</td>
 </tr>
 <tr>
-<td><code>vehicle</code></td>
-<td><code>none</code></td>
-<td><code>none</code>, <code>boat</code></td>
-<td>What every racer rides. <code>boat</code> seats each racer in a boat of their own, which they cannot leave until the race is over; <code>none</code> runs, or flies with what the kit gives.</td>
+<td><code>vehicles</code></td>
+<td><code>[]</code></td>
+<td>any of <code>oak-boat</code>, <code>spruce-boat</code>, <code>birch-boat</code>, <code>jungle-boat</code>, <code>acacia-boat</code>, <code>dark-oak-boat</code>, <code>mangrove-boat</code>, <code>cherry-boat</code>, <code>pale-oak-boat</code>, <code>poplar-boat</code>, <code>bamboo-raft</code>; <code>[]</code> for none</td>
+<td>What racers ride. Each racer is given one of these picked at random, which they cannot leave until the race is over; a racer who comes back after quitting may get another. List a single one for every racer to have the same. <code>[]</code> runs, or flies with what the kit gives. <code>vehicle</code> is the old name for this key: <code>vehicle: boat</code> still reads as <code>[oak-boat]</code> and <code>vehicle: none</code> as <code>[]</code>, with a warning until the next minor release, after which it is refused.</td>
 </tr>
 <tr>
 <td><code>missed-checkpoints</code></td>
@@ -1760,47 +1760,48 @@ lines in all, so keep <code>standings-lines</code> and the other lines within th
 <a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="nt">play-seconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">600</span>
 <a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="c1"># Once someone finishes, the others have this long to finish too (0 = until play-seconds is up).</span>
 <a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="nt">finish-seconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">60</span>
-<a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="nt">vehicle</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">boat</span>
-<a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a><span class="c1"># How many checkpoints a racer may skip in one go before being sent back to the last one they passed (1 = none).</span>
-<a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="nt">missed-checkpoints</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
-<a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="c1"># Right click this item to go back to the last checkpoint, such as when stuck.</span>
-<a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a><span class="nt">reset-item</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">red_dye</span>
-<a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a><span class="c1"># Show racers their times, lap and checkpoint in the action bar all the time (the text is race.bar in messages).</span>
-<a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a><span class="nt">live-bar</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-<a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a><span class="c1"># Send back a racer who drops this many blocks below their last checkpoint, such as off the course.</span>
-<a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a><span class="c1"># reset-drop: 10</span>
-<a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a><span class="nt">features</span><span class="p">:</span>
-<a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a><span class="w">  </span><span class="nt">racing</span><span class="p">:</span>
-<a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a><span class="w">    </span><span class="nt">no-damage</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> causes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">all</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<a id="__codelineno-3-36" name="__codelineno-3-36" href="#__codelineno-3-36"></a><span class="w">    </span><span class="nt">no-hunger</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span>
-<a id="__codelineno-3-37" name="__codelineno-3-37" href="#__codelineno-3-37"></a><span class="nt">hud</span><span class="p">:</span>
-<a id="__codelineno-3-38" name="__codelineno-3-38" href="#__codelineno-3-38"></a><span class="w">  </span><span class="nt">sidebar</span><span class="p">:</span>
-<a id="__codelineno-3-39" name="__codelineno-3-39" href="#__codelineno-3-39"></a><span class="w">    </span><span class="nt">racing</span><span class="p">:</span>
-<a id="__codelineno-3-40" name="__codelineno-3-40" href="#__codelineno-3-40"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">""</span>
-<a id="__codelineno-3-41" name="__codelineno-3-41" href="#__codelineno-3-41"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"&lt;gray&gt;Time:</span><span class="nv"> </span><span class="s">&lt;yellow&gt;%time%"</span>
-<a id="__codelineno-3-42" name="__codelineno-3-42" href="#__codelineno-3-42"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"&lt;gray&gt;Lap:</span><span class="nv"> </span><span class="s">%lap%"</span>
-<a id="__codelineno-3-43" name="__codelineno-3-43" href="#__codelineno-3-43"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"&lt;gray&gt;Checkpoint:</span><span class="nv"> </span><span class="s">%checkpoint%"</span>
-<a id="__codelineno-3-44" name="__codelineno-3-44" href="#__codelineno-3-44"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"&lt;gray&gt;Place:</span><span class="nv"> </span><span class="s">%place%"</span>
-<a id="__codelineno-3-45" name="__codelineno-3-45" href="#__codelineno-3-45"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"&lt;gray&gt;Finish</span><span class="nv"> </span><span class="s">closes:</span><span class="nv"> </span><span class="s">&lt;yellow&gt;%finish%"</span>
-<a id="__codelineno-3-46" name="__codelineno-3-46" href="#__codelineno-3-46"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">""</span>
-<a id="__codelineno-3-47" name="__codelineno-3-47" href="#__codelineno-3-47"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"%standings%"</span>
-<a id="__codelineno-3-48" name="__codelineno-3-48" href="#__codelineno-3-48"></a><span class="nt">variants</span><span class="p">:</span>
-<a id="__codelineno-3-49" name="__codelineno-3-49" href="#__codelineno-3-49"></a><span class="w">  </span><span class="nt">elimination</span><span class="p">:</span>
-<a id="__codelineno-3-50" name="__codelineno-3-50" href="#__codelineno-3-50"></a><span class="w">    </span><span class="c1"># Every time the leader completes a lap, the racer in last place is out; the last one left wins. The laps go on until then,</span>
-<a id="__codelineno-3-51" name="__codelineno-3-51" href="#__codelineno-3-51"></a><span class="w">    </span><span class="c1"># or until play-seconds is up: whoever got furthest wins.</span>
-<a id="__codelineno-3-52" name="__codelineno-3-52" href="#__codelineno-3-52"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;aqua&gt;Boat</span><span class="nv"> </span><span class="s">Race</span><span class="nv"> </span><span class="s">&lt;gray&gt;(Elimination)"</span>
-<a id="__codelineno-3-53" name="__codelineno-3-53" href="#__codelineno-3-53"></a><span class="w">    </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">elimination</span>
-<a id="__codelineno-3-54" name="__codelineno-3-54" href="#__codelineno-3-54"></a><span class="w">    </span><span class="nt">min-players</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
-<a id="__codelineno-3-55" name="__codelineno-3-55" href="#__codelineno-3-55"></a><span class="w">    </span><span class="c1"># A number of laps, or infinite to go on until one racer is left. A number needs 2 laps or more.</span>
-<a id="__codelineno-3-56" name="__codelineno-3-56" href="#__codelineno-3-56"></a><span class="w">    </span><span class="nt">laps</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">infinite</span>
-<a id="__codelineno-3-57" name="__codelineno-3-57" href="#__codelineno-3-57"></a><span class="w">    </span><span class="c1"># How many of the last racers are out every time the leader completes a lap. At least one always stays in.</span>
-<a id="__codelineno-3-58" name="__codelineno-3-58" href="#__codelineno-3-58"></a><span class="w">    </span><span class="nt">eliminate-per-lap</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
-<a id="__codelineno-3-59" name="__codelineno-3-59" href="#__codelineno-3-59"></a><span class="w">  </span><span class="nt">time-trial</span><span class="p">:</span>
-<a id="__codelineno-3-60" name="__codelineno-3-60" href="#__codelineno-3-60"></a><span class="w">    </span><span class="c1"># Ten minutes to set the fastest time: every finish starts you over from the start, and your fastest run counts.</span>
-<a id="__codelineno-3-61" name="__codelineno-3-61" href="#__codelineno-3-61"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;aqua&gt;Boat</span><span class="nv"> </span><span class="s">Race</span><span class="nv"> </span><span class="s">&lt;gray&gt;(Time</span><span class="nv"> </span><span class="s">Trial)"</span>
-<a id="__codelineno-3-62" name="__codelineno-3-62" href="#__codelineno-3-62"></a><span class="w">    </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">time-trial</span>
-<a id="__codelineno-3-63" name="__codelineno-3-63" href="#__codelineno-3-63"></a><span class="w">    </span><span class="nt">min-players</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
-<a id="__codelineno-3-64" name="__codelineno-3-64" href="#__codelineno-3-64"></a><span class="w">    </span><span class="nt">laps</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="c1"># What the racers ride, each given one of these at random. List a single one to give everyone the same.</span>
+<a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a><span class="nt">vehicles</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">oak-boat</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">spruce-boat</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">birch-boat</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">jungle-boat</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">acacia-boat</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">dark-oak-boat</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">mangrove-boat</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">cherry-boat</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">pale-oak-boat</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">poplar-boat</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">bamboo-raft</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="c1"># How many checkpoints a racer may skip in one go before being sent back to the last one they passed (1 = none).</span>
+<a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="nt">missed-checkpoints</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a><span class="c1"># Right click this item to go back to the last checkpoint, such as when stuck.</span>
+<a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a><span class="nt">reset-item</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">red_dye</span>
+<a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a><span class="c1"># Show racers their times, lap and checkpoint in the action bar all the time (the text is race.bar in messages).</span>
+<a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a><span class="nt">live-bar</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a><span class="c1"># Send back a racer who drops this many blocks below their last checkpoint, such as off the course.</span>
+<a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a><span class="c1"># reset-drop: 10</span>
+<a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a><span class="nt">features</span><span class="p">:</span>
+<a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a><span class="w">  </span><span class="nt">racing</span><span class="p">:</span>
+<a id="__codelineno-3-36" name="__codelineno-3-36" href="#__codelineno-3-36"></a><span class="w">    </span><span class="nt">no-damage</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> causes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">all</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-3-37" name="__codelineno-3-37" href="#__codelineno-3-37"></a><span class="w">    </span><span class="nt">no-hunger</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span>
+<a id="__codelineno-3-38" name="__codelineno-3-38" href="#__codelineno-3-38"></a><span class="nt">hud</span><span class="p">:</span>
+<a id="__codelineno-3-39" name="__codelineno-3-39" href="#__codelineno-3-39"></a><span class="w">  </span><span class="nt">sidebar</span><span class="p">:</span>
+<a id="__codelineno-3-40" name="__codelineno-3-40" href="#__codelineno-3-40"></a><span class="w">    </span><span class="nt">racing</span><span class="p">:</span>
+<a id="__codelineno-3-41" name="__codelineno-3-41" href="#__codelineno-3-41"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">""</span>
+<a id="__codelineno-3-42" name="__codelineno-3-42" href="#__codelineno-3-42"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"&lt;gray&gt;Time:</span><span class="nv"> </span><span class="s">&lt;yellow&gt;%time%"</span>
+<a id="__codelineno-3-43" name="__codelineno-3-43" href="#__codelineno-3-43"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"&lt;gray&gt;Lap:</span><span class="nv"> </span><span class="s">%lap%"</span>
+<a id="__codelineno-3-44" name="__codelineno-3-44" href="#__codelineno-3-44"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"&lt;gray&gt;Checkpoint:</span><span class="nv"> </span><span class="s">%checkpoint%"</span>
+<a id="__codelineno-3-45" name="__codelineno-3-45" href="#__codelineno-3-45"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"&lt;gray&gt;Place:</span><span class="nv"> </span><span class="s">%place%"</span>
+<a id="__codelineno-3-46" name="__codelineno-3-46" href="#__codelineno-3-46"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"&lt;gray&gt;Finish</span><span class="nv"> </span><span class="s">closes:</span><span class="nv"> </span><span class="s">&lt;yellow&gt;%finish%"</span>
+<a id="__codelineno-3-47" name="__codelineno-3-47" href="#__codelineno-3-47"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">""</span>
+<a id="__codelineno-3-48" name="__codelineno-3-48" href="#__codelineno-3-48"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"%standings%"</span>
+<a id="__codelineno-3-49" name="__codelineno-3-49" href="#__codelineno-3-49"></a><span class="nt">variants</span><span class="p">:</span>
+<a id="__codelineno-3-50" name="__codelineno-3-50" href="#__codelineno-3-50"></a><span class="w">  </span><span class="nt">elimination</span><span class="p">:</span>
+<a id="__codelineno-3-51" name="__codelineno-3-51" href="#__codelineno-3-51"></a><span class="w">    </span><span class="c1"># Every time the leader completes a lap, the racer in last place is out; the last one left wins. The laps go on until then,</span>
+<a id="__codelineno-3-52" name="__codelineno-3-52" href="#__codelineno-3-52"></a><span class="w">    </span><span class="c1"># or until play-seconds is up: whoever got furthest wins.</span>
+<a id="__codelineno-3-53" name="__codelineno-3-53" href="#__codelineno-3-53"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;aqua&gt;Boat</span><span class="nv"> </span><span class="s">Race</span><span class="nv"> </span><span class="s">&lt;gray&gt;(Elimination)"</span>
+<a id="__codelineno-3-54" name="__codelineno-3-54" href="#__codelineno-3-54"></a><span class="w">    </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">elimination</span>
+<a id="__codelineno-3-55" name="__codelineno-3-55" href="#__codelineno-3-55"></a><span class="w">    </span><span class="nt">min-players</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<a id="__codelineno-3-56" name="__codelineno-3-56" href="#__codelineno-3-56"></a><span class="w">    </span><span class="c1"># A number of laps, or infinite to go on until one racer is left. A number needs 2 laps or more.</span>
+<a id="__codelineno-3-57" name="__codelineno-3-57" href="#__codelineno-3-57"></a><span class="w">    </span><span class="nt">laps</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">infinite</span>
+<a id="__codelineno-3-58" name="__codelineno-3-58" href="#__codelineno-3-58"></a><span class="w">    </span><span class="c1"># How many of the last racers are out every time the leader completes a lap. At least one always stays in.</span>
+<a id="__codelineno-3-59" name="__codelineno-3-59" href="#__codelineno-3-59"></a><span class="w">    </span><span class="nt">eliminate-per-lap</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-3-60" name="__codelineno-3-60" href="#__codelineno-3-60"></a><span class="w">  </span><span class="nt">time-trial</span><span class="p">:</span>
+<a id="__codelineno-3-61" name="__codelineno-3-61" href="#__codelineno-3-61"></a><span class="w">    </span><span class="c1"># Ten minutes to set the fastest time: every finish starts you over from the start, and your fastest run counts.</span>
+<a id="__codelineno-3-62" name="__codelineno-3-62" href="#__codelineno-3-62"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;aqua&gt;Boat</span><span class="nv"> </span><span class="s">Race</span><span class="nv"> </span><span class="s">&lt;gray&gt;(Time</span><span class="nv"> </span><span class="s">Trial)"</span>
+<a id="__codelineno-3-63" name="__codelineno-3-63" href="#__codelineno-3-63"></a><span class="w">    </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">time-trial</span>
+<a id="__codelineno-3-64" name="__codelineno-3-64" href="#__codelineno-3-64"></a><span class="w">    </span><span class="nt">min-players</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-3-65" name="__codelineno-3-65" href="#__codelineno-3-65"></a><span class="w">    </span><span class="nt">laps</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
 </code></pre></div>
 <p>The <code>elimination</code> variant turns the boat race into last-one-standing on infinite laps, and the <code>time-trial</code> variant lets
 one racer at a time try for the fastest time; both also change the sidebar lines, which this excerpt trims.</p>

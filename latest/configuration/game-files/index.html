@@ -907,6 +907,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#renamed-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Renamed keys
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#players-and-lives" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1440,6 +1451,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#renamed-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Renamed keys
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#players-and-lives" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1825,6 +1847,13 @@ can stay in the folder without breaking anything.</p>
 <td>the time of day players see</td>
 </tr>
 <tr>
+<td><code>weather</code></td>
+<td>one value or list</td>
+<td>the world's weather</td>
+<td><code>sun</code> or <code>storm</code></td>
+<td>the weather players see</td>
+</tr>
+<tr>
 <td><code>quit</code></td>
 <td>section</td>
 <td><code>then: out</code></td>
@@ -1909,6 +1938,11 @@ can stay in the folder without breaking anything.</p>
 <p>Games do <strong>not</strong> extend each other. A top-level <code>extends:</code> is refused with a message saying to put what differs under
 <code>variants:</code> instead, or copy the other game's file. Any other key that is not in this reference is reported as
 <code>unknown key</code>, so a typo cannot silently be ignored.</p>
+<h2 id="renamed-keys">Renamed keys<a class="headerlink" href="#renamed-keys" title="Permanent link">&para;</a></h2>
+<p>A renamed key still loads under its old name for one minor release. It is warned about in the log, after <code>/mga reload</code>,
+in <code>/mga game &lt;id&gt; info</code> and in <code>/mga doctor</code>; set the current name when you next edit the file. Setting both the old and
+new names is a problem, so the file is left out until the old one is removed. This reference lists only the current
+names, and a later release refuses the old one.</p>
 <h2 id="players-and-lives">Players and lives<a class="headerlink" href="#players-and-lives" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1958,8 +1992,8 @@ can stay in the folder without breaking anything.</p>
 </tr>
 </tbody>
 </table>
-<p><code>max-players</code> must be at least <code>min-players</code>. In <code>pole-duel</code> the same top-level key is also reused to size the pole
-region check: the arena must have room for that many poles. There is no separate pole limit.</p>
+<p><code>max-players</code> must be at least <code>min-players</code>. In <code>pole-duel</code> the same key also sizes the pole region check: the arena
+must have room for that many poles. There is no separate pole limit.</p>
 <p>The game type's own <code>lives</code> default is <code>1</code> for <code>last-standing</code>, <code>hide-and-seek</code>, <code>item-race</code>, <code>pole-duel</code> and <code>the-wall</code>,
 and <code>0</code> (always respawn) for the other types. A type can add its own rule: <code>the-wall</code> only starts counting lives in its
 fighting phase, and in <code>king</code> deaths become final once the team's King has fallen (<code>lives</code> gives each member that many
@@ -2189,11 +2223,19 @@ the countdown. A variant inherits the game's <code>start:</code> in the same way
 <td>a time name, ticks 0–23999, or a list of them</td>
 <td>the time of day players see; with a list one is rolled per match and everyone sees the same; only their view changes</td>
 </tr>
+<tr>
+<td><code>weather</code></td>
+<td>one value or a list</td>
+<td>the world's weather</td>
+<td><code>sun</code> or <code>storm</code>, or a list of them</td>
+<td>the weather players see; with a list one is rolled per match and everyone sees the same; only their view changes; no thunder</td>
+</tr>
 </tbody>
 </table>
 <p>A game with no playable arenas still loads, but <code>/mg join</code> says it is not ready. <code>/mga doctor &lt;arena&gt;</code> explains what an
 arena is missing. Region names and how they are set on an arena are described in <a href="../arenas/">Arenas</a>; the time-of-day
-values are in <a href="../files-and-hud/#time-of-day">Time of day</a>.</p>
+values are in <a href="../files-and-hud/#time-of-day">Time of day</a> and the weather values in
+<a href="../files-and-hud/#weather">Weather</a>.</p>
 <p><code>region: point-a</code> and <code>region: [point-a, point-b]</code> are the same kind of list. A missing region is reported by the arena
 check for that game, not as a bad key in the file, because arenas are set up separately from games.</p>
 <h2 id="stats-and-advancements">Stats and advancements<a class="headerlink" href="#stats-and-advancements" title="Permanent link">&para;</a></h2>
@@ -2461,6 +2503,20 @@ the placeholders each message accepts are in the comments beside it in <code>mes
 <p>A game without <code>messages</code> uses <code>messages/en.yml</code> as it is. Messages changed with <code>/mga messages</code> are global; the game's
 <code>messages:</code> section only affects matches of that game and its variants. The reload rules for <code>messages/en.yml</code>, and the
 ways to change a message in game, are in <a href="../files-and-hud/">Configuration files and HUD</a>.</p>
+<p>A game or variant can put a <code>&lt;join&gt;</code> tag in <code>match.onlookers.joined</code>, the message sent to players outside a match while
+it gathers. Only that game's or variant's matches show the button, because the text is theirs:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">variants</span><span class="p">:</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">quick</span><span class="p">:</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Quick</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nt">messages</span><span class="p">:</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">      </span><span class="nt">match</span><span class="p">:</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">        </span><span class="nt">onlookers</span><span class="p">:</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">          </span><span class="nt">joined</span><span class="p">:</span><span class="w"> </span><span class="s">"%prefix%&lt;white&gt;%player%&lt;/white&gt;</span><span class="nv"> </span><span class="s">&lt;gray&gt;joined</span><span class="nv"> </span><span class="s">%game%&lt;gray&gt;.</span><span class="nv"> </span><span class="s">&lt;join&gt;&lt;hover:show_text:'Click</span><span class="nv"> </span><span class="s">to</span><span class="nv"> </span><span class="s">join'&gt;&lt;green&gt;[Join]&lt;/green&gt;&lt;/hover&gt;&lt;/join&gt;"</span>
+</code></pre></div>
+<p>A click joins that very match, with the clicker's party. Players need the play permission, <code>minigami.play.&lt;game&gt;</code> or
+<code>minigami.play.&lt;game&gt;.&lt;variant&gt;</code>, or <code>minigami.schedule.join.&lt;schedule&gt;</code> for a match a schedule opened; a party joins
+only when every member has it. A match that is already full, has started or is over answers <code>%game% is full or has
+already started</code>. A night's match never sends the message, so it has no button to click.</p>
 <h2 id="hud">HUD<a class="headerlink" href="#hud" title="Permanent link">&para;</a></h2>
 <p>The game's <code>hud:</code> section is laid over the <code>hud:</code> section of <code>config.yml</code>: only the keys written here replace the shared
 ones, section by section, and a list replaces the whole list. <code>hud: false</code> turns the whole HUD off for this game.</p>
@@ -2600,7 +2656,8 @@ choice: players join it with <code>/mg join &lt;game&gt; &lt;variant&gt;</code>,
 <p>A variant is laid over the game's file key by key:</p>
 <ul>
 <li>Sections are merged, so a variant may change only the hider's <code>lives</code> under <code>roles:</code> and keep the rest of that role.</li>
-<li>A scalar replaces the game's value, and a list replaces the whole list. <code>daytime: []</code> clears a list the game sets.</li>
+<li><code>messages:</code> is merged key by key, so a variant's text replaces the game's for that key only.</li>
+<li>A scalar replaces the game's value, and a list replaces the whole list. <code>daytime: []</code> and <code>weather: []</code> clear a list the game sets.</li>
 <li><code>false</code> on a feature turns that feature off; other values under <code>features</code> add or override the options.</li>
 <li><code>gametype</code> is refused: a variant plays its game's type. <code>enabled</code> belongs to the game, not to a variant.</li>
 <li>The variant gets the HUD from <code>config.yml</code> and the game, then its own <code>hud:</code> on top.</li>
@@ -2610,6 +2667,11 @@ variant is reported under <code>variants.&lt;variant&gt;...</code>. A variant's 
 and its other variants; deleting a variant keeps the stats already counted. Variants can be created in game with
 <code>/mga game &lt;game&gt; variant create &lt;variant&gt; &lt;name&gt;</code>, changed with <code>... variant &lt;variant&gt; set &lt;key&gt; &lt;value&gt;</code> and removed
 with <code>... variant &lt;variant&gt; delete</code>.</p>
+<p>Players need the variant's own permission <code>minigami.play.&lt;game&gt;.&lt;variant&gt;</code>, which the game's node gives them too;
+<code>/mg list</code> and <code>/mg join</code> leave out the variants a player lacks. A variant's node follows its key in the file: change
+the key and a reload moves the node, but grants or denials on the old node stay on that name. Renaming a game with
+<code>/mga game &lt;game&gt; rename &lt;new&gt;</code> renames its variant nodes too, and leaves grants on the old nodes behind. See
+<a href="../../operations/commands-permissions/#permissions">Commands and permissions</a>.</p>
 <h2 id="problems-the-loader-reports">Problems the loader reports<a class="headerlink" href="#problems-the-loader-reports" title="Permanent link">&para;</a></h2>
 <p>Every problem below leaves the whole file out. The message names the file and the key; the wording is what the log and
 <code>/mga config info</code> show.</p>
@@ -2706,6 +2768,10 @@ with <code>... variant &lt;variant&gt; delete</code>.</p>
 <td><code>unknown time of day 'x'; use ticks from 0 to 23999 or one of: ...</code></td>
 </tr>
 <tr>
+<td><code>weather</code></td>
+<td><code>unknown weather 'x'; use one of: sun, storm</code></td>
+</tr>
+<tr>
 <td><code>quit.then</code></td>
 <td><code>stay needs rejoin-seconds above 0; without a way back quitting puts them out</code></td>
 </tr>
@@ -2750,82 +2816,82 @@ out-of-range number is <code>must be between min and max</code> or <code>must be
 <h2 id="example">Example<a class="headerlink" href="#example" title="Permanent link">&para;</a></h2>
 <p>This is the bundled <code>king.yml</code> with its comments. It shows the keys a real game file uses: a game type, identity, limits,
 waiting, arenas, teams, spawns, ranks, stats, features, quitting and a HUD override.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Two teams, each with a King chosen at random. While the King lives, the team comes back after dying; once the King falls,</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="c1"># every death of that team is final. Last team standing wins; when time runs out, the team whose King lives, then the one</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="c1"># with more living members, then the one with more kills.</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># Optional `lives: 3`: deaths of a team only cost a life once its King has fallen, then each member has 3.</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nt">gametype</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">king</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;gold&gt;King"</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="nt">min-players</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="nt">max-players</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">16</span>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="c1"># Players wait in the arena; set a lobby (/mga lobby set) and use "lobby" to keep them out of it until the start.</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="nt">waiting</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">arena</span>
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="nt">fight-seconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300</span>
-<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="c1"># A fallen member of a team that still has its King comes back after this many seconds.</span>
-<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="nt">respawn-seconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
-<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="nt">teams</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> count</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="nt">spawns</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> teams</span><span class="p">:</span><span class="w"> </span><span class="nv">spread</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="c1"># One King per team, the rest are guards. Each rank gets its own kit; armor in a kit is worn.</span>
-<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="nt">ranks</span><span class="p">:</span>
-<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="w">  </span><span class="nt">king</span><span class="p">:</span>
-<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="w">    </span><span class="nt">players</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
-<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="w">    </span><span class="nt">features</span><span class="p">:</span>
-<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="w">      </span><span class="nt">fighting</span><span class="p">:</span>
-<a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a><span class="w">        </span><span class="c1"># A heavy armored target with a weak weapon, visible to everyone.</span>
-<a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a><span class="w">        </span><span class="nt">kit</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> items</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">netherite_helmet</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">netherite_chestplate</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">netherite_leggings</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">netherite_boots</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">wooden_sword</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a><span class="w">        </span><span class="nt">effects</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> glowing</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a><span class="w">  </span><span class="nt">guard</span><span class="p">:</span>
-<a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a><span class="w">    </span><span class="nt">features</span><span class="p">:</span>
-<a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a><span class="w">      </span><span class="nt">fighting</span><span class="p">:</span>
-<a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a><span class="w">        </span><span class="nt">kit</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> items</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">iron_sword</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">leather_chestplate</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">bow</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">arrow 16</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a><span class="nt">arenas</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">example</span><span class="p p-Indicator">]</span>
-<a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a><span class="nt">stats</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">combat</span><span class="p p-Indicator">]</span>
-<a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a><span class="nt">features</span><span class="p">:</span>
-<a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a><span class="w">  </span><span class="nt">fighting</span><span class="p">:</span>
-<a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a><span class="w">    </span><span class="nt">break-blocks</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> whitelist</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a><span class="w">    </span><span class="nt">death-items</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> items</span><span class="p">:</span><span class="w"> </span><span class="nv">vanish</span><span class="p p-Indicator">,</span><span class="nt"> xp</span><span class="p">:</span><span class="w"> </span><span class="nv">vanish</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a><span class="w">    </span><span class="nt">no-hunger</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span>
-<a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a><span class="c1"># A King who quits dies, which ends the respawns of their team like any other death.</span>
-<a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a><span class="nt">quit</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> then</span><span class="p">:</span><span class="w"> </span><span class="nv">die</span><span class="p p-Indicator">,</span><span class="nt"> rejoin-seconds</span><span class="p">:</span><span class="w"> </span><span class="nv">60</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a><span class="nt">hud</span><span class="p">:</span>
-<a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a><span class="w">  </span><span class="nt">sidebar</span><span class="p">:</span>
-<a id="__codelineno-4-40" name="__codelineno-4-40" href="#__codelineno-4-40"></a><span class="w">    </span><span class="nt">fighting</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">""</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"&lt;gray&gt;Time:</span><span class="nv"> </span><span class="s">&lt;yellow&gt;%time%"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"&lt;gray&gt;You</span><span class="nv"> </span><span class="s">are:</span><span class="nv"> </span><span class="s">&lt;white&gt;%rank%"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"&lt;gray&gt;Your</span><span class="nv"> </span><span class="s">King:</span><span class="nv"> </span><span class="s">&lt;gold&gt;%king%"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"&lt;gray&gt;Kills:</span><span class="nv"> </span><span class="s">&lt;white&gt;%points%"</span><span class="p p-Indicator">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Two teams, each with a King chosen at random. While the King lives, the team comes back after dying; once the King falls,</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="c1"># every death of that team is final. Last team standing wins; when time runs out, the team whose King lives, then the one</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="c1"># with more living members, then the one with more kills.</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># Optional `lives: 3`: deaths of a team only cost a life once its King has fallen, then each member has 3.</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="nt">gametype</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">king</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;gold&gt;King"</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="nt">min-players</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="nt">max-players</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">16</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="c1"># Players wait in the arena; set a lobby (/mga lobby set) and use "lobby" to keep them out of it until the start.</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="nt">waiting</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">arena</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="nt">fight-seconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="c1"># A fallen member of a team that still has its King comes back after this many seconds.</span>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="nt">respawn-seconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="nt">teams</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> count</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="nt">spawns</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> teams</span><span class="p">:</span><span class="w"> </span><span class="nv">spread</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="c1"># One King per team, the rest are guards. Each rank gets its own kit; armor in a kit is worn.</span>
+<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="nt">ranks</span><span class="p">:</span>
+<a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="w">  </span><span class="nt">king</span><span class="p">:</span>
+<a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a><span class="w">    </span><span class="nt">players</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a><span class="w">    </span><span class="nt">features</span><span class="p">:</span>
+<a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a><span class="w">      </span><span class="nt">fighting</span><span class="p">:</span>
+<a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a><span class="w">        </span><span class="c1"># A heavy armored target with a weak weapon, visible to everyone.</span>
+<a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a><span class="w">        </span><span class="nt">kit</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> items</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">netherite_helmet</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">netherite_chestplate</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">netherite_leggings</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">netherite_boots</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">wooden_sword</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a><span class="w">        </span><span class="nt">effects</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> glowing</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a><span class="w">  </span><span class="nt">guard</span><span class="p">:</span>
+<a id="__codelineno-5-26" name="__codelineno-5-26" href="#__codelineno-5-26"></a><span class="w">    </span><span class="nt">features</span><span class="p">:</span>
+<a id="__codelineno-5-27" name="__codelineno-5-27" href="#__codelineno-5-27"></a><span class="w">      </span><span class="nt">fighting</span><span class="p">:</span>
+<a id="__codelineno-5-28" name="__codelineno-5-28" href="#__codelineno-5-28"></a><span class="w">        </span><span class="nt">kit</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> items</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">iron_sword</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">leather_chestplate</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">bow</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">arrow 16</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-5-29" name="__codelineno-5-29" href="#__codelineno-5-29"></a><span class="nt">arenas</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">example</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-5-30" name="__codelineno-5-30" href="#__codelineno-5-30"></a><span class="nt">stats</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">combat</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-5-31" name="__codelineno-5-31" href="#__codelineno-5-31"></a><span class="nt">features</span><span class="p">:</span>
+<a id="__codelineno-5-32" name="__codelineno-5-32" href="#__codelineno-5-32"></a><span class="w">  </span><span class="nt">fighting</span><span class="p">:</span>
+<a id="__codelineno-5-33" name="__codelineno-5-33" href="#__codelineno-5-33"></a><span class="w">    </span><span class="nt">break-blocks</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> whitelist</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-5-34" name="__codelineno-5-34" href="#__codelineno-5-34"></a><span class="w">    </span><span class="nt">death-items</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> items</span><span class="p">:</span><span class="w"> </span><span class="nv">vanish</span><span class="p p-Indicator">,</span><span class="nt"> xp</span><span class="p">:</span><span class="w"> </span><span class="nv">vanish</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-5-35" name="__codelineno-5-35" href="#__codelineno-5-35"></a><span class="w">    </span><span class="nt">no-hunger</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span>
+<a id="__codelineno-5-36" name="__codelineno-5-36" href="#__codelineno-5-36"></a><span class="c1"># A King who quits dies, which ends the respawns of their team like any other death.</span>
+<a id="__codelineno-5-37" name="__codelineno-5-37" href="#__codelineno-5-37"></a><span class="nt">quit</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> then</span><span class="p">:</span><span class="w"> </span><span class="nv">die</span><span class="p p-Indicator">,</span><span class="nt"> rejoin-seconds</span><span class="p">:</span><span class="w"> </span><span class="nv">60</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-5-38" name="__codelineno-5-38" href="#__codelineno-5-38"></a><span class="nt">hud</span><span class="p">:</span>
+<a id="__codelineno-5-39" name="__codelineno-5-39" href="#__codelineno-5-39"></a><span class="w">  </span><span class="nt">sidebar</span><span class="p">:</span>
+<a id="__codelineno-5-40" name="__codelineno-5-40" href="#__codelineno-5-40"></a><span class="w">    </span><span class="nt">fighting</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">""</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"&lt;gray&gt;Time:</span><span class="nv"> </span><span class="s">&lt;yellow&gt;%time%"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"&lt;gray&gt;You</span><span class="nv"> </span><span class="s">are:</span><span class="nv"> </span><span class="s">&lt;white&gt;%rank%"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"&lt;gray&gt;Your</span><span class="nv"> </span><span class="s">King:</span><span class="nv"> </span><span class="s">&lt;gold&gt;%king%"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"&lt;gray&gt;Kills:</span><span class="nv"> </span><span class="s">&lt;white&gt;%points%"</span><span class="p p-Indicator">]</span>
 </code></pre></div>
 <p><code>fight-seconds</code> is king's own setting, not a shared key; every type's own settings are listed in
 <code>/mga gametype &lt;id&gt; info</code> and on its game page. The shared keys do not have to be written in this order: YAML sections
 can appear anywhere in the file.</p>
 <p>The bundled <code>infection.yml</code> adds a message override and a role that joins another role instead of going out, for
 example:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">messages</span><span class="p">:</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">hide-and-seek</span><span class="p">:</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nt">hiding</span><span class="p">:</span><span class="w"> </span><span class="s">"%prefix%&lt;green&gt;Scatter!</span><span class="nv"> </span><span class="s">&lt;gray&gt;The</span><span class="nv"> </span><span class="s">infection</span><span class="nv"> </span><span class="s">spreads</span><span class="nv"> </span><span class="s">in</span><span class="nv"> </span><span class="s">&lt;white&gt;%seconds%&lt;/white&gt;</span><span class="nv"> </span><span class="s">seconds."</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nt">roles</span><span class="p">:</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="nt">hider</span><span class="p">:</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="nt">on-out</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">seeker</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">messages</span><span class="p">:</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">hide-and-seek</span><span class="p">:</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nt">hiding</span><span class="p">:</span><span class="w"> </span><span class="s">"%prefix%&lt;green&gt;Scatter!</span><span class="nv"> </span><span class="s">&lt;gray&gt;The</span><span class="nv"> </span><span class="s">infection</span><span class="nv"> </span><span class="s">spreads</span><span class="nv"> </span><span class="s">in</span><span class="nv"> </span><span class="s">&lt;white&gt;%seconds%&lt;/white&gt;</span><span class="nv"> </span><span class="s">seconds."</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="nt">roles</span><span class="p">:</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span><span class="nt">hider</span><span class="p">:</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">    </span><span class="nt">on-out</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">seeker</span>
 </code></pre></div>
 <h2 id="variant-example">Variant example<a class="headerlink" href="#variant-example" title="Permanent link">&para;</a></h2>
 <p>This is the <code>variants</code> section of the bundled <code>spleef.yml</code>, with its comments. Each variant changes only what differs;
 the game above it is the base.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">variants</span><span class="p">:</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">duos</span><span class="p">:</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="c1"># In pairs: the last team with anyone still standing wins.</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;aqua&gt;Spleef</span><span class="nv"> </span><span class="s">Duos"</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="nt">min-players</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">    </span><span class="nt">teams</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> size</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">    </span><span class="nt">spawns</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> teams</span><span class="p">:</span><span class="w"> </span><span class="nv">spread</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w">   </span><span class="c1"># players spread over all spawns instead of a team sharing one</span>
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">  </span><span class="nt">lives</span><span class="p">:</span>
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">    </span><span class="c1"># A fall sends you back to a spawn until your last life is gone.</span>
-<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;aqua&gt;Spleef</span><span class="nv"> </span><span class="s">&lt;gray&gt;(3</span><span class="nv"> </span><span class="s">lives)"</span>
-<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">    </span><span class="nt">lives</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
-<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">  </span><span class="nt">decay</span><span class="p">:</span>
-<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="w">    </span><span class="c1"># The snow also crumbles shortly after you step on it: keep moving.</span>
-<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;aqua&gt;Decay</span><span class="nv"> </span><span class="s">Spleef"</span>
-<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="w">    </span><span class="nt">features</span><span class="p">:</span>
-<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="w">      </span><span class="nt">playing</span><span class="p">:</span>
-<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="w">        </span><span class="c1"># 20 ticks is a second.</span>
-<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="w">        </span><span class="nt">decay-floor</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> delay-ticks</span><span class="p">:</span><span class="w"> </span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="nt"> blocks</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">snow_block</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a><span class="w">        </span><span class="c1"># Pointless with a floor that crumbles anyway.</span>
-<a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a><span class="w">        </span><span class="nt">anti-camping</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">variants</span><span class="p">:</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">duos</span><span class="p">:</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="c1"># In pairs: the last team with anyone still standing wins.</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;aqua&gt;Spleef</span><span class="nv"> </span><span class="s">Duos"</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="nt">min-players</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="nt">teams</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> size</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="nt">spawns</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> teams</span><span class="p">:</span><span class="w"> </span><span class="nv">spread</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w">   </span><span class="c1"># players spread over all spawns instead of a team sharing one</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">  </span><span class="nt">lives</span><span class="p">:</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">    </span><span class="c1"># A fall sends you back to a spawn until your last life is gone.</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;aqua&gt;Spleef</span><span class="nv"> </span><span class="s">&lt;gray&gt;(3</span><span class="nv"> </span><span class="s">lives)"</span>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="w">    </span><span class="nt">lives</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="w">  </span><span class="nt">decay</span><span class="p">:</span>
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="w">    </span><span class="c1"># The snow also crumbles shortly after you step on it: keep moving.</span>
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;aqua&gt;Decay</span><span class="nv"> </span><span class="s">Spleef"</span>
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="w">    </span><span class="nt">features</span><span class="p">:</span>
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="w">      </span><span class="nt">playing</span><span class="p">:</span>
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="w">        </span><span class="c1"># 20 ticks is a second.</span>
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="w">        </span><span class="nt">decay-floor</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> delay-ticks</span><span class="p">:</span><span class="w"> </span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="nt"> blocks</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">snow_block</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a><span class="w">        </span><span class="c1"># Pointless with a floor that crumbles anyway.</span>
+<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a><span class="w">        </span><span class="nt">anti-camping</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 </code></pre></div>
 <p><code>duos</code> adds teams and a larger <code>min-players</code>; <code>lives</code> raises <code>lives</code>; <code>decay</code> adds one feature and turns an inherited
 one off with <code>false</code>. Players join them with <code>/mg join spleef duos</code>, <code>/mg join spleef lives</code> and <code>/mg join spleef decay</code>.
