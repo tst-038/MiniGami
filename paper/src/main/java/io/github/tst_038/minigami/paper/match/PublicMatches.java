@@ -86,7 +86,7 @@ public final class PublicMatches {
      * @param player if in a party, must lead it: the party's online members join the same match with them
      */
     public void join(Player player, String gameId, Optional<String> variant) {
-        var group = group(player);
+        var group = group(player, player);
         if (group.isEmpty()) {
             return;
         }
@@ -102,15 +102,16 @@ public final class PublicMatches {
     }
 
     /**
-     * Puts the player in this match, with their party if they lead one, such as the match a schedule
-     * opened for whoever answers its call. Called directly by a source, it does not ask whether any
-     * of them may join: being let in is up to whoever offers the match. Use {@link #joinIfAllowed} to ask.
+     * Puts the player in this match, with their party if they lead one, such as when staff add them
+     * to the match of a schedule's call. Called directly by a source, it does not ask whether any of
+     * them may join: being let in is up to whoever offers the match. Use {@link #joinIfAllowed} to ask.
      *
-     * @return whether they joined; if not, they heard why
+     * @param feedback hears why they can't join, such as the staff member who added them
+     * @return whether they joined; if not, the feedback audience heard why
      */
-    public boolean join(Player player, LiveMatch match) {
-        var group = group(player);
-        return group.isPresent() && join(group.get(), match, player);
+    public boolean join(Player player, LiveMatch match, Audience feedback) {
+        var group = group(player, feedback);
+        return group.isPresent() && join(group.get(), match, feedback);
     }
 
     /**
@@ -119,7 +120,7 @@ public final class PublicMatches {
      * an onlookers message or a schedule's call, comes through here.
      */
     public void joinIfAllowed(Player player, LiveMatch match) {
-        var group = group(player);
+        var group = group(player, player);
         if (group.isEmpty()) {
             return;
         }
@@ -131,19 +132,19 @@ public final class PublicMatches {
         join(group.get(), match, player);
     }
 
-    /** Puts the group in the match, all or none; the player is who asked and hears why they can't. */
-    private boolean join(List<Player> group, LiveMatch match, Player player) {
-        return join(group, match.variant(), match.banScopes(), player,
-                () -> messages.send(player, "join.match-full", Placeholder.parsed("game", match.variant().name())),
+    /** Puts the group in the match, all or none; the first is who asked, and the feedback audience hears why they can't. */
+    private boolean join(List<Player> group, LiveMatch match, Audience feedback) {
+        return join(group, match.variant(), match.banScopes(), feedback,
+                () -> messages.send(feedback, "join.match-full", Placeholder.parsed("game", match.variant().name())),
                 () -> Optional.of(match).filter(candidate -> candidate.isJoinable() && candidate.hasRoom(group.size()))).isPresent();
     }
 
-    /** The player and the online members of their party; empty, and they are told, if they are in a party they don't lead. */
-    private Optional<List<Player>> group(Player player) {
+    /** The player and the online members of their party; empty, and the feedback audience is told, if they are in a party they don't lead. */
+    private Optional<List<Player>> group(Player player, Audience feedback) {
         var id = player.getUniqueId();
         var party = parties.partyOf(id);
         if (party.isPresent() && !parties.isLeader(id)) {
-            messages.send(player, "join.party-leader-only");
+            messages.send(feedback, "join.party-leader-only");
             return Optional.empty();
         }
         var group = new ArrayList<Player>();

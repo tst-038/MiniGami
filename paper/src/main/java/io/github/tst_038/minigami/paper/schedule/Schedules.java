@@ -320,8 +320,8 @@ public final class Schedules {
         if (sender == player) {
             publicMatches.joinIfAllowed(player, call.match);
         } else {
-            // Staff adding another player is an override: their join permission is not asked.
-            publicMatches.join(player, call.match);
+            // Staff adding another player is an override: their join permission is not asked, and the staff member hears why if it fails.
+            publicMatches.join(player, call.match, sender);
         }
     }
 
