@@ -18,6 +18,7 @@ import org.bukkit.configuration.MemoryConfiguration;
  * @param mode the kind of race
  * @param laps how many times the course is gone round; empty for as long as it takes, which only an elimination race may have
  * @param eliminatePerLap how many racers an elimination race puts out every time the leader completes a lap
+ * @param vehicles what racers may ride, each given one picked at random when the race starts; empty for none
  * @param missable how many checkpoints in a row a racer may miss before being sent back to the last one they passed
  * @param resetDrop how far below the checkpoint they last passed a racer may get before being sent back; empty for no limit
  * @param resetOnLanding whether a racer who lands after flying with an elytra is sent back
@@ -26,10 +27,11 @@ import org.bukkit.configuration.MemoryConfiguration;
  * @param announce what everyone in the match is told about how the others are doing
  * @param standingsLines the most racers {@code %standings%} lists
  */
-record RaceSettings(Mode mode, OptionalInt laps, int eliminatePerLap, int playSeconds, int finishSeconds, Vehicle vehicle, int missable, Optional<Integer> resetDrop,
-                    boolean resetOnLanding, Optional<Material> resetItem, boolean liveBar, Set<Announcement> announce, int standingsLines) {
+record RaceSettings(Mode mode, OptionalInt laps, int eliminatePerLap, int playSeconds, int finishSeconds, Set<VehicleType> vehicles, int missable,
+                    Optional<Integer> resetDrop, boolean resetOnLanding, Optional<Material> resetItem, boolean liveBar, Set<Announcement> announce, int standingsLines) {
 
     RaceSettings {
+        vehicles = Set.copyOf(vehicles);
         announce = Set.copyOf(announce);
     }
 
@@ -54,14 +56,6 @@ record RaceSettings(Mode mode, OptionalInt laps, int eliminatePerLap, int playSe
         }
     }
 
-    /** What racers ride, given to them when the race starts. */
-    enum Vehicle {
-        /** Nothing: they run, or fly with what the kit gives them, such as an elytra. */
-        NONE,
-        /** A boat each, which they can't leave until the race is over. */
-        BOAT
-    }
-
     /** What everyone in the match may be told about a racer as it happens. */
     enum Announcement {
         /** A racer took the lead and kept it for a moment. */
@@ -72,6 +66,22 @@ record RaceSettings(Mode mode, OptionalInt laps, int eliminatePerLap, int playSe
         LAPS,
         /** A racer finished, with their place, time and how far behind the winner. */
         FINISH
+    }
+
+    /** How the old single-vehicle key reads: boat is an oak boat, none is nothing. */
+    private enum FormerVehicle {
+        NONE(Set.of()),
+        BOAT(Set.of(VehicleType.OAK_BOAT));
+
+        private final Set<VehicleType> vehicles;
+
+        FormerVehicle(Set<VehicleType> vehicles) {
+            this.vehicles = vehicles;
+        }
+
+        Set<VehicleType> vehicles() {
+            return vehicles;
+        }
     }
 
     private static final String INFINITE = "infinite";
@@ -89,8 +99,11 @@ record RaceSettings(Mode mode, OptionalInt laps, int eliminatePerLap, int playSe
             "how long the race lasts at most").orElse(600);
     private static final Setting<Integer> FINISH_SECONDS = Setting.of("finish-seconds", Kind.integer(0, 3600),
             "how long the others have left once the first racer finishes; 0 waits for everyone").orElse(60);
-    private static final Setting<Vehicle> VEHICLE = Setting.of("vehicle", Kind.choice(Vehicle.class), "what the racers ride: none or boat")
-            .orElse(Vehicle.NONE);
+    private static final Setting<Set<VehicleType>> VEHICLES = Setting.of("vehicles", Kind.choices(VehicleType.class),
+            "what the racers may ride, each given one picked at random and unable to leave it until the race is over; [] for none, "
+                    + "so they run, or fly with what the kit gives them")
+            .renamedFrom("vehicle", Kind.choice(FormerVehicle.class).map(FormerVehicle::vehicles), "boat is [oak-boat], none is []")
+            .orElse(Set.of());
     private static final Setting<Integer> MISSED_CHECKPOINTS = Setting.of("missed-checkpoints", Kind.integer(1, 100),
             "how many checkpoints in a row a racer may miss before being sent back to the last one they passed").orElse(1);
     private static final Setting<Optional<Integer>> RESET_DROP = Setting.of("reset-drop", Kind.optional(Kind.integer(1, 4096)),
@@ -112,8 +125,8 @@ record RaceSettings(Mode mode, OptionalInt laps, int eliminatePerLap, int playSe
             "the most racers %standings% lists in the sidebar; the viewer's own line is always among them, and the "
                     + "whole sidebar shows at most 15 lines").orElse(5);
 
-    static final List<Setting<?>> ALL = List.of(MODE, LAPS, ELIMINATE_PER_LAP, PLAY_SECONDS, FINISH_SECONDS, VEHICLE, MISSED_CHECKPOINTS, RESET_DROP, RESET_ON_LANDING,
-            RESET_ITEM, LIVE_BAR, ANNOUNCE, STANDINGS_LINES);
+    static final List<Setting<?>> ALL = List.of(MODE, LAPS, ELIMINATE_PER_LAP, PLAY_SECONDS, FINISH_SECONDS, VEHICLES, MISSED_CHECKPOINTS, RESET_DROP,
+            RESET_ON_LANDING, RESET_ITEM, LIVE_BAR, ANNOUNCE, STANDINGS_LINES);
 
     static RaceSettings defaults() {
         return read(ConfigReader.of("", new MemoryConfiguration()));
@@ -121,8 +134,8 @@ record RaceSettings(Mode mode, OptionalInt laps, int eliminatePerLap, int playSe
 
     static RaceSettings read(ConfigReader config) {
         var settings = new RaceSettings(config.read(MODE), config.read(LAPS), config.read(ELIMINATE_PER_LAP), config.read(PLAY_SECONDS), config.read(FINISH_SECONDS),
-                config.read(VEHICLE), config.read(MISSED_CHECKPOINTS), config.read(RESET_DROP), config.read(RESET_ON_LANDING), config.read(RESET_ITEM),
-                config.read(LIVE_BAR), config.read(ANNOUNCE), config.read(STANDINGS_LINES));
+                config.read(VEHICLES), config.read(MISSED_CHECKPOINTS), config.read(RESET_DROP), config.read(RESET_ON_LANDING),
+                config.read(RESET_ITEM), config.read(LIVE_BAR), config.read(ANNOUNCE), config.read(STANDINGS_LINES));
         if (settings.laps().isEmpty() && settings.mode() != Mode.ELIMINATION) {
             config.problem(LAPS.key(), "only an elimination race can have infinite laps: " + settings.mode().name().toLowerCase(Locale.ROOT).replace('_', '-')
                     + " ends when its laps are done, so it needs a number of laps");

@@ -16,7 +16,7 @@ class RaceTest {
     @Test
     void theRaceLastsAsLongAsConfiguredAndNeedsAFinishAndCheckpoints() throws Exception {
         var yaml = new YamlConfiguration();
-        yaml.loadFromString("play-seconds: 120\nvehicle: boat\n");
+        yaml.loadFromString("play-seconds: 120\nvehicles: [oak-boat]\n");
         var config = ConfigReader.of("race.yml", yaml);
         var game = new Race().configure(config);
         config.check();
