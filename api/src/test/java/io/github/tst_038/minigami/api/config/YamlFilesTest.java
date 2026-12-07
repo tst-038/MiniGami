@@ -3,6 +3,8 @@ package io.github.tst_038.minigami.api.config;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.tst_038.minigami.api.config.setting.Kind;
+import io.github.tst_038.minigami.api.config.setting.Setting;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -71,5 +73,26 @@ class YamlFilesTest {
 
         assertTrue(files.files().isEmpty());
         assertTrue(files.problems().isEmpty());
+    }
+
+    @Test
+    void parseCarriesDeprecationsOfEveryFileEvenOneThatFailsToLoad() throws Exception {
+        var modes = Files.createDirectory(directory.resolve("modes"));
+        Files.writeString(modes.resolve("bad.yml"), "delay: 4\nunknown: 1");
+        Files.writeString(modes.resolve("good.yml"), "delay: 4");
+        var timeout = Setting.of("timeout", Kind.integer(1, 20), "ticks to wait")
+                .renamedFrom("delay", Kind.integer(1, 20), "counted in ticks");
+
+        var loaded = YamlFiles.read(modes).parse(id -> id, (id, config) -> {
+            config.read(timeout);
+            return id;
+        });
+
+        assertEquals(List.of("good"), List.copyOf(loaded.entries().ids()));
+        assertEquals(List.of("modes/bad.yml: unknown: unknown key"), loaded.problems().stream().map(ConfigProblem::toString).toList());
+        assertEquals(List.of(
+                "modes/bad.yml: delay: renamed to 'timeout'; counted in ticks; the old name still works for now, a later version refuses it",
+                "modes/good.yml: delay: renamed to 'timeout'; counted in ticks; the old name still works for now, a later version refuses it"),
+                loaded.deprecations().stream().map(ConfigProblem::toString).toList());
     }
 }

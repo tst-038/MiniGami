@@ -187,6 +187,71 @@ public final class GameLoader {
         return merged;
     }
 
+    /**
+     * A variant's keys replace the game's one by one, so an old name the game still sets would look next to the new name a
+     * variant sets, as if both were set. An old name the variant doesn't set itself is dropped from its merged config,
+     * where the variant sets the setting's new name.
+     */
+    private void dropInheritedOldKeys(ConfigurationSection merged, ConfigurationSection variant, GameType game) {
+        if (game == null) {
+            return;
+        }
+        for (var setting : game.settings()) {
+            dropInheritedOldKey(merged, variant, "", setting);
+        }
+        for (var phase : game.phases()) {
+            for (String featureId : features.ids()) {
+                for (var setting : features.find(featureId).orElseThrow().settings()) {
+                    dropInheritedOldKey(merged, variant, "features." + phase.id() + "." + featureId + ".", setting);
+                }
+            }
+        }
+    }
+
+    private static void dropInheritedOldKey(ConfigurationSection merged, ConfigurationSection variant, String prefix, Setting<?> setting) {
+        setting.former().ifPresent(former -> {
+            var newKey = prefix + setting.key();
+            var oldKey = prefix + former.key();
+            if (variant.contains(newKey) && !variant.contains(oldKey)) {
+                merged.set(oldKey, null);
+            }
+        });
+    }
+
+    /** Whether the variant itself sets the path, list items included, rather than leaving it to the game. */
+    private static boolean sets(ConfigurationSection section, String path) {
+        Object value = section;
+        for (String part : path.split("\\.")) {
+            int open = part.indexOf('[');
+            value = child(value, open < 0 ? part : part.substring(0, open));
+            for (int at = open; value != null && at >= 0; ) {
+                var close = part.indexOf(']', at + 1);
+                if (close < 0 || !(value instanceof List<?> list)) {
+                    return false;
+                }
+                int index;
+                try {
+                    index = Integer.parseInt(part.substring(at + 1, close));
+                } catch (NumberFormatException e) {
+                    return false;
+                }
+                value = index >= 0 && index < list.size() ? list.get(index) : null;
+                at = part.indexOf('[', close + 1);
+            }
+        }
+        return value != null;
+    }
+
+    private static Object child(Object value, String key) {
+        if (value instanceof ConfigurationSection section) {
+            return section.get(key);
+        }
+        if (value instanceof Map<?, ?> map) {
+            return map.get(key);
+        }
+        return null;
+    }
+
     private Game parseGame(String id, ConfigReader config, String file, YamlConfiguration own, IdRegistry<Arena> arenas, boolean hasLobby,
             ConfigurationSection hud, Start start, Predicate<String> knownMessage, TeamPalette palette, Set<String> spawnTags) {
         config.refuse("extends", "games don't extend each other; put what differs under variants, or copy the other game's file");
@@ -222,8 +287,13 @@ public final class GameLoader {
                 config.problem(key + "." + GameSettings.GAMETYPE, "a variant plays its game's game type; make another game for another type");
                 continue;
             }
-            var reader = reader(file, withHud(hud, own, settings));
+            var merged = withHud(hud, own, settings);
+            dropInheritedOldKeys(merged, settings, gametypes.find(own.getString(GameSettings.GAMETYPE, "")).orElse(null));
+            var reader = reader(file, merged);
             variants.put(variant, parse(id, Optional.of(variant), reader, arenas, hasLobby, start, knownMessage, palette, spawnTags));
+            // The variant reader sees the game's keys too; only the old names it sets itself are its own.
+            reader.deprecations().stream().filter(deprecation -> sets(settings, deprecation.key()))
+                    .forEach(deprecation -> config.deprecated(key + "." + deprecation.key(), deprecation.message()));
             try {
                 reader.check();
             } catch (InvalidConfigException e) {
@@ -308,7 +378,7 @@ public final class GameLoader {
             // Written out, spawns.mode random beats the arena's spawns (made for other games); by default it only stands in for missing ones.
             var arena = forcedRandom && !inRegion.area().isEmpty() ? inRegion.withoutSpawns() : inRegion;
             var diagnosis = Diagnosis.run(Variant.key(id, variant), arena.id(), new Hosting(arena, game, mostTeams, teams.isPresent(), changesBlocks, featureRegions, !(randomSpawns && !arena.area().isEmpty()) && (game.usesSpawns() || waiting == Waiting.ARENA && arena.waitingSpot().isEmpty()), usesLoot, allFeatures,
-                    teams.isPresent() || !roles.isEmpty() ? spawnTags : Set.of()), checks);
+                    teams.isPresent() || !roles.isEmpty() ? spawnTags : Set.of(), maxPlayers), checks);
             if (diagnosis.isReady()) {
                 playable.add(arena);
             }

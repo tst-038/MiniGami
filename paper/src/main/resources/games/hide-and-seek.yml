@@ -9,6 +9,9 @@ waiting: arena
 name-tags: teammates
 # Hiding in the dark: the time of day players see, without changing the world's; a list rolls one per match.
 # daytime: [night, midnight]
+# The weather players see, like /pweather: sun (clear) or storm (rain, snow in a cold biome), or a list to roll one per match.
+# Left out, the world's own weather; [] turns off a weather the game sets.
+# weather: [sun, storm]
 hide-seconds: 20
 seek-seconds: 120
 roles:

@@ -13,6 +13,7 @@ import io.github.tst_038.minigami.paper.click.Clicks;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -20,7 +21,6 @@ import java.util.Set;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import net.kyori.adventure.audience.Audience;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.command.CommandSender;
@@ -57,11 +57,22 @@ public final class PublicMatches {
         this.doctor = doctor;
     }
 
-    /** The games the viewer may join. */
+    /** The games the viewer may join: any of the game and its variants is permitted. */
     public List<String> gameIds(CommandSender viewer) {
-        return games.get().ids().stream().filter(id -> viewer.hasPermission(PlayPermissions.of(id))).toList();
+        return games.get().ids().stream().filter(id -> games.get().find(id)
+                .map(game -> game.all().stream().anyMatch(variant -> viewer.hasPermission(PlayPermissions.of(game.id(), variant.id()))))
+                .orElse(false)).toList();
     }
 
+    /** The ids of the game's variants the viewer may join, for suggestions after the game. */
+    public Collection<String> variantIds(CommandSender viewer, String gameId) {
+        return games.get().find(gameId)
+                .map(game -> game.variants().keySet().stream()
+                        .filter(id -> viewer.hasPermission(PlayPermissions.of(game.id(), Optional.of(id)))).toList())
+                .orElse(List.of());
+    }
+
+    /** The ids of the game's variants, unfiltered: the admin join overrides the play permissions. */
     public Collection<String> variantIds(String gameId) {
         return games.get().find(gameId).map(game -> game.variants().keySet()).orElse(Set.of());
     }
@@ -75,38 +86,65 @@ public final class PublicMatches {
      * @param player if in a party, must lead it: the party's online members join the same match with them
      */
     public void join(Player player, String gameId, Optional<String> variant) {
-        var group = group(player);
+        var group = group(player, player);
         if (group.isEmpty()) {
             return;
         }
-        var denied = group.get().stream().filter(member -> !member.hasPermission(PlayPermissions.of(gameId))).findFirst();
-        if (denied.isPresent() && games.get().find(gameId).isPresent()) {
-            messages.send(player, "join.not-allowed", Placeholder.component("player", denied.get().name()));
-            return;
+        if (games.get().find(gameId).flatMap(game -> game.variant(variant)).isPresent()) {
+            var permission = PlayPermissions.of(gameId, variant);
+            var denied = group.get().stream().filter(member -> !member.hasPermission(permission)).findFirst();
+            if (denied.isPresent()) {
+                messages.send(player, "join.not-allowed", Placeholder.component("player", denied.get().name()));
+                return;
+            }
         }
         join(group.get(), gameId, variant, player);
     }
 
     /**
-     * Puts the player in this match, with their party if they lead one, such as the match a schedule
-     * opened for whoever answers its call. Their play permission is not asked: being let in is up to
-     * whoever offers the match.
+     * Puts the player in this match, with their party if they lead one, such as when staff add them
+     * to the match of a schedule's call. Called directly by a source, it does not ask whether any of
+     * them may join: being let in is up to whoever offers the match. Use {@link #joinIfAllowed} to ask.
      *
-     * @return whether they joined; if not, they heard why
+     * @param feedback hears why they can't join, such as the staff member who added them
+     * @return whether they joined; if not, the feedback audience heard why
      */
-    public boolean join(Player player, LiveMatch match) {
-        var group = group(player);
-        return group.isPresent() && join(group.get(), match.variant(), match.banScopes(), player,
-                () -> messages.send(player, "join.match-full", Placeholder.parsed("game", match.variant().name())),
-                () -> Optional.of(match).filter(candidate -> candidate.isJoinable() && candidate.hasRoom(group.get().size()))).isPresent();
+    public boolean join(Player player, LiveMatch match, Audience feedback) {
+        var group = group(player, feedback);
+        return group.isPresent() && join(group.get(), match, feedback);
     }
 
-    /** The player and the online members of their party; empty, and they are told, if they are in a party they don't lead. */
-    private Optional<List<Player>> group(Player player) {
+    /**
+     * The join action of a public match, all or none: asks whether every member of the player's
+     * group, with them, may join it, and only then puts them in. Whoever clicks to join, such as on
+     * an onlookers message or a schedule's call, comes through here.
+     */
+    public void joinIfAllowed(Player player, LiveMatch match) {
+        var group = group(player, player);
+        if (group.isEmpty()) {
+            return;
+        }
+        var denied = group.get().stream().filter(member -> !match.mayJoin(member)).findFirst();
+        if (denied.isPresent()) {
+            messages.send(player, "join.not-allowed", Placeholder.component("player", denied.get().name()));
+            return;
+        }
+        join(group.get(), match, player);
+    }
+
+    /** Puts the group in the match, all or none; the first is who asked, and the feedback audience hears why they can't. */
+    private boolean join(List<Player> group, LiveMatch match, Audience feedback) {
+        return join(group, match.variant(), match.banScopes(), feedback,
+                () -> messages.send(feedback, "join.match-full", Placeholder.parsed("game", match.variant().name())),
+                () -> Optional.of(match).filter(candidate -> candidate.isJoinable() && candidate.hasRoom(group.size()))).isPresent();
+    }
+
+    /** The player and the online members of their party; empty, and the feedback audience is told, if they are in a party they don't lead. */
+    private Optional<List<Player>> group(Player player, Audience feedback) {
         var id = player.getUniqueId();
         var party = parties.partyOf(id);
         if (party.isPresent() && !parties.isLeader(id)) {
-            messages.send(player, "join.party-leader-only");
+            messages.send(feedback, "join.party-leader-only");
             return Optional.empty();
         }
         var group = new ArrayList<Player>();
@@ -204,28 +242,32 @@ public final class PublicMatches {
     /** The games and variants the sender can join, with how many play each; a player can click one to join. */
     public void list(CommandSender sender) {
         var joinable = gameIds(sender).stream().map(id -> games.get().find(id).orElseThrow())
-                .filter(game -> game.all().stream().anyMatch(variant -> !variant.arenas().isEmpty())).toList();
+                .map(game -> Map.entry(game, game.all().stream()
+                        .filter(variant -> !variant.arenas().isEmpty() && sender.hasPermission(PlayPermissions.of(game.id(), variant.id()))).toList()))
+                .filter(entry -> !entry.getValue().isEmpty()).toList();
         if (joinable.isEmpty()) {
             messages.send(sender, "list.none");
             return;
         }
         messages.send(sender, "list.header");
-        for (var game : joinable) {
-            for (var variant : game.all()) {
-                if (variant.arenas().isEmpty()) {
-                    continue;
-                }
+        for (var entry : joinable) {
+            for (var variant : entry.getValue()) {
                 var players = running.running().stream().filter(match -> match.variant().key().equals(variant.key()))
                         .mapToInt(match -> match.members().size()).sum();
                 messages.send(sender, variant.id().isEmpty() ? "list.game" : "list.variant", Placeholder.parsed("game", variant.name()),
-                        Formatter.number("players", players), Placeholder.styling("join", Clicks.by(player -> join(player, game.id(), variant.id()))));
+                        Formatter.number("players", players),
+                        Clicks.tag("join", player -> join(player, entry.getKey().id(), variant.id())));
             }
         }
     }
 
     /** A new public match of the variant in a free arena, rather than one already gathering players; empty if no arena is free. */
     public Optional<LiveMatch> open(Variant variant) {
-        return running.open(variant, Opening.publicMatch(parties::all));
+        return running.open(variant, opening());
+    }
+
+    private Opening opening() {
+        return Opening.publicMatch(parties::all, this::joinIfAllowed);
     }
 
     /** The variant's public match that is still gathering players and has room for this many, or a new one in a free arena. */
@@ -233,6 +275,6 @@ public final class PublicMatches {
         return running.running().stream()
                 .filter(match -> match.isPublic() && match.variant().key().equals(variant.key()) && match.isJoinable() && match.hasRoom(players))
                 .findFirst()
-                .or(() -> running.open(variant, Opening.publicMatch(parties::all)));
+                .or(() -> running.open(variant, opening()));
     }
 }

@@ -37,6 +37,7 @@ import io.github.tst_038.minigami.core.team.RandomRanks;
 import io.github.tst_038.minigami.core.team.RandomRoles;
 import io.github.tst_038.minigami.paper.arena.Arena;
 import io.github.tst_038.minigami.paper.arena.ArenaMaps;
+import io.github.tst_038.minigami.paper.click.Clicks;
 import io.github.tst_038.minigami.paper.config.Settings.PlayerColours;
 import io.github.tst_038.minigami.core.nametag.NameTags;
 import io.github.tst_038.minigami.paper.namecolour.MatchListNames;
@@ -101,6 +102,7 @@ import com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent
 import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.permissions.Permissible;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scoreboard.Scoreboard;
 
@@ -504,11 +506,24 @@ public final class LiveMatch {
         return banScopes.orElseGet(() -> Set.of(MiniGamiBans.game(variant.game())));
     }
 
-    /** Online players outside the match who may join it: by its game's permission, or the one set with {@link #joinableBy}. */
+    /** Whether the player may join from outside: by its game's permission, or the one set with {@link #joinableBy}. */
+    public boolean mayJoin(Permissible player) {
+        return player.hasPermission(joinPermission());
+    }
+
+    private String joinPermission() {
+        return joinPermission.orElseGet(() -> PlayPermissions.of(variant.game(), variant.id()));
+    }
+
+    /** Online players outside the match who may join it: by its permission, or the one set with {@link #joinableBy}. */
     public Audience onlookers() {
-        var permission = joinPermission.orElseGet(() -> PlayPermissions.of(variant.gametype().id()));
-        return Audience.audience(plugin.getServer().getOnlinePlayers().stream()
-                .filter(player -> !members.contains(player.getUniqueId()) && player.hasPermission(permission)).toList());
+        return Audience.audience(onlookerPlayers());
+    }
+
+    private List<Player> onlookerPlayers() {
+        return plugin.getServer().getOnlinePlayers().stream()
+                .filter(player -> !members.contains(player.getUniqueId()) && mayJoin(player))
+                .map(Player.class::cast).toList();
     }
 
     /** Whether the match is still gathering players: in its first phase, and nobody was brought to their spawn yet. */
@@ -614,7 +629,11 @@ public final class LiveMatch {
         messages.send(audience(), "match.joined", joined);
         // Those who may still join see it fill up; a private match, such as a night's game, only takes who its opener puts in.
         if (isPublic()) {
-            messages.send(onlookers(), "match.onlookers.joined", TagResolver.resolver(joined), Placeholder.parsed("game", variant.name()));
+            var onlookers = onlookerPlayers();
+            if (!onlookers.isEmpty()) {
+                messages.send(Audience.audience(onlookers), "match.onlookers.joined", TagResolver.resolver(joined), Placeholder.parsed("game", variant.name()),
+                        Clicks.tag("join", clicker -> opening.outsiders().orElseThrow().accept(clicker, this)));
+            }
         }
         if (startDelay == null && match.roster().size() >= variant.minPlayers()) {
             prepareStart();

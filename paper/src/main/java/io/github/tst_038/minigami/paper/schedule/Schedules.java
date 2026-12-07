@@ -33,7 +33,6 @@ import java.util.logging.Level;
 import java.util.random.RandomGenerator;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -241,11 +240,11 @@ public final class Schedules {
         long seconds = Math.max(0, (Duration.between(clock.instant(), call.closesAt).toMillis() + 999) / 1000);
         messages.send(Audience.audience(couldJoin(call.schedule)), key, Placeholder.parsed("name", call.schedule.name()), Placeholder.parsed("game", call.variant.name()),
                 Formatter.number("seconds", seconds), Formatter.number("needed", call.variant.minPlayers()),
-                Placeholder.styling("join", Clicks.by(player -> {
+                Clicks.tag("join", player -> {
                     if (player.hasPermission(PlayPermissions.schedule(call.schedule.id()))) {
-                        join(player, Optional.empty());
+                        join(player, Optional.of(call.schedule.id()));
                     }
-                })));
+                }));
     }
 
     private void tickCalls() {
@@ -292,7 +291,10 @@ public final class Schedules {
         join(player, player, id);
     }
 
-    /** An admin puts another player in the call; the admin hears why if that can't be done. */
+    /**
+     * An admin puts another player in the call; the admin hears why if that can't be done. A player
+     * answers it themself, with their party, only when every member of it may join.
+     */
     public void join(CommandSender sender, Player player, Optional<String> id) {
         if (id.isPresent() && find(sender, id.get()).isEmpty()) {
             return;
@@ -315,7 +317,12 @@ public final class Schedules {
             call.match = match.get();
             offer(call.match, call.schedule);
         }
-        publicMatches.join(player, call.match);
+        if (sender == player) {
+            publicMatches.joinIfAllowed(player, call.match);
+        } else {
+            // Staff adding another player is an override: their join permission is not asked, and the staff member hears why if it fails.
+            publicMatches.join(player, call.match, sender);
+        }
     }
 
     public void list(CommandSender sender) {

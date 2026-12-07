@@ -63,7 +63,7 @@ public final class Terrain implements Feature {
     }
 
     @Override
-    public void diagnose(ArenaLayout arena, Diagnosis diagnosis) {
+    public void diagnose(ArenaLayout arena, int maxPlayers, Diagnosis diagnosis) {
         var requests = Areas.requests(Areas.windows(arena.regions(group), arena.spawnPoints(), style.shape().height().base()), arena.spawnPoints());
         TerrainFeasibility.check(style, quota, requests).forEach(problem -> diagnosis.blocking(problem.code(), problem.values()));
     }

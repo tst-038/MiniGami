@@ -16,7 +16,8 @@ join:
   unknown-game: "%prefix%<red>Unknown game <white>%game%</white>. See <white>/mg list</white>."
   # %game%: the game's name, %variant%: as typed, %variants%: the ones it has
   unknown-variant: "%prefix%%game%<red> has no variant <white>%variant%</white>. Try: <white>%variants%</white>"
-  # %player%: who may not play this game (a permission, minigami.play.<game>)
+  # %player%: who may not play this game or variant, or join this match (a permission: minigami.play.<game>,
+  # minigami.play.<game>.<variant>, or for a scheduled match minigami.schedule.join.<schedule>)
   not-allowed: "%prefix%<red>%player% can't play this game."
   # %game%: the game's or variant's name
   no-free-arena: "%prefix%<red>All arenas for %game%<red> are busy. Try again soon."
@@ -24,7 +25,7 @@ join:
   not-ready: "%prefix%%game%<red> isn't ready to play yet."
   # Its file is there but did not load; staff also hear why. %game%: the game as typed
   unavailable: "%prefix%<white>%game%</white> <red>is unavailable right now."
-  # The match a schedule opened is full or has started. %game%: its name
+  # The match a schedule opened, or one clicked to join, is full or has already started. %game%: its name
   match-full: "%prefix%%game%<red> is full or has already started."
   party-leader-only: "%prefix%<red>Only the party leader can join a game."
   # %size%: players in the party who are online, %max%: most players the game holds
@@ -108,11 +109,13 @@ match:
   # %players%: the winning team's players, each in the team's colour. %team%: the team's name, in its colour
   winner-team: "%prefix%%players% <gray>won the match!"
   no-winner: "%prefix%<gray>Nobody won."
-  # How a match ended, to online players outside it who may join it: minigami.play.<game>; for a game a
-  # schedule opened only minigami.schedule.join.<schedule>, and for a game night's only minigami.night.join.<night>.
+  # How a match ended, to online players outside it who may join it: minigami.play.<game> or
+  # minigami.play.<game>.<variant>; for a game a schedule opened only minigami.schedule.join.<schedule>, and for a
+  # game night's only minigami.night.join.<night>.
   # %game%: the game's or variant's name; the rest as in winner, winner-team
   onlookers:
-    # To those who may still join a public or scheduled game, while it gathers. %player%, %players%, %needed%, %game%
+    # To those who may still join a public or scheduled game, while it gathers. %player%, %players%, %needed%, %game%;
+    # <join>…</join> joins this very match on click: not in this text, add it for one game or variant under its file's messages:
     joined: "%prefix%<white>%player%</white> <gray>joined %game%<gray> <dark_gray>(<white>%players%</white>/%needed%)"
     winner: "%prefix%<gold>%player%</gold> <gray>won %game%<gray>!"
     winner-team: "%prefix%%players% <gray>won %game%<gray>!"
@@ -664,6 +667,8 @@ info:
   # %key%, %values%: what it can be
   setting: "<gray> - <white>%key%</white>: %values% <dark_gray>%description%"
   setting-required: "<gray> - <white>%key%</white> <red>(required)</red>: %values% <dark_gray>%description%"
+  # %former%: what this setting was called before; that name still works for now
+  setting-renamed: "<gray>   formerly <white>%former%</white>; the old name still works for now"
   any-value: "<dark_gray>any value"
   no-settings: "<gray> No settings of its own."
   # %games%: clickable
@@ -675,6 +680,10 @@ info:
 reload:
   done: "%prefix%<green>Config loaded: <white>%arenas%</white> arenas, <white>%games%</white> games, <white>%nights%</white> game nights."
   problem: "<red> - %problem%"
+  # %count%: how many keys are still under a name the setting no longer has
+  deprecated: "%prefix%<yellow><white>%count%</white> key(s) use an old name; change them before a later version refuses them:"
+  # %problem%: the file, the old key, and the name to use instead
+  deprecation: "<yellow> - %problem%"
   skipped: "%prefix%<yellow><white>%problems%</white> file(s) have problems and were left out. <white>/mga reload</white> shows them again:"
   # %findings%: how many arena problems leave an arena out of a game
   findings: "%prefix%<yellow><white>%findings%</white> arena problem(s) keep games out of arenas; <click:run_command:'/mga doctor'><hover:show_text:'Click to see them'><white>/mga doctor</white></hover></click> lists them."
@@ -999,6 +1008,8 @@ doctor:
   arena-not-loaded: "<red> ✖ Arena <white>%arena%</white> didn't load, so no game plays in it:"
   # %problem%: a problem in a file
   problem: "<red>   - %problem%"
+  # %problem%: a key that still loads under an old name
+  deprecation: "<yellow>   ● %problem%"
   reload: "<gray>   Its file changed since the last load; <white>/mga reload</white> to load it."
   # One finding. %arena%, %game%: the game's id and variant, %reason%: one of the diagnosis texts, %fix%: the fix line or nothing
   blocking: "<red>   ✖ <white>%arena%</white> can't host <white>%game%</white>: %reason%%fix%"

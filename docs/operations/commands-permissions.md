@@ -20,7 +20,7 @@ such as `@a[distance=..10]`; the sender hears one summary for all of them. `/mga
 | `/mg leaderboard <game> <stat> arena <arena> [variant]` | Leaderboard of one arena |
 | `/mg party invite <player>` · `accept <leader>` · `leave` · `kick <player>` · `disband` · `list` | Parties; `kick` and `disband` are for the leader |
 | `/mg night join` · `leave` · `standings` | Game nights |
-| `/mg schedule join [schedule]` | Join the game a schedule just opened; without a schedule, the one that called you |
+| `/mg schedule join [schedule]` | Join the game a schedule just opened; without a schedule, the one that called you. A leader brings the party only when every online member may answer it |
 
 **Staff**
 
@@ -54,7 +54,7 @@ such as `@a[distance=..10]`; the sender hears one summary for all of them. `/mga
 | `/mga lobby set` · `/mga lobby tp` | admin |
 | `/mga player <player> snapshot [restore]` | admin |
 | `/mga join <game> <players> [variant]` | admin |
-| `/mga stats add, set <player> <game> <stat> <amount>` · `reset <player> [game]` · `reset-game <game> [variant]` (each reset asks for `confirm`) | helper or ban (anyone who can use `/mga`) |
+| `/mga stats add, set <player> <game> <stat> <amount>` · `reset <player> [game]` · `reset-game <game> [variant]` (each reset asks for `confirm`) | admin |
 | `/mga placeholders [game]` (the placeholders that exist) | helper or ban (anyone who can use `/mga`) |
 | `/mga reload` · `/mga doctor [game or arena]` · `/mga debug` | admin |
 
@@ -77,9 +77,26 @@ admins; add one by name to bring them in.
 | `minigami.helper` | op | List and inspect matches, kick players from matches and game nights |
 | `minigami.host` | op | Run game nights |
 | `minigami.ban` | op | Ban players with `/mga ban`, `/mga unban` and `/mga bans` |
-| `minigami.play.<game>` | everyone (`minigami.play.*`) | Join that game |
+| `minigami.play.<game>` | everyone (`minigami.play.*`) | Join that game; gives its variants too |
+| `minigami.play.<game>.<variant>` | everyone (`minigami.play.<game>`) | Join that variant |
 | `minigami.night.join.<night>` | everyone (`minigami.night.join`) | Join that game night and hear when it opens |
-| `minigami.schedule.join.<schedule>` | everyone (`minigami.schedule.join`) | Hear and join that schedule's games, whatever `minigami.play.<game>` says |
+| `minigami.schedule.join.<schedule>` | everyone (`minigami.schedule.join`) | Hear and join that schedule's games, whatever `minigami.play.<game>` or `.<game>.<variant>` says |
+
+A game's node is also the parent of each of its variants' nodes, so a denial on the game reaches its variants. The base
+game has no node of its own; it uses the game's node, because any name for it could also be a variant's id. Playing,
+seeing or hearing about a variant asks only for the variant's node, never the game's as well.
+
+| What an admin sets | What happens |
+|---|---|
+| nothing | every game and variant is playable |
+| `minigami.play.<game>: false` | that game and all its variants are denied |
+| `minigami.play.*: false` | every game and variant is denied |
+| `minigami.play.<game>.<variant>: false` | only that variant is denied; the game and its other variants still work |
+| the game `false` and a variant `true` | that variant is playable, so a rank can have only one variant: with LuckPerms a node set directly wins over one implied by its parent, so deny the game and allow one variant works; with plain Bukkit attachments the result can depend on order, so deny unwanted variants one by one when portability matters |
+| the base game denied and its variants allowed | only under LuckPerms: set the game false and each variant true |
+
+In LuckPerms, a wildcard such as `minigami.play.<game>.*` covers the variants but not the base game, which is the game's
+own node. Game nights and schedules ignore these nodes, as their own permissions say.
 
 To keep one schedule or night for a rank, set its own permission to false for everyone and true for that rank,
 for instance `minigami.schedule.join.hour-game-solo`.

@@ -51,11 +51,11 @@ public final class ConfigInfo {
 
     private record Files(YamlConfiguration config, SortedMap<String, YamlConfiguration> arenas,
             SortedMap<String, YamlConfiguration> games, SortedMap<String, YamlConfiguration> nights,
-            SortedMap<String, YamlConfiguration> schedules, List<ConfigProblem> problems) {
+            SortedMap<String, YamlConfiguration> schedules, List<ConfigProblem> problems, List<ConfigProblem> deprecations) {
     }
 
     /** A setting a game or feature declares; required ones have no default. Keys inside a setting have no description of their own. */
-    private record SettingLine(String key, List<String> values, boolean required, String description) {
+    private record SettingLine(String key, List<String> values, boolean required, String description, Optional<String> former) {
     }
 
     private final Messages messages;
@@ -68,7 +68,7 @@ public final class ConfigInfo {
     private final Supplier<IdRegistry<NightTemplate>> nights;
     private final Supplier<IdRegistry<Schedule>> schedules;
     private final Predicate<String> arenaInUse;
-    private Files files = new Files(new YamlConfiguration(), new TreeMap<>(), new TreeMap<>(), new TreeMap<>(), new TreeMap<>(), List.of());
+    private Files files = new Files(new YamlConfiguration(), new TreeMap<>(), new TreeMap<>(), new TreeMap<>(), new TreeMap<>(), List.of(), List.of());
 
     /**
      * @param fileEditor shows values the way every plugin's {@code info} does
@@ -95,8 +95,10 @@ public final class ConfigInfo {
 
     /** Takes the files a config load read, valid or not, and every problem it found. */
     public void loaded(YamlConfiguration config, Map<String, YamlConfiguration> arenaFiles, Map<String, YamlConfiguration> gameFiles,
-            Map<String, YamlConfiguration> nightFiles, Map<String, YamlConfiguration> scheduleFiles, List<ConfigProblem> problems) {
-        files = new Files(config, new TreeMap<>(arenaFiles), new TreeMap<>(gameFiles), new TreeMap<>(nightFiles), new TreeMap<>(scheduleFiles), List.copyOf(problems));
+            Map<String, YamlConfiguration> nightFiles, Map<String, YamlConfiguration> scheduleFiles, List<ConfigProblem> problems,
+            List<ConfigProblem> deprecations) {
+        files = new Files(config, new TreeMap<>(arenaFiles), new TreeMap<>(gameFiles), new TreeMap<>(nightFiles), new TreeMap<>(scheduleFiles),
+                List.copyOf(problems), List.copyOf(deprecations));
     }
 
     public void listGames(CommandSender sender) {
@@ -325,6 +327,8 @@ public final class ConfigInfo {
         var file = kind.file(id);
         files.problems().stream().filter(problem -> problem.file().equals(file))
                 .forEach(problem -> messages.send(sender, "reload.problem", Placeholder.unparsed("problem", problem.toString())));
+        files.deprecations().stream().filter(deprecation -> deprecation.file().equals(file))
+                .forEach(deprecation -> messages.send(sender, "reload.deprecation", Placeholder.unparsed("problem", deprecation.toString())));
     }
 
     private void settings(CommandSender sender, List<SettingLine> settings) {
@@ -335,6 +339,7 @@ public final class ConfigInfo {
             var values = setting.values().isEmpty() ? messages.render("info.any-value") : Component.text(String.join(" | ", setting.values()));
             messages.send(sender, setting.required() ? "info.setting-required" : "info.setting", Placeholder.unparsed("key", setting.key()),
                     Placeholder.component("values", values), Placeholder.unparsed("description", setting.description()));
+            setting.former().ifPresent(former -> messages.send(sender, "info.setting-renamed", Placeholder.unparsed("former", former)));
         }
     }
 
@@ -344,7 +349,7 @@ public final class ConfigInfo {
         for (var line : lines) {
             var dot = line.key().lastIndexOf('.');
             groups.computeIfAbsent(dot < 0 ? "" : line.key().substring(0, dot), group -> new ArrayList<>())
-                    .add(new SettingLine(line.key().substring(dot + 1), line.values(), line.required(), line.description()));
+                    .add(new SettingLine(line.key().substring(dot + 1), line.values(), line.required(), line.description(), line.former()));
         }
         groups.forEach((group, members) -> {
             if (!group.isEmpty()) {
@@ -401,7 +406,7 @@ public final class ConfigInfo {
         return Setting.keys(settings, false).entrySet().stream().map(entry -> {
             var top = settings.stream().filter(setting -> setting.key().equals(entry.getKey())).findFirst();
             return new SettingLine(entry.getKey(), entry.getValue(), top.map(Setting::required).orElse(false),
-                    top.map(Setting::description).orElse(""));
+                    top.map(Setting::description).orElse(""), top.flatMap(Setting::former).map(Setting.Former::key));
         }).toList();
     }
 }

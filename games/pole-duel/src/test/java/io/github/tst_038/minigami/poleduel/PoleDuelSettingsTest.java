@@ -1,5 +1,6 @@
 package io.github.tst_038.minigami.poleduel;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.tst_038.minigami.api.config.ConfigReader;
@@ -10,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 class PoleDuelSettingsTest {
 
-    private static final Set<String> KEYS = Set.of("pole-height", "min-distance", "pole-material", "slab-material", "slabs", "resupply-seconds", "max-players");
+    private static final Set<String> KEYS = Set.of("pole-height", "min-distance", "pole-material", "slab-material", "slabs", "resupply-seconds");
 
     @Test
     void declaresEveryKeyItReads() {
@@ -26,8 +27,12 @@ class PoleDuelSettingsTest {
                 slab-material: stone_slab
                 slabs: 10
                 resupply-seconds: 3
-                max-players: 8
                 """);
+    }
+
+    @Test
+    void leavesMaxPlayersToTheGameFile() {
+        assertFalse(Setting.keys(new PoleDuel().settings(), false).containsKey("max-players"));
     }
 
     @Test
