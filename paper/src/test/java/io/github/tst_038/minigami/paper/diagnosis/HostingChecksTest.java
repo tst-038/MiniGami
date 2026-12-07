@@ -140,7 +140,7 @@ class HostingChecksTest {
             }
 
             @Override
-            public void diagnose(io.github.tst_038.minigami.api.feature.ArenaLayout arena, Diagnosis diagnosis) {
+            public void diagnose(io.github.tst_038.minigami.api.feature.ArenaLayout arena, int maxPlayers, Diagnosis diagnosis) {
                 diagnosis.blocking("too-small", Map.of("groups", String.valueOf(arena.regions("land").size())));
             }
         };

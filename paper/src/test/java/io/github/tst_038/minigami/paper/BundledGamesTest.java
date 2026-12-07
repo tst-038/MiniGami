@@ -54,7 +54,7 @@ class BundledGamesTest {
         BuiltIns.gametypes(material -> true).forEach(gametypes::register);
         for (var feature : realFeatures) {
             // Features check block, item and effect names against the server's registry, which tests don't have,
-            // so they are made without reading their settings here; their settings are checked when the server loads them.
+            // so they are not made here; every declared setting is read, which reports a missing required one.
             features.register(new FeatureFactory() {
                 @Override
                 public String id() {
@@ -68,6 +68,7 @@ class BundledGamesTest {
 
                 @Override
                 public Feature create(ConfigReader config) {
+                    feature.settings().forEach(config::read);
                     config.keys();
                     return context -> { };
                 }
@@ -90,6 +91,7 @@ class BundledGamesTest {
         var loaded = loader.load(new YamlFiles("games", files, List.of()), arenas, false, resource("config.yml").getConfigurationSection("hud"), io.github.tst_038.minigami.paper.game.Start.DEFAULT, messages::isString, Settings.DEFAULTS.teamPalette());
 
         assertEquals(List.of(), loaded.problems());
+        assertEquals(List.of(), loaded.deprecations());
         assertEquals(MiniGamiPlugin.EXAMPLE_GAMES.size(), loaded.entries().ids().size());
     }
 

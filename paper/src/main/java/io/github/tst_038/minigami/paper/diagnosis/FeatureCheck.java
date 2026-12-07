@@ -8,6 +8,6 @@ final class FeatureCheck implements Check<Hosting> {
 
     @Override
     public void check(Hosting hosting, Diagnosis diagnosis) {
-        hosting.features().forEach(feature -> feature.diagnose(hosting.arena(), diagnosis));
+        hosting.features().forEach(feature -> feature.diagnose(hosting.arena(), hosting.maxPlayers(), diagnosis));
     }
 }

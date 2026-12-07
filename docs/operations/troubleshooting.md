@@ -3,7 +3,8 @@
 A game only plays in the arenas listed by it that are set up for it. An arena that isn't is left out (no error, since it
 may still be being set up), and `/mga doctor` says why:
 
-- `/mga doctor`: every game, whether it is ready, and what keeps it out of its arenas; also files that didn't load.
+- `/mga doctor`: every game, whether it is ready, and what keeps it out of its arenas; also files that didn't load, and
+  files that still use an old key name.
 - `/mga doctor <game>`: one game and its variants. `/mga doctor <arena>`: one arena, for every game that lists it.
 
 Each line names the arena, the game, the reason and, when a command fixes it, that command (click to fill it in), e.g.
@@ -25,3 +26,8 @@ Each line names the arena, the game, the reason and, when a command fixes it, th
 When a join fails, players hear whether the game is busy (all its arenas are in use), not ready (no arena is set up for
 it) or can't be played (its file didn't load); staff with `minigami.admin` also get the reasons. Startup and
 `/mga reload` log the findings to the console, each only once until it changes.
+
+A key that still uses an old name is listed by `/mga doctor` and logged as
+`Deprecated: games/x.yml: vehicle: renamed to 'vehicles'; boat is [oak-boat], none is []; the old name still works for now, a later version refuses it`.
+The file still loads, since a deprecation isn't a problem. Set the new name; setting both names is a problem, so the file is
+left out.

@@ -13,6 +13,7 @@ import io.github.tst_038.minigami.paper.click.Clicks;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -57,11 +58,22 @@ public final class PublicMatches {
         this.doctor = doctor;
     }
 
-    /** The games the viewer may join. */
+    /** The games the viewer may join: any of the game and its variants is permitted. */
     public List<String> gameIds(CommandSender viewer) {
-        return games.get().ids().stream().filter(id -> viewer.hasPermission(PlayPermissions.of(id))).toList();
+        return games.get().ids().stream().filter(id -> games.get().find(id)
+                .map(game -> game.all().stream().anyMatch(variant -> viewer.hasPermission(PlayPermissions.of(game.id(), variant.id()))))
+                .orElse(false)).toList();
     }
 
+    /** The ids of the game's variants the viewer may join, for suggestions after the game. */
+    public Collection<String> variantIds(CommandSender viewer, String gameId) {
+        return games.get().find(gameId)
+                .map(game -> game.variants().keySet().stream()
+                        .filter(id -> viewer.hasPermission(PlayPermissions.of(game.id(), Optional.of(id)))).toList())
+                .orElse(List.of());
+    }
+
+    /** The ids of the game's variants, unfiltered: the admin join overrides the play permissions. */
     public Collection<String> variantIds(String gameId) {
         return games.get().find(gameId).map(game -> game.variants().keySet()).orElse(Set.of());
     }
@@ -79,10 +91,13 @@ public final class PublicMatches {
         if (group.isEmpty()) {
             return;
         }
-        var denied = group.get().stream().filter(member -> !member.hasPermission(PlayPermissions.of(gameId))).findFirst();
-        if (denied.isPresent() && games.get().find(gameId).isPresent()) {
-            messages.send(player, "join.not-allowed", Placeholder.component("player", denied.get().name()));
-            return;
+        if (games.get().find(gameId).flatMap(game -> game.variant(variant)).isPresent()) {
+            var permission = PlayPermissions.of(gameId, variant);
+            var denied = group.get().stream().filter(member -> !member.hasPermission(permission)).findFirst();
+            if (denied.isPresent()) {
+                messages.send(player, "join.not-allowed", Placeholder.component("player", denied.get().name()));
+                return;
+            }
         }
         join(group.get(), gameId, variant, player);
     }
@@ -204,21 +219,21 @@ public final class PublicMatches {
     /** The games and variants the sender can join, with how many play each; a player can click one to join. */
     public void list(CommandSender sender) {
         var joinable = gameIds(sender).stream().map(id -> games.get().find(id).orElseThrow())
-                .filter(game -> game.all().stream().anyMatch(variant -> !variant.arenas().isEmpty())).toList();
+                .map(game -> Map.entry(game, game.all().stream()
+                        .filter(variant -> !variant.arenas().isEmpty() && sender.hasPermission(PlayPermissions.of(game.id(), variant.id()))).toList()))
+                .filter(entry -> !entry.getValue().isEmpty()).toList();
         if (joinable.isEmpty()) {
             messages.send(sender, "list.none");
             return;
         }
         messages.send(sender, "list.header");
-        for (var game : joinable) {
-            for (var variant : game.all()) {
-                if (variant.arenas().isEmpty()) {
-                    continue;
-                }
+        for (var entry : joinable) {
+            for (var variant : entry.getValue()) {
                 var players = running.running().stream().filter(match -> match.variant().key().equals(variant.key()))
                         .mapToInt(match -> match.members().size()).sum();
                 messages.send(sender, variant.id().isEmpty() ? "list.game" : "list.variant", Placeholder.parsed("game", variant.name()),
-                        Formatter.number("players", players), Placeholder.styling("join", Clicks.by(player -> join(player, game.id(), variant.id()))));
+                        Formatter.number("players", players),
+                        Placeholder.styling("join", Clicks.by(player -> join(player, entry.getKey().id(), variant.id()))));
             }
         }
     }

@@ -124,7 +124,7 @@ The same text can be changed in game with `/mga messages set <key> <text>`; see 
 ## Tips
 
 - **Touching the ground is only "out" if you make it so.** Nothing in the game watches for the ground itself: the bundled file puts `void-kills: { y: ... }` in `features.playing`. Its default level is 2 blocks below the lowest player when the phase starts, and on a pole that is far above the ground, so a player who lands can walk around. Set `y` just above the `poles` region's bottom layer, as the bundled `64.5` does.
-- **`max-players` does double duty.** It is the same game-level setting: it limits the match *and* decides how many poles the arena must fit. The built-in default of 16 for Pole Duel's check never applies, because every game file must set the game-level `max-players`.
+- **`max-players` also sizes the pole check.** It is the game-level setting: it limits the match *and* decides how many poles the arena must fit. Pole Duel declares no limit of its own, so any value the game file accepts is checked the same way.
 - **No room calls the match off.** Too many poles for `min-distance`, or a region lower than `pole-height + 3` blocks, ends the match at once with `pole-duel.no-room`, and everyone is put out. `/mga doctor example` warns you before a match.
 - **Give players a way to bridge and a reason not to die.** `break-blocks: { place: true }` lets them place the slabs. `no-hunger` and `no-drop-items` keep the match from turning into a survival scavenger hunt.
 - **The knockback stick is a saved kit.** Make one with `/mga kit save` and give it with `kit: { saved: pole-stick }`; a kit file cannot enchant by itself, so enchant the stick in game first.

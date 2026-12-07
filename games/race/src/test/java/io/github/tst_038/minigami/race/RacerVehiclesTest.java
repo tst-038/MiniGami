@@ -20,7 +20,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.boat.OakBoat;
 import org.junit.jupiter.api.Test;
 
-class BoatsTest {
+class RacerVehiclesTest {
 
     private final List<Boat> spawned = new ArrayList<>();
     private final List<Boat> removed = new ArrayList<>();
@@ -50,34 +50,34 @@ class BoatsTest {
 
     @Test
     void aRacerWhoIsGoneLosesTheBoatAndOthersKeepTheirs() {
-        var boats = new Boats();
+        var vehicles = new RacerVehicles(List.of(VehicleType.OAK_BOAT, VehicleType.BIRCH_BOAT));
         var staying = racer();
         var quitting = racer();
-        boats.seat(staying, at);
-        boats.seat(quitting, at);
+        vehicles.seat(staying, at);
+        vehicles.seat(quitting, at);
 
-        boats.freeAbsent(List.of(staying.getUniqueId()));
+        vehicles.freeAbsent(List.of(staying.getUniqueId()));
 
         assertEquals(List.of(spawned.get(1)), removed);
     }
 
     @Test
     void aRacerWhoComesBackIsSeatedInANewBoat() {
-        var boats = new Boats();
+        var vehicles = new RacerVehicles(List.of(VehicleType.OAK_BOAT, VehicleType.BIRCH_BOAT));
         var player = racer();
-        boats.seat(player, at);
-        boats.freeAbsent(List.of());
+        vehicles.seat(player, at);
+        vehicles.freeAbsent(List.of());
 
-        boats.seat(player, at);
+        vehicles.seat(player, at);
 
         assertEquals(2, spawned.size());
         assertTrue(spawned.get(1).getPassengers().contains(player));
-        assertTrue(boats.holds(player, spawned.get(1)));
+        assertTrue(vehicles.holds(player, spawned.get(1)));
     }
 
     @Test
     void aBoatIsNeverSavedWithTheWorldOrTheRacerSittingInIt() {
-        new Boats().seat(racer(), at);
+        new RacerVehicles(List.of(VehicleType.OAK_BOAT)).seat(racer(), at);
 
         assertFalse(persistent.contains(spawned.getFirst()));
     }

@@ -23,12 +23,18 @@ import java.util.function.Supplier;
  * @param features its features, to ask for the region groups they rely on and for checks of their own
  * @param spawnTags the ids a spawn tag may name: the palette's teams and the roles of every game; empty for a game without teams
  *     or roles, which tags mean nothing to
+ * @param maxPlayers the most players a match of it takes, which its features check the arena has room for
  */
 public record Hosting(Arena arena, GameType gametype, int mostTeams, boolean hasTeams, boolean changesBlocks, List<String> featureRegions,
-        boolean needsSpawn, boolean usesLoot, List<Feature> features, Set<String> spawnTags) {
+        boolean needsSpawn, boolean usesLoot, List<Feature> features, Set<String> spawnTags, int maxPlayers) {
 
     public Hosting {
         spawnTags = Set.copyOf(spawnTags);
+    }
+
+    public Hosting(Arena arena, GameType gametype, int mostTeams, boolean hasTeams, boolean changesBlocks, List<String> featureRegions,
+            boolean needsSpawn, boolean usesLoot, List<Feature> features, Set<String> spawnTags) {
+        this(arena, gametype, mostTeams, hasTeams, changesBlocks, featureRegions, needsSpawn, usesLoot, features, spawnTags, mostTeams);
     }
 
     public Hosting(Arena arena, GameType gametype, int mostTeams, boolean hasTeams, boolean changesBlocks, List<String> featureRegions,

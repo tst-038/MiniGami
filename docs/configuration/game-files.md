@@ -57,6 +57,7 @@ Every key a game file can have at its top level; the sections below explain each
 | `stats` | list | none | stat group ids | extra stats to keep |
 | `advancements` | true / false | `false` | `true`, `false` | whether players earn advancements |
 | `daytime` | one value or list | the world's time | time names or ticks | the time of day players see |
+| `weather` | one value or list | the world's weather | `sun` or `storm` | the weather players see |
 | `quit` | section | `then: out` | `then`, `rejoin-seconds` | what quitting does |
 | `hud` | section or `false` | `config.yml`'s `hud:` | `sidebar`, `boss-bar`, `titles`, `fireworks`, `sounds` | the match HUD |
 | `roles` | section | none | one role per key | roles handed out in order |
@@ -80,6 +81,13 @@ Games do **not** extend each other. A top-level `extends:` is refused with a mes
 `variants:` instead, or copy the other game's file. Any other key that is not in this reference is reported as
 `unknown key`, so a typo cannot silently be ignored.
 
+## Renamed keys
+
+A renamed key still loads under its old name for one minor release. It is warned about in the log, after `/mga reload`,
+in `/mga game <id> info` and in `/mga doctor`; set the current name when you next edit the file. Setting both the old and
+new names is a problem, so the file is left out until the old one is removed. This reference lists only the current
+names, and a later release refuses the old one.
+
 ## Players and lives
 
 | Key | Type | Default | Values | Does |
@@ -90,8 +98,8 @@ Games do **not** extend each other. A top-level `extends:` is refused with a mes
 | `respawn-seconds` | whole number | `0` | 0–3600 | how long a dead player who still has lives waits before coming back at the arena's respawning spot; `0` respawns at once |
 | `name-tags` | choice | `everyone` | `everyone`, `teammates`, `nobody` | who sees a player's name tag during the match; `teammates` hides it from the other teams, not from players outside the match |
 
-`max-players` must be at least `min-players`. In `pole-duel` the same top-level key is also reused to size the pole
-region check: the arena must have room for that many poles. There is no separate pole limit.
+`max-players` must be at least `min-players`. In `pole-duel` the same key also sizes the pole region check: the arena
+must have room for that many poles. There is no separate pole limit.
 
 The game type's own `lives` default is `1` for `last-standing`, `hide-and-seek`, `item-race`, `pole-duel` and `the-wall`,
 and `0` (always respawn) for the other types. A type can add its own rule: `the-wall` only starts counting lives in its
@@ -187,10 +195,12 @@ After `rejoin-seconds` a player who has not come back is out. `quit: { then: out
 | `arenas` | list of ids | none | arena ids, at least one when the key is present | the arenas the game may use; an unknown id is a problem, and an arena that is not ready is left out with a finding instead of failing the file |
 | `region` | one name or a list | none (the whole arena) | one or more arena region names | plays only inside these regions of each arena; only spawns inside them are used, so one map can host several games; also required by `spawns.respawn: highest-floor` |
 | `daytime` | one value or a list | the world's time | a time name, ticks 0–23999, or a list of them | the time of day players see; with a list one is rolled per match and everyone sees the same; only their view changes |
+| `weather` | one value or a list | the world's weather | `sun` or `storm`, or a list of them | the weather players see; with a list one is rolled per match and everyone sees the same; only their view changes; no thunder |
 
 A game with no playable arenas still loads, but `/mg join` says it is not ready. `/mga doctor <arena>` explains what an
 arena is missing. Region names and how they are set on an arena are described in [Arenas](arenas.md); the time-of-day
-values are in [Time of day](files-and-hud.md#time-of-day).
+values are in [Time of day](files-and-hud.md#time-of-day) and the weather values in
+[Weather](files-and-hud.md#weather).
 
 `region: point-a` and `region: [point-a, point-b]` are the same kind of list. A missing region is reported by the arena
 check for that game, not as a bad key in the file, because arenas are set up separately from games.
@@ -361,7 +371,7 @@ choice: players join it with `/mg join <game> <variant>`, and its name is what t
 A variant is laid over the game's file key by key:
 
 - Sections are merged, so a variant may change only the hider's `lives` under `roles:` and keep the rest of that role.
-- A scalar replaces the game's value, and a list replaces the whole list. `daytime: []` clears a list the game sets.
+- A scalar replaces the game's value, and a list replaces the whole list. `daytime: []` and `weather: []` clear a list the game sets.
 - `false` on a feature turns that feature off; other values under `features` add or override the options.
 - `gametype` is refused: a variant plays its game's type. `enabled` belongs to the game, not to a variant.
 - The variant gets the HUD from `config.yml` and the game, then its own `hud:` on top.
@@ -371,6 +381,12 @@ variant is reported under `variants.<variant>...`. A variant's stats count under
 and its other variants; deleting a variant keeps the stats already counted. Variants can be created in game with
 `/mga game <game> variant create <variant> <name>`, changed with `... variant <variant> set <key> <value>` and removed
 with `... variant <variant> delete`.
+
+Players need the variant's own permission `minigami.play.<game>.<variant>`, which the game's node gives them too;
+`/mg list` and `/mg join` leave out the variants a player lacks. A variant's node follows its key in the file: change
+the key and a reload moves the node, but grants or denials on the old node stay on that name. Renaming a game with
+`/mga game <game> rename <new>` renames its variant nodes too, and leaves grants on the old nodes behind. See
+[Commands and permissions](../operations/commands-permissions.md#permissions).
 
 ## Problems the loader reports
 
@@ -400,6 +416,7 @@ Every problem below leaves the whole file out. The message names the file and th
 | `arenas` | `needs at least one arena`; `no valid arena 'x'; arenas: ...` |
 | `stats` | `unknown stat group 'x'; known: ...` |
 | `daytime` | `unknown time of day 'x'; use ticks from 0 to 23999 or one of: ...` |
+| `weather` | `unknown weather 'x'; use one of: sun, storm` |
 | `quit.then` | `stay needs rejoin-seconds above 0; without a way back quitting puts them out` |
 | `start.countdown-seconds` | `must be less than seconds (n)`; or, when the file sets only `seconds`, `start.seconds` must be more than the countdown |
 | `messages.<key>` | `unknown message` |

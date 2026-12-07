@@ -41,6 +41,7 @@ public final class Doctor {
     private final Logger logger;
     private final Supplier<IdRegistry<Game>> games;
     private List<ConfigProblem> problems = List.of();
+    private List<ConfigProblem> deprecations = List.of();
     private Set<String> gameFiles = Set.of();
     private Set<String> arenaFiles = Set.of();
     /** The lines the last load logged. */
@@ -57,12 +58,14 @@ public final class Doctor {
      * After a config load is put in use: logs the findings the previous load didn't.
      *
      * @param problems every problem the load found, for the files it couldn't load
+     * @param deprecations what the files still load with but should change, such as a renamed key
      * @param gameFiles the ids of the game files it read, loaded or not
      * @param arenaFiles the ids of the arena folders it read, loaded or not
      * @return how many findings leave an arena out of a game
      */
-    public long loaded(List<ConfigProblem> problems, Set<String> gameFiles, Set<String> arenaFiles) {
+    public long loaded(List<ConfigProblem> problems, List<ConfigProblem> deprecations, Set<String> gameFiles, Set<String> arenaFiles) {
         this.problems = List.copyOf(problems);
+        this.deprecations = List.copyOf(deprecations);
         this.gameFiles = Set.copyOf(gameFiles);
         this.arenaFiles = Set.copyOf(arenaFiles);
         var lines = new HashSet<String>();
@@ -133,7 +136,8 @@ public final class Doctor {
             messages.send(sender, "doctor.no-games");
         }
         ids.forEach(id -> game(sender, id));
-        arenaFiles.stream().sorted().filter(id -> hasProblems(Kind.ARENA.file(id))).forEach(id -> arena(sender, id));
+        arenaFiles.stream().sorted().filter(id -> hasProblems(Kind.ARENA.file(id)) || hasDeprecations(Kind.ARENA.file(id)))
+                .forEach(id -> arena(sender, id));
     }
 
     /** One game, or else one arena: in every game it is listed by. */
@@ -152,6 +156,7 @@ public final class Doctor {
         if (game.isEmpty()) {
             messages.send(sender, "doctor.game-not-loaded", Placeholder.unparsed("game", id));
             problems(sender, Kind.GAME.file(id));
+            deprecations(sender, Kind.GAME.file(id));
             return;
         }
         var findings = findings(game.get());
@@ -159,6 +164,7 @@ public final class Doctor {
         messages.send(sender, !playable ? "doctor.game-not-ready" : findings.isEmpty() ? "doctor.game-ready" : "doctor.game-partly",
                 Placeholder.unparsed("game", id), Placeholder.parsed("name", game.get().name()));
         findings.forEach(finding -> sender.sendMessage(line(finding)));
+        deprecations(sender, Kind.GAME.file(id));
     }
 
     private void arena(CommandSender sender, String id) {
@@ -166,12 +172,14 @@ public final class Doctor {
         if (hasProblems(file)) {
             messages.send(sender, "doctor.arena-not-loaded", Placeholder.unparsed("arena", id));
             problems(sender, file);
+            deprecations(sender, file);
             return;
         }
         var findings = games.get().ids().stream().flatMap(game -> findings(games.get().find(game).orElseThrow()).stream())
                 .filter(finding -> finding.arena().equals(id)).toList();
         messages.send(sender, findings.isEmpty() ? "doctor.arena-ready" : "doctor.arena", Placeholder.unparsed("arena", id));
         findings.forEach(finding -> sender.sendMessage(line(finding)));
+        deprecations(sender, file);
     }
 
     /** Of the game and its variants, each once: a variant mostly finds what the game itself found. */
@@ -200,8 +208,17 @@ public final class Doctor {
         }
     }
 
+    private void deprecations(Audience audience, String file) {
+        deprecations.stream().filter(deprecation -> deprecation.file().equals(file))
+                .forEach(deprecation -> messages.send(audience, "doctor.deprecation", Placeholder.unparsed("problem", deprecation.toString())));
+    }
+
     private boolean hasProblems(String file) {
         return problems.stream().anyMatch(problem -> problem.file().equals(file));
+    }
+
+    private boolean hasDeprecations(String file) {
+        return deprecations.stream().anyMatch(deprecation -> deprecation.file().equals(file));
     }
 
     private static TagResolver command(String game) {

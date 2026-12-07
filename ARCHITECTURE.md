@@ -106,7 +106,7 @@ Introduce new interfaces only at these axes or when a genuine second implementat
 
 ### 4.2 Declarative Configuration & Hot Reload (`api.config`, `paper.game`, `paper.edit`)
 
-- **Typed Schema (`Setting<T>`):** Every `GameType` and `FeatureFactory` declares its accepted keys, types (`Kind<T>`), defaults, and descriptions via `settings()`. `ConfigReader.strict` fails tests if any code reads an undeclared key or if bundled configs contain unknown keys.
+- **Typed Schema (`Setting<T>`):** Every `GameType` and `FeatureFactory` declares its accepted keys, types (`Kind<T>`), defaults, and descriptions via `settings()`. `ConfigReader.strict` fails tests if any code reads an undeclared key or if bundled configs contain unknown keys; a former key is declared on its `Setting` rather than in the strict patterns.
 - **In-Game Config Editor (`/mg game|arena|night|schedule ... set`):** Uses the declared `Setting<T>` metadata for tab-completion and validates edits against a dry-run loader before atomically replacing the YAML file.
 - **Atomic Reload (`/mg reload`):** Reads all YAML/message files off-thread, validates everything on the server thread, and swaps active definitions atomically only if zero errors occur. Running matches retain the `Variant` and `Arena` snapshots they started with.
 

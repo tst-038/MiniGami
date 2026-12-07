@@ -63,8 +63,26 @@ public final class ConfigReader {
         return new ConfigReader(new Shared(file, patterns), "", section);
     }
 
-    /** The setting's value, or its fallback when the key is left out; a required one that is missing is a problem. */
+    /**
+     * The setting's value, or its fallback when the key is left out; a required one that is missing is a problem.
+     * A renamed setting still reads its old key, which is reported as a deprecation, unless both keys are set.
+     */
     public <T> T read(Setting<T> setting) {
+        var former = setting.former();
+        if (former.isPresent()) {
+            var old = former.get();
+            if (section.contains(old.key())) {
+                shared.formerPaths.add(childPath(old.key()));
+                if (section.contains(setting.key())) {
+                    read.add(old.key());
+                    problem(old.key(), "renamed to '" + setting.key() + "', which is set too; remove '" + old.key() + "'");
+                    return setting.kind().read(this, setting.key());
+                }
+                deprecated(old.key(), "renamed to '" + setting.key() + "'" + (old.hint().isBlank() ? "" : "; " + old.hint())
+                        + "; the old name still works for now, a later version refuses it");
+                return old.kind().read(this, old.key());
+            }
+        }
         if (setting.fallback().isPresent() && !section.contains(setting.key())) {
             suggest(setting.key(), setting.kind().values());
             return setting.fallback().get();
@@ -373,10 +391,15 @@ public final class ConfigReader {
 
     /** Values a command may offer for this key, such as the games a {@code game} key can name. */
     public void suggest(String key, Collection<String> values) {
-        if (shared.declared != null && shared.declared.stream().noneMatch(pattern -> matches(pattern, childPath(key)))) {
-            throw new IllegalStateException("'" + childPath(key) + "' is read but not declared in the settings");
+        var path = childPath(key);
+        if (!shared.formerPaths.isEmpty()
+                && shared.formerPaths.stream().anyMatch(former -> path.equals(former) || path.startsWith(former + ".") || path.startsWith(former + "["))) {
+            return;
         }
-        shared.asked.computeIfAbsent(childPath(key), path -> new LinkedHashSet<>()).addAll(values);
+        if (shared.declared != null && shared.declared.stream().noneMatch(pattern -> matches(pattern, path))) {
+            throw new IllegalStateException("'" + path + "' is read but not declared in the settings");
+        }
+        shared.asked.computeIfAbsent(path, asked -> new LinkedHashSet<>()).addAll(values);
     }
 
     /**
@@ -393,6 +416,16 @@ public final class ConfigReader {
     /** Records a problem found by the caller, such as a world that doesn't exist. */
     public void problem(String key, String message) {
         shared.problems.add(new ConfigProblem(shared.file, key.isEmpty() ? path : childPath(key), message));
+    }
+
+    /** Records something an admin should change though the file still loads, such as a renamed key. */
+    public void deprecated(String key, String message) {
+        shared.deprecations.add(new ConfigProblem(shared.file, key.isEmpty() ? path : childPath(key), message));
+    }
+
+    /** Everything recorded with {@link #deprecated}, in the order it was found. */
+    public List<ConfigProblem> deprecations() {
+        return List.copyOf(shared.deprecations);
     }
 
     /** @throws InvalidConfigException listing every problem found while reading, and every key nobody read */
@@ -445,8 +478,11 @@ public final class ConfigReader {
     private static final class Shared {
         final String file;
         final List<ConfigProblem> problems = new ArrayList<>();
+        final List<ConfigProblem> deprecations = new ArrayList<>();
         final List<ConfigReader> readers = new ArrayList<>();
         final Map<String, Set<String>> asked = new HashMap<>();
+        /** The full paths read under a setting's former key: they are declared, and not offered for completion. */
+        final Set<String> formerPaths = new HashSet<>();
         /** The declared keys split at dots, of a strict reader; null when any key may be read. */
         final List<String[]> declared;
 

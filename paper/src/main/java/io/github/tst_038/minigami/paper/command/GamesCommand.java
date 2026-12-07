@@ -84,7 +84,7 @@ public final class GamesCommand {
                                 .suggests(suggest(context -> publicMatches.gameIds(context.getSource().getSender())))
                                 .executes(bySender((sender, context) -> joinSelf(messages, publicMatches, context, Optional.empty())))
                                 .then(Commands.argument("variant", StringArgumentType.word())
-                                        .suggests(suggest(context -> publicMatches.variantIds(string(context, "game"))))
+                                        .suggests(suggest(context -> publicMatches.variantIds(context.getSource().getSender(), string(context, "game"))))
                                         .executes(bySender((sender, context) -> joinSelf(messages, publicMatches, context, Optional.of(string(context, "variant"))))))))
                 .then(Commands.literal("leave")
                         .requires(PLAYER)

@@ -504,9 +504,9 @@ public final class LiveMatch {
         return banScopes.orElseGet(() -> Set.of(MiniGamiBans.game(variant.game())));
     }
 
-    /** Online players outside the match who may join it: by its game's permission, or the one set with {@link #joinableBy}. */
+    /** Online players outside the match who may play its game or variant: by its permission, or the one set with {@link #joinableBy}. */
     public Audience onlookers() {
-        var permission = joinPermission.orElseGet(() -> PlayPermissions.of(variant.gametype().id()));
+        var permission = joinPermission.orElseGet(() -> PlayPermissions.of(variant.game(), variant.id()));
         return Audience.audience(plugin.getServer().getOnlinePlayers().stream()
                 .filter(player -> !members.contains(player.getUniqueId()) && player.hasPermission(permission)).toList());
     }

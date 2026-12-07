@@ -31,7 +31,7 @@ live-bar: true
 features:
   racing:
     kit: { items: [elytra unbreakable, firework_rocket 64] }
-    no-damage: {}
+    no-damage: { causes: [all] }
     no-hunger: {}
 hud:
   sidebar:
