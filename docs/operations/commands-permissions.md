@@ -20,7 +20,7 @@ such as `@a[distance=..10]`; the sender hears one summary for all of them. `/mga
 | `/mg leaderboard <game> <stat> arena <arena> [variant]` | Leaderboard of one arena |
 | `/mg party invite <player>` · `accept <leader>` · `leave` · `kick <player>` · `disband` · `list` | Parties; `kick` and `disband` are for the leader |
 | `/mg night join` · `leave` · `standings` | Game nights |
-| `/mg schedule join [schedule]` | Join the game a schedule just opened; without a schedule, the one that called you |
+| `/mg schedule join [schedule]` | Join the game a schedule just opened; without a schedule, the one that called you. A leader brings the party only when every online member may answer it |
 
 **Staff**
 
@@ -55,7 +55,7 @@ such as `@a[distance=..10]`; the sender hears one summary for all of them. `/mga
 | `/mga player <player> snapshot [restore]` | admin |
 | `/mga join <game> <players> [variant]` | admin |
 | `/mga stats add, set <player> <game> <stat> <amount>` · `reset <player> [game]` · `reset-game <game> [variant]` (each reset asks for `confirm`) | admin |
-| `/mga placeholders [game]` (the placeholders that exist) | admin |
+| `/mga placeholders [game]` (the placeholders that exist) | helper or ban (anyone who can use `/mga`) |
 | `/mga reload` · `/mga doctor [game or arena]` · `/mga debug` | admin |
 
 `add <key> <value>` and `remove <key> <value>` after any `set`/`unset` (config, arena, game, variant, night and schedule
