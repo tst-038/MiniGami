@@ -12,7 +12,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Vehicle;
 import org.bukkit.util.Vector;
 
-/** The vehicle of each racer, picked at random from the allowed types, which can't be broken and goes away when the race is over. */
+/** The vehicle of each racer, picked at random from the allowed types, which can't be broken, goes away when the race is over, and is never saved with the racer, so a quit and login can't bring it back. */
 final class RacerVehicles {
 
     private final Map<UUID, Vehicle> vehicles = new HashMap<>();
@@ -28,7 +28,10 @@ final class RacerVehicles {
         var vehicle = vehicles.get(player.getUniqueId());
         if (vehicle == null || !vehicle.isValid()) {
             var type = types.get(ThreadLocalRandom.current().nextInt(types.size()));
-            vehicle = at.getWorld().spawn(at, type.entity(), spawned -> spawned.setInvulnerable(true));
+            vehicle = at.getWorld().spawn(at, type.entity(), spawned -> {
+                spawned.setInvulnerable(true);
+                spawned.setPersistent(false);
+            });
             vehicles.put(player.getUniqueId(), vehicle);
         }
         // A teleport keeps the passengers, so a seated racer comes along.
