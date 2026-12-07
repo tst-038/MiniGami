@@ -41,6 +41,7 @@ Dependencies point inward toward `api`. Never introduce circular dependencies.
 ## Git & Pull Requests
 
 - **`main` is protected:** All changes land via small, single-purpose Pull Requests with resolved review threads.
+- **`staging` is the integration branch:** Branch from `origin/staging` and open feature, fix and refactor PRs against `staging`, never against `main`. `staging` reaches `main` through its own PR.
 - **Branches:** `<type>/<short-kebab-description>` (`feat/race-modes`, `fix/wall-spawns`, `refactor/match-rules`, `release/x.y.z`). Never push tool-generated branch names (`claude/...`, `agent-...`).
 - **Commits ([Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)):** `<type>(<scope>): <imperative lowercase description without period>`. Never include `Co-Authored-By` trailers or AI attribution footers.
 - **Releases (only on user request):** Branch `release/x.y.z`, bump `version` in `gradle.properties`, commit `chore(release): x.y.z`, merge PR, tag `vx.y.z` on `main`, and generate release notes via `git cliff --unreleased --strip all` (`cliff.toml`).
