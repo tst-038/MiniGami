@@ -318,6 +318,12 @@ race:
   eliminated: "%prefix%%player% <red>was last when the leader finished lap %lap% and is out!"
   # Time trial, to the racer after every run, as they start over. %time%: this run, %best%: their fastest, %place%: where that puts them
   run-done: "%prefix%<gray>Run in <white>%time%</white>, fastest <gold>%best%</gold>, place <white>#%place%</white>. <green>Go again!"
+  # Time trial, to the racer after their last allowed run, instead of run-done. %time%: this run, %best%: their fastest, %place%: where that puts them
+  run-done-last: "%prefix%<gray>Last run in <white>%time%</white>, fastest <gold>%best%</gold>, place <white>#%place%</white>."
+  # Time trial, to the racer after a run that was not their last. %left%: how many attempts they have left
+  attempts-left: "%prefix%<gray>%left% attempt(s) left."
+  # Time trial, to the racer when they have used every attempt they get. %best%: their fastest run
+  attempts-used: "%prefix%<gold>All attempts used! <gray>Your fastest was <white>%best%</white>."
   # Time trial, to everyone when a run is the fastest of all so far. %player%, %time%
   fastest-run: "%prefix%%player% <gold>set the fastest run: <white>%time%"
   # Action bar to a racer who skipped too many checkpoints and was sent back. %missed%: how many they skipped

@@ -77,3 +77,6 @@ on top, and the game's page has its HUD values.
 | [The wall](../games/the-wall.md) | `points` | The type never awards points, so the amount stays 0. |
 | [Item race](../games/item-race.md) | `items-handed-in` | Targets handed in. |
 | [Race](../games/race.md) | `fastest-lap`, `best-time`, `top-speed`, `finishes`, `laps`, `section-<n>` | Times and speed are best-ever, and the race stats are kept per course. |
+
+In a time trial, `finishes` counts the attempts a racer rode: every finished run is one attempt, so `attempts: 3` adds
+at most three to it.
