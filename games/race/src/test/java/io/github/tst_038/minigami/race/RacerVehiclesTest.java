@@ -25,6 +25,9 @@ class RacerVehiclesTest {
     private final List<Boat> spawned = new ArrayList<>();
     private final List<Boat> removed = new ArrayList<>();
     private final List<Boat> persistent = new ArrayList<>();
+    private final List<Boolean> heldWhileRemoving = new ArrayList<>();
+    private final List<Location> teleports = new ArrayList<>();
+    private RacerVehicles vehicles;
     private final World world = FakeMatch.proxy(World.class, Map.of("spawn", (Function<Object[], Object>) args -> {
         var passengers = new ArrayList<Entity>();
         var boat = new OakBoat[1];
@@ -34,6 +37,10 @@ class RacerVehiclesTest {
                 "teleport", (Function<Object[], Object>) a -> true, "setVelocity", (Function<Object[], Object>) a -> null,
                 "getPassengers", (Supplier<Object>) () -> passengers,
                 "addPassenger", (Function<Object[], Object>) a -> passengers.add((Entity) a[0]),
+                "removePassenger", (Function<Object[], Object>) a -> {
+                    heldWhileRemoving.add(vehicles.holds((Player) a[0], boat[0]));
+                    return passengers.remove(a[0]);
+                },
                 "remove", (Function<Object[], Object>) a -> removed.add(boat[0])));
         persistent.add(boat[0]);
         @SuppressWarnings("unchecked")
@@ -44,13 +51,14 @@ class RacerVehiclesTest {
     }));
     private final Location at = new Location(world, 0, 64, 0);
 
-    private static Player racer() {
-        return FakeMatch.proxy(Player.class, Map.of("getUniqueId", UUID.randomUUID(), "teleport", (Function<Object[], Object>) args -> true));
+    private Player racer() {
+        return FakeMatch.proxy(Player.class, Map.of("getUniqueId", UUID.randomUUID(),
+                "teleport", (Function<Object[], Object>) args -> teleports.add((Location) args[0])));
     }
 
     @Test
     void aRacerWhoIsGoneLosesTheBoatAndOthersKeepTheirs() {
-        var vehicles = new RacerVehicles(List.of(VehicleType.OAK_BOAT, VehicleType.BIRCH_BOAT));
+        vehicles = new RacerVehicles(List.of(VehicleType.OAK_BOAT, VehicleType.BIRCH_BOAT));
         var staying = racer();
         var quitting = racer();
         vehicles.seat(staying, at);
@@ -63,7 +71,7 @@ class RacerVehiclesTest {
 
     @Test
     void aRacerWhoComesBackIsSeatedInANewBoat() {
-        var vehicles = new RacerVehicles(List.of(VehicleType.OAK_BOAT, VehicleType.BIRCH_BOAT));
+        vehicles = new RacerVehicles(List.of(VehicleType.OAK_BOAT, VehicleType.BIRCH_BOAT));
         var player = racer();
         vehicles.seat(player, at);
         vehicles.freeAbsent(List.of());
@@ -76,8 +84,35 @@ class RacerVehiclesTest {
     }
 
     @Test
+    void aRacerWhoIsAlreadySeatedIsMovedAgainAndLeftInTheirBoat() {
+        vehicles = new RacerVehicles(List.of(VehicleType.OAK_BOAT));
+        var player = racer();
+        vehicles.seat(player, at);
+        var moved = new Location(world, 20, 64, 0);
+
+        vehicles.seat(player, moved);
+
+        assertEquals(moved, teleports.getLast());
+        assertTrue(spawned.getFirst().getPassengers().contains(player));
+        assertTrue(vehicles.holds(player, spawned.getFirst()));
+    }
+
+    @Test
+    void theBoatDoesNotHoldTheRacerWhileTheyAreTakenOutToBeSeatedAgain() {
+        vehicles = new RacerVehicles(List.of(VehicleType.OAK_BOAT));
+        var player = racer();
+        vehicles.seat(player, at);
+
+        vehicles.seat(player, at);
+
+        assertEquals(List.of(false), heldWhileRemoving);
+    }
+
+    @Test
     void aBoatIsNeverSavedWithTheWorldOrTheRacerSittingInIt() {
-        new RacerVehicles(List.of(VehicleType.OAK_BOAT)).seat(racer(), at);
+        vehicles = new RacerVehicles(List.of(VehicleType.OAK_BOAT));
+
+        vehicles.seat(racer(), at);
 
         assertFalse(persistent.contains(spawned.getFirst()));
     }

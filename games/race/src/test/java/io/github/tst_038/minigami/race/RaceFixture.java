@@ -33,6 +33,7 @@ final class RaceFixture {
               bar-infinite: "Bar %time% lap %lap% %lap-time% cp %checkpoint%/%checkpoints% %delta%"
               checkpoint: "Checkpoint %checkpoint%"
               missed: "Missed %missed%"
+              run-done: "Run %time% best %best% place %place%"
             """;
 
     /** A racer: the player, where they are and what they were sent. */
