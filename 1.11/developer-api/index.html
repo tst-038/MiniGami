@@ -1,0 +1,1768 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A multi-game minigame engine for Paper">
+      
+      
+      
+        <link rel="canonical" href="https://tst-038.github.io/MiniGami/1.11/developer-api/">
+      
+      
+        <link rel="prev" href="../operations/troubleshooting/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Developer API - MiniGami</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#developer-api" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="MiniGami" class="md-header__button md-logo" aria-label="MiniGami" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MiniGami
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Developer API
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/tst-038/MiniGami" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    tst-038/MiniGami
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="MiniGami" class="md-nav__button md-logo" aria-label="MiniGami" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    MiniGami
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/tst-038/MiniGami" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    tst-038/MiniGami
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Games
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Games
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../games/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Game types
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../games/last-standing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Last standing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../games/team-deathmatch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Team deathmatch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../games/domination/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domination
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../games/hide-and-seek/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hide and seek
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../games/king/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    King
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../games/build-battle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build battle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../games/paint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Paint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../games/pole-duel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pole duel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../games/shifting-maze/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shifting maze
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../games/the-wall/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The wall
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../games/item-race/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Item race
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../games/race/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Race
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Configuration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/files-and-hud/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files and HUD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/game-files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Game files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/arenas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arenas, loot and terrain
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/teams-and-tags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Teams, name tags and colours
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/features/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Features per phase
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/commands-permissions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commands and permissions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/nights-and-schedules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Game nights and schedules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/stats-placeholders/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stats and placeholders
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer API
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#rewards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rewards
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#keeping-stats-outside-matches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keeping stats outside matches
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reading-a-courses-saved-stats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading a course's saved stats
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#setting-up-regions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Setting up regions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#commands-that-edit-your-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commands that edit your files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#commands-that-act-on-several-players" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commands that act on several players
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bans" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bans
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#showing-a-sidebar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Showing a sidebar
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#menus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Menus
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#renaming-a-config-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Renaming a config key
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#building-from-source" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Building from source
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#rewards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rewards
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#keeping-stats-outside-matches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keeping stats outside matches
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reading-a-courses-saved-stats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading a course's saved stats
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#setting-up-regions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Setting up regions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#commands-that-edit-your-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commands that edit your files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#commands-that-act-on-several-players" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commands that act on several players
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bans" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bans
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#showing-a-sidebar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Showing a sidebar
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#menus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Menus
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#renaming-a-config-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Renaming a config key
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#building-from-source" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Building from source
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/tst-038/MiniGami/edit/main/docs/developer-api.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="developer-api">Developer API<a class="headerlink" href="#developer-api" title="Permanent link">&para;</a></h1>
+<p>MiniGami saves a player's own state (inventory, health, location) when it takes them over and gives it back
+afterwards. A player is <strong>in a match</strong> from the moment MiniGami takes them over, until their own state is back: waiting
+for a match (also in place), playing, eliminated, spectating, and the whole of a game night including the breaks
+between games. Anything you give a player in that span is lost, so check first or wait for the leave event.</p>
+<p>Depend on the api (<code>compileOnly("io.github.tst-038:minigami-api:&lt;version&gt;")</code>; every release is on
+<a href="https://github.com/tst-038?tab=packages&amp;repo_name=MiniGami">GitHub Packages</a>, add
+<code>maven("https://maven.pkg.github.com/tst-038/MiniGami")</code> with a GitHub token that can read packages) and list
+it in your <code>paper-plugin.yml</code> under <code>dependencies: server: MiniGami: { load: BEFORE, required: false, join-classpath: true }</code>
+(<code>join-classpath</code> lets your plugin see MiniGami's classes; or <code>softdepend: [MiniGami]</code> in <code>plugin.yml</code>), and guard your
+code for it being absent. The types are in <code>io.github.tst_038.minigami.api.presence</code>:</p>
+<ul>
+<li><code>MiniGamiPlayers</code>, a Bukkit service: <code>isInMatch(UUID)</code></li>
+<li><code>MiniGamiPlayerJoinEvent</code>: MiniGami took the player over (once, even when a game night moves them between games)</li>
+<li><code>MiniGamiPlayerLeaveEvent</code>: the player has their own state back, so it is safe to give items here; fired exactly
+  once per join, also when a match is stopped, a player is kicked, or the plugin is disabled. Players who quit for good get it
+  during their quit. A player who quit with time to rejoin still counts as in the match (rejoining is not a new
+  join); the event fires when their time runs out or the match ends, usually while they are offline, so
+  <code>getPlayer()</code> is empty and you should use <code>getPlayerId()</code>.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kd">var</span><span class="w"> </span><span class="n">players</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">getServer</span><span class="p">().</span><span class="na">getServicesManager</span><span class="p">().</span><span class="na">load</span><span class="p">(</span><span class="n">MiniGamiPlayers</span><span class="p">.</span><span class="na">class</span><span class="p">);</span><span class="w"> </span><span class="c1">// null without MiniGami</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1">// Don't pick players who are in a match</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="kd">var</span><span class="w"> </span><span class="n">candidates</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">getServer</span><span class="p">().</span><span class="na">getOnlinePlayers</span><span class="p">().</span><span class="na">stream</span><span class="p">()</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="p">.</span><span class="na">filter</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">players</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">players</span><span class="p">.</span><span class="na">isInMatch</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="na">getUniqueId</span><span class="p">())).</span><span class="na">toList</span><span class="p">();</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="c1">// Hold a reward until the player is out</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nd">@EventHandler</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">onLeave</span><span class="p">(</span><span class="n">MiniGamiPlayerLeaveEvent</span><span class="w"> </span><span class="n">event</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="n">event</span><span class="p">.</span><span class="na">getPlayer</span><span class="p">().</span><span class="na">ifPresent</span><span class="p">(</span><span class="n">player</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">giveHeldReward</span><span class="p">(</span><span class="n">player</span><span class="p">));</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">}</span>
+</code></pre></div>
+<p>Both events run synchronously on the server thread. After a server crash, the saved state is given back at the
+player's next login without a leave event, since no join was seen since the restart.</p>
+<h2 id="rewards">Rewards<a class="headerlink" href="#rewards" title="Permanent link">&para;</a></h2>
+<p>To read the same <code>saved:</code> items in your own config, the <code>io.github.tst_038.minigami.api.loot</code> package has
+<code>MiniGamiSavedItems</code>, another Bukkit service: <code>find(name)</code> gives a copy of the item saved with <code>/mga loot save &lt;name&gt;</code>,
+<code>has(name)</code> whether there is one. Items can be saved and deleted while the server runs, so look one up when you need it.
+<code>save(name, item)</code> saves one of an item the way <code>/mga loot save</code> does, replacing one of that name (names are lower-case letters,
+digits, <code>_</code> and <code>-</code>, see <code>isValidName</code>); it can be found at once, and the returned future completes, off the server thread,
+once its file is written. Prefix the names with your plugin's, as they share one folder with every other saved item.
+<code>io.github.tst_038.minigami.api.reward.RewardReader</code> reads reward entries (<code>{ saved: crate-key }</code>, <code>{ item: diamond }</code>,
+<code>{ command: ..., name: ... }</code>) into <code>Reward</code>s you can <code>give(player)</code>, which throws a <code>RewardFailedException</code> when it
+couldn't be given (a saved item since deleted, a command that failed); create it with the service:
+<code>new RewardReader(getServer().getServicesManager().load(MiniGamiSavedItems.class))</code>.
+<code>io.github.tst_038.minigami.api.item.ItemLook</code> reads how an item looks from the keys next to it, <code>glow: true</code> (the
+enchantment glint without an enchantment, <code>false</code> hides it), <code>item-model: &lt;key&gt;</code> (another item's model or one from a
+resource pack, such as <code>myserver:ruby</code>) and <code>custom-model-data: &lt;number&gt;</code>, and <code>applyTo(item)</code> puts it on a stack, on
+top of a saved item too. Loot table items and saved items take the same keys.</p>
+<h2 id="keeping-stats-outside-matches">Keeping stats outside matches<a class="headerlink" href="#keeping-stats-outside-matches" title="Permanent link">&para;</a></h2>
+<p><code>MiniGamiStats</code>, a Bukkit service in <code>io.github.tst_038.minigami.api.stat</code> (a stat is
+<code>io.github.tst_038.minigami.core.stat.Stat</code>), lets your plugin keep stats that show up in MiniGami's stats commands,
+leaderboards (all time, weekly and monthly) and <code>%mg_...%</code> placeholders. Pick a game id no MiniGami game uses (lower
+case letters, digits and dashes) and call it from the server thread. Amounts are added as of today, negative ones take
+away, and <code>played</code> and <code>wins</code> are MiniGami's own and refused, as are stats kept per course (<code>Stat.perCourse()</code>), since these
+amounts have no arena or variant. Storing happens in the background and failures are
+logged by MiniGami. Profiles of players who are online and the leaderboards load the change again on the next server tick, in the background.</p>
+<p>Give each stat a display name in MiniGami's <code>messages/en.yml</code>, as <code>stats.name.&lt;stat&gt;</code> (<code>seconds-on-hill</code> in the
+example below). Games that were removed from the configuration but still have stored stats appear in <code>/mg stats</code>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kd">var</span><span class="w"> </span><span class="n">stats</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">getServer</span><span class="p">().</span><span class="na">getServicesManager</span><span class="p">().</span><span class="na">load</span><span class="p">(</span><span class="n">MiniGamiStats</span><span class="p">.</span><span class="na">class</span><span class="p">);</span><span class="w"> </span><span class="c1">// null without MiniGami</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">stats</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="n">stats</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="s">"koth"</span><span class="p">,</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">player</span><span class="p">.</span><span class="na">getUniqueId</span><span class="p">(),</span><span class="w"> </span><span class="n">Map</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">Stat</span><span class="p">(</span><span class="s">"seconds-on-hill"</span><span class="p">),</span><span class="w"> </span><span class="mi">1L</span><span class="p">)));</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="p">}</span>
+</code></pre></div>
+<h2 id="reading-a-courses-saved-stats">Reading a course's saved stats<a class="headerlink" href="#reading-a-courses-saved-stats" title="Permanent link">&para;</a></h2>
+<p>A <code>Feature</code> reads what a player has done on the match's course through its <code>MatchContext</code>: <code>bestRuns(ids)</code> gives each
+one's fastest whole run with its splits, and <code>courseStats(ids, stats)</code> the per-course stats such as a race's
+<code>section-1</code> (<code>Stat.perCourse()</code>), keyed as storage keeps them. A player or stat without an amount is left out. Both
+complete on the server thread, with nothing when nothing is stored or it can't be read, and <code>courseStats</code> refuses a stat
+not kept per course. Features still only write stats with <code>count</code>, so these are the saved amounts, updated when a match
+ends with a result.</p>
+<h2 id="setting-up-regions">Setting up regions<a class="headerlink" href="#setting-up-regions" title="Permanent link">&para;</a></h2>
+<p><code>MiniGamiSetup</code>, a Bukkit service in <code>io.github.tst_038.minigami.api.setup</code>, gives your plugin the tools MiniGami's
+arena commands use, for regions you keep in your own config: <code>selection(player, id)</code> is the box around the player's WorldEdit
+selection as a <code>Region</code> (empty without WorldEdit, <code>hasWorldEdit()</code> tells it from nothing being selected), <code>select(player, region)</code>
+makes a region their selection, and <code>show(player, region)</code> outlines it in particles for them alone for a few seconds. Write
+what you save with <code>Region.toConfig()</code> and <code>ConfigLocations.write(location)</code>; they read back with <code>Region.read</code> and <code>ConfigLocations.read</code>.
+<code>ConfigFiles.update(path, change)</code>, in <code>io.github.tst_038.minigami.api.config</code>, changes a YAML file the way MiniGami's own commands
+do: it keeps the comments, writes through a temp file and makes one change at a time. It is blocking IO, so run it off the server thread.
+<code>DyedBlocks.scan(region, DyedBlocks.DYED)</code> (or <code>DyedBlocks.GLASS</code>, or any <code>Predicate&lt;Material&gt;</code>), in <code>io.github.tst_038.minigami.api.region</code>,
+remembers a region's dyeable blocks once; <code>paint(DyeColor)</code> colours those, keeping their facing, and <code>restore()</code> puts them back as they were. Use it on the server thread.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kd">var</span><span class="w"> </span><span class="n">setup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">getServer</span><span class="p">().</span><span class="na">getServicesManager</span><span class="p">().</span><span class="na">load</span><span class="p">(</span><span class="n">MiniGamiSetup</span><span class="p">.</span><span class="na">class</span><span class="p">);</span><span class="w"> </span><span class="c1">// null without MiniGami</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">setup</span><span class="p">.</span><span class="na">selection</span><span class="p">(</span><span class="n">player</span><span class="p">,</span><span class="w"> </span><span class="s">"hill"</span><span class="p">).</span><span class="na">ifPresentOrElse</span><span class="p">(</span><span class="n">hill</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="n">getConfig</span><span class="p">().</span><span class="na">set</span><span class="p">(</span><span class="s">"hill"</span><span class="p">,</span><span class="w"> </span><span class="n">hill</span><span class="p">.</span><span class="na">toConfig</span><span class="p">());</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="n">getConfig</span><span class="p">().</span><span class="na">set</span><span class="p">(</span><span class="s">"spawn"</span><span class="p">,</span><span class="w"> </span><span class="n">ConfigLocations</span><span class="p">.</span><span class="na">write</span><span class="p">(</span><span class="n">player</span><span class="p">.</span><span class="na">getLocation</span><span class="p">()));</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="n">saveConfig</span><span class="p">();</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="n">setup</span><span class="p">.</span><span class="na">show</span><span class="p">(</span><span class="n">player</span><span class="p">,</span><span class="w"> </span><span class="n">hill</span><span class="p">);</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="p">},</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">player</span><span class="p">.</span><span class="na">sendMessage</span><span class="p">(</span><span class="n">setup</span><span class="p">.</span><span class="na">hasWorldEdit</span><span class="p">()</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"Select the hill first."</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s">"Install WorldEdit."</span><span class="p">));</span>
+</code></pre></div>
+<h2 id="commands-that-edit-your-files">Commands that edit your files<a class="headerlink" href="#commands-that-edit-your-files" title="Permanent link">&para;</a></h2>
+<p><code>io.github.tst_038.minigami.api.config</code> and <code>api.command</code> give your plugin the <code>set</code>/<code>unset</code>/<code>add</code>/<code>remove</code>/<code>info</code> commands MiniGami has,
+for its own config and messages, so admins set everything up in game the same way everywhere:</p>
+<ul>
+<li><code>FileEditor(folder, messages, fileIo, serverThread, reload, logger)</code> is the one write path: <code>edit(sender, file, change, check)</code>
+  changes the file off the server thread, runs your loader's <code>check</code> on the server thread, and writes it (comments kept) only
+  when it has no problems; <code>editAndReload(...)</code> then tells the sender and calls your reload. A change throws
+  <code>FileEditor.Refusal(messageKey, tags...)</code> to refuse with a message of yours, or <code>IllegalArgumentException</code> to show a problem.
+  <code>set(sender, file, key, text, check)</code> reads the text as YAML (<code>5</code>, <code>[a, b]</code>, <code>{ y: 0 }</code>, quotes for text, <code>here</code> for the
+  player's location), makes a single value a list of one where your loader wants a list, and <code>unset</code> takes a key out.
+  <code>add(sender, file, key, text, check)</code> puts one value at the end of a key's list (starting it if missing) and <code>remove</code> takes the
+  first entry matching the text off it, so lists longer than a chat line can be edited.</li>
+<li><code>EditableFile(fileEditor, "config.yml", check)</code> is one file to edit by command; hand it each load with
+  <code>loaded(config, YamlFiles.keys(config, reader), problems)</code> so keys and values complete from what your <code>ConfigReader</code> asked for.</li>
+<li><code>MessageEditor(fileEditor, messages, "messages/en.yml", bundled)</code> sets, unsets and shows texts of your messages file; only keys
+  it has can be set.</li>
+<li><code>EditCommands.config("config", file, "/myplugin config set ")</code> and <code>EditCommands.messages("messages", messageEditor,
+  "/myplugin messages set ")</code> are the Brigadier nodes; add your permission with <code>.requires(...)</code>. <code>EditCommands.set</code>/<code>unset</code>/<code>add</code>/<code>remove</code>
+  build the bare nodes for files of your own kind.</li>
+</ul>
+<p>The texts these send (<code>edit.set</code>, <code>edit.invalid</code>, <code>info.value</code>, <code>edit.message-set</code>, ...) come with the api, in
+<code>api-messages.yml</code> next to <code>Messages</code>, so your messages file needs none of them; put a key in it only to word that text
+differently, with the same placeholders. <code>%prefix%</code> is your own prefix.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kd">var</span><span class="w"> </span><span class="n">files</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">FileEditor</span><span class="p">(</span><span class="n">getDataPath</span><span class="p">(),</span><span class="w"> </span><span class="n">messages</span><span class="p">,</span><span class="w"> </span><span class="n">task</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">getServer</span><span class="p">().</span><span class="na">getAsyncScheduler</span><span class="p">().</span><span class="na">runNow</span><span class="p">(</span><span class="k">this</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">task</span><span class="p">.</span><span class="na">run</span><span class="p">()),</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">        </span><span class="n">task</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">getServer</span><span class="p">().</span><span class="na">getGlobalRegionScheduler</span><span class="p">().</span><span class="na">execute</span><span class="p">(</span><span class="k">this</span><span class="p">,</span><span class="w"> </span><span class="n">task</span><span class="p">),</span><span class="w"> </span><span class="k">this</span><span class="p">::</span><span class="n">reload</span><span class="p">,</span><span class="w"> </span><span class="n">getLogger</span><span class="p">());</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kd">var</span><span class="w"> </span><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">EditableFile</span><span class="p">(</span><span class="n">files</span><span class="p">,</span><span class="w"> </span><span class="s">"config.yml"</span><span class="p">,</span><span class="w"> </span><span class="n">yaml</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">MyConfigLoader</span><span class="p">.</span><span class="na">load</span><span class="p">(</span><span class="n">yaml</span><span class="p">).</span><span class="na">problems</span><span class="p">());</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">commands</span><span class="p">.</span><span class="na">then</span><span class="p">(</span><span class="n">EditCommands</span><span class="p">.</span><span class="na">config</span><span class="p">(</span><span class="s">"config"</span><span class="p">,</span><span class="w"> </span><span class="n">config</span><span class="p">,</span><span class="w"> </span><span class="s">"/myplugin config set "</span><span class="p">).</span><span class="na">requires</span><span class="p">(</span><span class="n">admin</span><span class="p">))</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">        </span><span class="p">.</span><span class="na">then</span><span class="p">(</span><span class="n">EditCommands</span><span class="p">.</span><span class="na">messages</span><span class="p">(</span><span class="s">"messages"</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MessageEditor</span><span class="p">(</span><span class="n">files</span><span class="p">,</span><span class="w"> </span><span class="n">messages</span><span class="p">,</span><span class="w"> </span><span class="s">"messages/en.yml"</span><span class="p">,</span><span class="w"> </span><span class="n">bundled</span><span class="p">),</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">                </span><span class="s">"/myplugin messages set "</span><span class="p">).</span><span class="na">requires</span><span class="p">(</span><span class="n">admin</span><span class="p">));</span>
+</code></pre></div>
+<h2 id="commands-that-act-on-several-players">Commands that act on several players<a class="headerlink" href="#commands-that-act-on-several-players" title="Permanent link">&para;</a></h2>
+<p><code>PlayerTargets</code> in <code>io.github.tst_038.minigami.api.command</code> gives your commands MiniGami's way with players: take the
+argument from <code>PlayerTargets.argument()</code> (a name or a selector), read it with <code>PlayerTargets.resolve(context, name)</code>, and
+act with <code>PlayerTargets.each(messages, sender, players, action, noneKey, summaryKey, tags...)</code>. The action does it for one
+player and tells the audience it is given how it went; with one player that is the sender, with several it is silent and the
+sender hears <code>summaryKey</code> once, with <code>%count%</code> and <code>%total%</code>. With none, the sender hears <code>noneKey</code>.</p>
+<h2 id="bans">Bans<a class="headerlink" href="#bans" title="Permanent link">&para;</a></h2>
+<p><code>MiniGamiBans</code>, a Bukkit service in <code>io.github.tst_038.minigami.api.ban</code>, shares the bans of <a href="../operations/commands-permissions/#bans"><code>/mga ban</code></a> with your
+plugin. <code>register(plugin, scope)</code> adds a scope players can be banned from (lower-case letters, digits, <code>_</code> and <code>-</code>; not
+<code>all</code> or <code>nights</code>); register it when your plugin enables, and it goes when your plugin is disabled. <code>ban(player, scope)</code>
+is the ban that keeps the player out of that scope, a ban from <code>all</code> too, or empty; it reads memory, so check it on
+every way into your activity. <code>bans()</code> lists those that have not ended. <code>ban(...)</code> and <code>unban(player, scope)</code> change bans
+and return futures that complete on the server thread once storage has them. <code>MiniGamiPlayerBannedEvent</code> fires on the
+server thread when a ban is made; <code>getBan().covers(scope)</code> says whether it is one for you, so take the player out then.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kd">var</span><span class="w"> </span><span class="n">bans</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">getServer</span><span class="p">().</span><span class="na">getServicesManager</span><span class="p">().</span><span class="na">load</span><span class="p">(</span><span class="n">MiniGamiBans</span><span class="p">.</span><span class="na">class</span><span class="p">);</span><span class="w"> </span><span class="c1">// null without MiniGami</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">bans</span><span class="p">.</span><span class="na">register</span><span class="p">(</span><span class="k">this</span><span class="p">,</span><span class="w"> </span><span class="s">"koth"</span><span class="p">);</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1">// On each way in</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="kd">var</span><span class="w"> </span><span class="n">ban</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bans</span><span class="p">.</span><span class="na">ban</span><span class="p">(</span><span class="n">player</span><span class="p">.</span><span class="na">getUniqueId</span><span class="p">(),</span><span class="w"> </span><span class="s">"koth"</span><span class="p">);</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">ban</span><span class="p">.</span><span class="na">isPresent</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="n">player</span><span class="p">.</span><span class="na">sendMessage</span><span class="p">(</span><span class="s">"Banned from KOTH: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">ban</span><span class="p">.</span><span class="na">get</span><span class="p">().</span><span class="na">reason</span><span class="p">().</span><span class="na">orElse</span><span class="p">(</span><span class="s">"no reason"</span><span class="p">));</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span><span class="k">return</span><span class="p">;</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="p">}</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="nd">@EventHandler</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">onBanned</span><span class="p">(</span><span class="n">MiniGamiPlayerBannedEvent</span><span class="w"> </span><span class="n">event</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">event</span><span class="p">.</span><span class="na">getBan</span><span class="p">().</span><span class="na">covers</span><span class="p">(</span><span class="s">"koth"</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">        </span><span class="n">event</span><span class="p">.</span><span class="na">getPlayer</span><span class="p">().</span><span class="na">ifPresent</span><span class="p">(</span><span class="k">this</span><span class="p">::</span><span class="n">sendOut</span><span class="p">);</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="p">}</span>
+</code></pre></div>
+<h2 id="showing-a-sidebar">Showing a sidebar<a class="headerlink" href="#showing-a-sidebar" title="Permanent link">&para;</a></h2>
+<p>MiniGami's matches and game nights set players' scoreboards too, so don't call <code>player.setScoreboard</code> for a sidebar of your own:
+the boards would overwrite each other and give back stale ones. <code>MiniGamiBoards</code>, a Bukkit service in
+<code>io.github.tst_038.minigami.api.board</code>, owns it. <code>claim(plugin, player, board, priority)</code> shows your board and returns a
+<code>BoardClaim</code>; <code>release()</code> gives it up. A player sees the claim with the highest <code>BoardPriority</code> (<code>MATCH</code>, <code>NIGHT</code>, then
+<code>PLUGIN</code>, the one to use), of equal ones the latest. When a claim is released the next one shows, and when none is left the
+player gets the board they had before the first claim. A player's claims are dropped when they quit and a plugin's when it is
+disabled. Call it on the server thread.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kd">var</span><span class="w"> </span><span class="n">boards</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">getServer</span><span class="p">().</span><span class="na">getServicesManager</span><span class="p">().</span><span class="na">load</span><span class="p">(</span><span class="n">MiniGamiBoards</span><span class="p">.</span><span class="na">class</span><span class="p">);</span><span class="w"> </span><span class="c1">// null without MiniGami</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kd">var</span><span class="w"> </span><span class="n">claim</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">boards</span><span class="p">.</span><span class="na">claim</span><span class="p">(</span><span class="k">this</span><span class="p">,</span><span class="w"> </span><span class="n">player</span><span class="p">,</span><span class="w"> </span><span class="n">myBoard</span><span class="p">,</span><span class="w"> </span><span class="n">BoardPriority</span><span class="p">.</span><span class="na">PLUGIN</span><span class="p">);</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="c1">// ... later, when the player leaves your area:</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">claim</span><span class="p">.</span><span class="na">release</span><span class="p">();</span>
+</code></pre></div>
+<h2 id="menus">Menus<a class="headerlink" href="#menus" title="Permanent link">&para;</a></h2>
+<p><code>io.github.tst_038.minigami.api.menu</code> makes paged chest menus, such as a shop. A <code>Menu</code> is always a double chest: the top
+five rows hold your items (45 a page), the bottom row is the bar, with a previous-page arrow in its first slot and a
+next-page arrow in its last, each only where there is a page to go to, and an item of yours in the middle. Implement
+<code>MenuContent</code>: the <code>title()</code>, the <code>items()</code>, the <code>centre()</code> item, the two arrows for a page (counted from 0) and the
+page count, and optionally a <code>filler()</code> for the rest of the bar and <code>clickEmpty</code> for clicks on empty slots. You word
+everything, page numbers included. A <code>MenuItem</code> has an icon, a click handler that gets a <code>MenuClick</code> (player, click
+type, menu and <code>Place</code>), and optionally a <code>Place</code> (page and slot 0-44); items without one fill the next free slot.
+<code>Menu.open(player, content)</code> opens it, <code>refresh()</code> asks the content again and redraws it in place (after a purchase,
+say), <code>page(n)</code> turns the page, and <code>Menu.of(player)</code> finds the menu a player has open. MiniGami cancels every click
+and drag in a menu, shift-clicks from the player's own inventory too, and hands the clicks on, so menus need MiniGami
+enabled. Use them on the server thread.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">Menu</span><span class="p">.</span><span class="na">open</span><span class="p">(</span><span class="n">player</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MenuContent</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">Component</span><span class="w"> </span><span class="nf">title</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">Component</span><span class="p">.</span><span class="na">text</span><span class="p">(</span><span class="s">"Shop"</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">MenuItem</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">items</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">MenuItem</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">ItemStack</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">Material</span><span class="p">.</span><span class="na">DIAMOND</span><span class="p">),</span><span class="w"> </span><span class="n">click</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">buy</span><span class="p">(</span><span class="n">click</span><span class="p">.</span><span class="na">player</span><span class="p">())));</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">Optional</span><span class="o">&lt;</span><span class="n">MenuItem</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">centre</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">Optional</span><span class="p">.</span><span class="na">empty</span><span class="p">();</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">ItemStack</span><span class="w"> </span><span class="nf">previous</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">page</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">pages</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">arrow</span><span class="p">(</span><span class="s">"Page "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">page</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"/"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">pages</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">ItemStack</span><span class="w"> </span><span class="nf">next</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">page</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">pages</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">arrow</span><span class="p">(</span><span class="s">"Page "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">page</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"/"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">pages</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="p">});</span>
+</code></pre></div>
+<h2 id="renaming-a-config-key">Renaming a config key<a class="headerlink" href="#renaming-a-config-key" title="Permanent link">&para;</a></h2>
+<p>A <code>Setting</code> can name the key it had before, so files that still use the old name load for one minor release instead of
+failing:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">Setting</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"vehicles"</span><span class="p">,</span><span class="w"> </span><span class="n">Kind</span><span class="p">.</span><span class="na">choices</span><span class="p">(</span><span class="n">VehicleType</span><span class="p">.</span><span class="na">class</span><span class="p">),</span><span class="w"> </span><span class="s">"what racers ride"</span><span class="p">)</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">        </span><span class="p">.</span><span class="na">renamedFrom</span><span class="p">(</span><span class="s">"vehicle"</span><span class="p">,</span><span class="w"> </span><span class="n">Kind</span><span class="p">.</span><span class="na">choice</span><span class="p">(</span><span class="n">FormerVehicle</span><span class="p">.</span><span class="na">class</span><span class="p">).</span><span class="na">map</span><span class="p">(</span><span class="n">FormerVehicle</span><span class="p">::</span><span class="n">vehicles</span><span class="p">),</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">                </span><span class="s">"boat is [oak-boat], none is []"</span><span class="p">)</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">        </span><span class="p">.</span><span class="na">orElse</span><span class="p">(</span><span class="n">Set</span><span class="p">.</span><span class="na">of</span><span class="p">())</span>
+</code></pre></div>
+<p><code>renamedFrom(old, kind, hint)</code> reads the old key through <code>ConfigReader.read</code> using <code>kind</code>, which turns the old value into
+the setting's, and adds <code>hint</code> to the warning. Setting both names is reported as a problem. To retire the old name, stop
+declaring <code>renamedFrom</code> and call <code>ConfigReader.refuse(old, "renamed to '&lt;new&gt;'")</code> in the loader for one release, then
+delete that line.</p>
+<h2 id="building-from-source">Building from source<a class="headerlink" href="#building-from-source" title="Permanent link">&para;</a></h2>
+<p>Requires Java 25. The Gradle wrapper downloads everything else.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>./gradlew<span class="w"> </span>build
+</code></pre></div>
+<p>The plugin jar ends up in <code>paper/build/libs/</code>. <code>./gradlew runServer</code> starts a local Paper test server with the plugin.
+<code>./gradlew publishToMavenLocal</code> publishes <code>minigami-api</code> and <code>minigami-core</code> for other plugins to compile against, and
+<code>minigami-plugin</code>, the plugin jar, for their test servers. Publishing a GitHub release puts the same on GitHub Packages.</p>
+<p>Changing a text in <code>paper/src/main/resources/messages/en.yml</code> means appending the text it had in the last release to its key in
+<code>messages/en-former-defaults.yml</code> (the header there says why); servers keep the file they were installed with, and the old text
+is how an unedited one is told apart from an admin's. <code>BundledFormerDefaultsTest</code> fails until you do (it compares with the last
+<code>v*</code> tag, so it is skipped in a checkout without tags).</p>
+<p>The project is split into modules: <code>core</code> (game logic, no server code), <code>api</code> (what games and features build on),
+<code>features</code>, <code>stats</code>, <code>gamenight</code>, the <code>games/*</code>, and <code>paper</code> (the plugin itself).</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../operations/troubleshooting/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Troubleshooting">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Troubleshooting
+              </div>
+            </div>
+          </a>
+        
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.action.edit", "content.code.copy", "navigation.footer", "navigation.sections", "navigation.top", "search.highlight", "search.suggest"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
