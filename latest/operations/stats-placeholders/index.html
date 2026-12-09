@@ -1360,6 +1360,9 @@ game itself, with one that variant. Section times are the stats <code>section-&l
 </tr>
 </tbody>
 </table>
+<p>The <code>section-&lt;n&gt;</code> numbers are the saved stats: they change when a match ends with a result, when everything counted in it
+is written, not as a racer crosses a checkpoint. A race's live sidebar <code>%sections%</code> compares the lap being ridden with
+them (see <a href="../../games/race/#race-announcements-and-standings">Race</a>).</p>
 <p><code>/mga placeholders &lt;game&gt;</code> lists the ones that exist for a game.</p>
 <h2 id="stats-per-game-type">Stats per game type<a class="headerlink" href="#stats-per-game-type" title="Permanent link">&para;</a></h2>
 <p>Besides <code>wins</code> and <code>played</code>, each type keeps the stats below. <code>stats: [combat]</code> in a game file adds <code>kills</code> and <code>deaths</code>
@@ -1435,6 +1438,8 @@ on top, and the game's page has its HUD values.</p>
 </tr>
 </tbody>
 </table>
+<p>In a time trial, <code>finishes</code> counts the attempts a racer rode: every finished run is one attempt, so <code>attempts: 3</code> adds
+at most three to it.</p>
 
 
 

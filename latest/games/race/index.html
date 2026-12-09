@@ -1460,7 +1460,8 @@ Skipping checkpoints, using the reset item, landing (<code>reset-on-landing</cod
 last checkpoint they passed, boat and all. The winner depends on <code>mode</code>: in <code>race</code> the first over the finish wins and the
 others are placed by how far they got; in <code>elimination</code> the last racers are out every time the leader completes a lap; in
 <code>time-trial</code> the fastest run before the time is up wins. When <code>play-seconds</code> runs out, whoever got furthest wins a race or
-an elimination, and the fastest run wins a time trial; racers as far along, or with the same fastest time, share a place.</p>
+an elimination, and the fastest run wins a time trial; racers as far along share a place, and an equally fast time-trial
+run set earlier ranks ahead.</p>
 <p>Every racer's best run on a course is kept with its split times: at each checkpoint and lap they are told how far ahead
 (green) or behind (red) their personal best they are, and finishing faster tells them it is a new personal best. While
 racing, the action bar shows their race time, lap time, lap and checkpoint.</p>
@@ -1513,7 +1514,7 @@ finish.</p>
 <td>racing</td>
 <td><code>play-seconds</code>, default 600 s</td>
 <td>adventure</td>
-<td>The course is laid out, racers line up at the spawns, each racer is handed a vehicle from <code>vehicles</code>, and the race runs. In <code>race</code> and <code>elimination</code> it also ends when everyone still in finished, or <code>finish-seconds</code> after the first finish; an infinite elimination ends when one racer is left.</td>
+<td>The course is laid out, racers line up at the spawns, each racer is handed a vehicle from <code>vehicles</code>, and the race runs. In <code>race</code> and <code>elimination</code> it also ends when everyone still in finished, or <code>finish-seconds</code> after the first finish; an infinite elimination ends when one racer is left, and a time trial with <code>attempts</code> set when every racer still in has used them.</td>
 </tr>
 <tr>
 <td>ending</td>
@@ -1549,10 +1550,22 @@ loader, and the game does not load until it is fixed.</p>
 <td>How many times round the course. <code>infinite</code> works only in <code>elimination</code>; an elimination race with a number needs 2 or more.</td>
 </tr>
 <tr>
+<td><code>attempts</code></td>
+<td><code>infinite</code></td>
+<td>whole number 1–100, or <code>infinite</code></td>
+<td>Time trial only: how many finished runs each racer gets to set their fastest. After their last one they stay where they are and keep their fastest; <code>infinite</code> lets them go as often as fit in <code>play-seconds</code>.</td>
+</tr>
+<tr>
 <td><code>eliminate-per-lap</code></td>
 <td><code>1</code></td>
 <td>whole number 1–100</td>
 <td>Elimination only: how many of the last racers are out each time the leader completes a lap. At least one racer always stays in.</td>
+</tr>
+<tr>
+<td><code>regroup</code></td>
+<td><code>false</code></td>
+<td><code>true</code>, <code>false</code></td>
+<td>Elimination only: after racers are put out, everyone still racing goes back to their own start spot and begins the next lap together. Their race order and lap go back to the leader's, their lap time starts over and their race time keeps going, and the run no longer counts as a whole one for a personal best; fastest laps and section times still count. There is no freeze or countdown.</td>
 </tr>
 <tr>
 <td><code>play-seconds</code></td>
@@ -1616,8 +1629,10 @@ loader, and the game does not load until it is fixed.</p>
 </tr>
 </tbody>
 </table>
-<p>The two combinations the loader rejects are <code>laps: infinite</code> outside an elimination race ("only an elimination race can
-have infinite laps") and an elimination race with fewer than 2 laps ("it needs 2 laps or more, or infinite").</p>
+<p>The four combinations the loader rejects are <code>laps: infinite</code> outside an elimination race ("only an elimination race
+can have infinite laps"), an elimination race with fewer than 2 laps ("it needs 2 laps or more, or infinite"), a
+number of <code>attempts</code> outside a time trial ("only a time trial has attempts"), and <code>regroup: true</code> outside an elimination
+race ("only an elimination race regroups").</p>
 <p><code>/mga gametype race info</code> lists these in game; change one of a game with <code>/mga game &lt;game&gt; set &lt;key&gt; &lt;value&gt;</code>, or one of
 its variants with <code>/mga game &lt;game&gt; variant &lt;variant&gt; set &lt;key&gt; &lt;value&gt;</code>. Keys every game type shares, such as
 <code>min-players</code>, <code>max-players</code>, <code>waiting</code>, <code>spawns</code>, <code>features</code>, <code>hud</code>, <code>messages</code> and <code>variants</code>, are described in
@@ -1634,12 +1649,21 @@ whoever finished first. With <code>laps: infinite</code> it goes on until one ra
 be 2 or more, because the race also ends when its laps are done. Everyone hears <code>race.eliminated</code> for each racer put out,
 and racers who are out come last in <code>%standings%</code> and the placings. If <code>play-seconds</code> runs out first, whoever got furthest
 wins. Eliminated racers keep watching.</p>
-<p><strong><code>time-trial</code></strong> lets racers go as often as they like until <code>play-seconds</code> is up. Finishing does not end anything: each
-finish tells the racer their run time, their fastest run and the place that puts them in, then starts them over from where
-they started, and their fastest run counts. Everyone is told when a run is the fastest of all so far
-(<code>race.fastest-run</code>). There are no standings and no lead announcement in a time trial, where each racer rides their own
-runs; <code>%place%</code> is the place by fastest run. Racers with the same fastest time share a place, and racers without a finished
-run place after everyone with one.</p>
+<p>With <code>regroup: true</code>, everyone still racing after an elimination goes back to their own start spot for the next lap
+(<code>race.regrouped</code>), as if they had all just completed the lap the leader did: their laps and race order go back to the
+leader's, so they share a place until the next gate, their lap time starts over while their race time keeps going, and
+there is no freeze or countdown. The run from a regroup is no whole run of the course, so it never becomes a personal
+best or a <code>best-time</code>, though its fastest lap and clean section times still count. A racer who is offline is regrouped
+too and put at their start when they come back.</p>
+<p><strong><code>time-trial</code></strong> lets racers go as often as they like until <code>play-seconds</code> is up, or until they have finished the
+<code>attempts</code> they get. Every finish tells the racer their run time, their fastest run and the place that puts them in and
+starts them over from where they started; with <code>attempts</code> set it also says how many they have left
+(<code>race.attempts-left</code>). On their last attempt they get <code>race.run-done-last</code> instead, then <code>race.attempts-used</code>, and they
+stay where they are with their vehicle taken away. Everyone is told when a run is the fastest of all so far
+(<code>race.fastest-run</code>). The phase ends when every racer still in the match is done, or <code>play-seconds</code> runs out. There are no
+standings and no lead announcement in a time trial, where each racer rides their own runs; <code>%place%</code> is the place by
+fastest run. An equally fast run set earlier ranks ahead, and racers who set the same time on the same tick share a
+place; racers without a finished run place after everyone with one.</p>
 <p><code>laps</code> applies to all three modes: <code>1</code> is a course from the start to the finish, and each later lap ends by crossing
 <code>finish</code> again. A racer starting behind the line crosses <code>finish</code> before the first checkpoint, which is ignored rather
 than counted as a lap. In a race with <code>laps: infinite</code> no racer ever finishes, so it goes on until one racer is left or the
@@ -1734,6 +1758,19 @@ lines in all, so keep <code>standings-lines</code> and the other lines within th
 <a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>4. Kim L2 +0:12.300
 <a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>5. Jo out
 </code></pre></div>
+<p><code>%sections%</code> on a sidebar line of its own lists every section of the lap the viewer is riding, one line each, against
+their all-time best for that section on this course: the saved <code>section-&lt;n&gt;</code> stats. Green <code>-</code> is faster than that best,
+red <code>+</code> slower and yellow <code>±</code> exactly as fast; a section without a best yet shows its time once ridden, <code>—</code> means it was
+not ridden cleanly (sent back, teleported, died or rejoined during it, so it is not compared and does not change the
+best), <code>…</code> is the one being ridden and a plain <code>S&lt;n&gt;</code> is not reached yet. A clean section ridden earlier in the match
+becomes the best for the sections after it, so a later lap or run compares with it too. In a multi-lap race the first lap
+starts from the grid, so its section 1 is a standing start and usually reads red against flying laps; the saved stat
+already mixes the two and keeps the lowest. In a time trial every run starts from the same line, so its sections compare
+like with like. The lines of the lap just ended, including its last section's gap, stay visible between the laps of a
+race and the runs of a time trial, until the first section of the next lap is ridden; a racer who finished keeps their
+last lap's lines, and spectators or racers who are out get none. The sidebar
+limit of 15 lines applies to the sections as well as to <code>%standings%</code>, so leave room for a course with many of them.
+<code>boat-race.yml</code> and <code>elytra-race.yml</code> show it in their time-trial variants.</p>
 <p>A time trial has no standings: racers there each ride their own runs, and <code>%place%</code> is their fastest.</p>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
 <p>An excerpt of the bundled <code>boat-race.yml</code>, its comments kept (the variants' sidebar lines are left out):</p>
@@ -1796,12 +1833,16 @@ lines in all, so keep <code>standings-lines</code> and the other lines within th
 <a id="__codelineno-3-57" name="__codelineno-3-57" href="#__codelineno-3-57"></a><span class="w">    </span><span class="nt">laps</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">infinite</span>
 <a id="__codelineno-3-58" name="__codelineno-3-58" href="#__codelineno-3-58"></a><span class="w">    </span><span class="c1"># How many of the last racers are out every time the leader completes a lap. At least one always stays in.</span>
 <a id="__codelineno-3-59" name="__codelineno-3-59" href="#__codelineno-3-59"></a><span class="w">    </span><span class="nt">eliminate-per-lap</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
-<a id="__codelineno-3-60" name="__codelineno-3-60" href="#__codelineno-3-60"></a><span class="w">  </span><span class="nt">time-trial</span><span class="p">:</span>
-<a id="__codelineno-3-61" name="__codelineno-3-61" href="#__codelineno-3-61"></a><span class="w">    </span><span class="c1"># Ten minutes to set the fastest time: every finish starts you over from the start, and your fastest run counts.</span>
-<a id="__codelineno-3-62" name="__codelineno-3-62" href="#__codelineno-3-62"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;aqua&gt;Boat</span><span class="nv"> </span><span class="s">Race</span><span class="nv"> </span><span class="s">&lt;gray&gt;(Time</span><span class="nv"> </span><span class="s">Trial)"</span>
-<a id="__codelineno-3-63" name="__codelineno-3-63" href="#__codelineno-3-63"></a><span class="w">    </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">time-trial</span>
-<a id="__codelineno-3-64" name="__codelineno-3-64" href="#__codelineno-3-64"></a><span class="w">    </span><span class="nt">min-players</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
-<a id="__codelineno-3-65" name="__codelineno-3-65" href="#__codelineno-3-65"></a><span class="w">    </span><span class="nt">laps</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-3-60" name="__codelineno-3-60" href="#__codelineno-3-60"></a><span class="w">    </span><span class="c1"># Put everyone still in back on the grid for the next lap after every elimination.</span>
+<a id="__codelineno-3-61" name="__codelineno-3-61" href="#__codelineno-3-61"></a><span class="w">    </span><span class="c1"># regroup: true</span>
+<a id="__codelineno-3-62" name="__codelineno-3-62" href="#__codelineno-3-62"></a><span class="w">  </span><span class="nt">time-trial</span><span class="p">:</span>
+<a id="__codelineno-3-63" name="__codelineno-3-63" href="#__codelineno-3-63"></a><span class="w">    </span><span class="c1"># Ten minutes to set the fastest time: every finish starts you over from the start, and your fastest run counts.</span>
+<a id="__codelineno-3-64" name="__codelineno-3-64" href="#__codelineno-3-64"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;aqua&gt;Boat</span><span class="nv"> </span><span class="s">Race</span><span class="nv"> </span><span class="s">&lt;gray&gt;(Time</span><span class="nv"> </span><span class="s">Trial)"</span>
+<a id="__codelineno-3-65" name="__codelineno-3-65" href="#__codelineno-3-65"></a><span class="w">    </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">time-trial</span>
+<a id="__codelineno-3-66" name="__codelineno-3-66" href="#__codelineno-3-66"></a><span class="w">    </span><span class="nt">min-players</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-3-67" name="__codelineno-3-67" href="#__codelineno-3-67"></a><span class="w">    </span><span class="nt">laps</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-3-68" name="__codelineno-3-68" href="#__codelineno-3-68"></a><span class="w">    </span><span class="c1"># How many finished runs each racer gets to set their fastest; infinite, as many as fit in play-seconds.</span>
+<a id="__codelineno-3-69" name="__codelineno-3-69" href="#__codelineno-3-69"></a><span class="w">    </span><span class="c1"># attempts: 3</span>
 </code></pre></div>
 <p>The <code>elimination</code> variant turns the boat race into last-one-standing on infinite laps, and the <code>time-trial</code> variant lets
 one racer at a time try for the fastest time; both also change the sidebar lines, which this excerpt trims.</p>
@@ -1862,11 +1903,15 @@ one racer at a time try for the fastest time; both also change the sidebar lines
 <a id="__codelineno-4-54" name="__codelineno-4-54" href="#__codelineno-4-54"></a><span class="w">    </span><span class="nt">laps</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">infinite</span>
 <a id="__codelineno-4-55" name="__codelineno-4-55" href="#__codelineno-4-55"></a><span class="w">    </span><span class="c1"># How many of the last racers are out every time the leader completes a lap. At least one always stays in.</span>
 <a id="__codelineno-4-56" name="__codelineno-4-56" href="#__codelineno-4-56"></a><span class="w">    </span><span class="nt">eliminate-per-lap</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
-<a id="__codelineno-4-57" name="__codelineno-4-57" href="#__codelineno-4-57"></a><span class="w">  </span><span class="nt">time-trial</span><span class="p">:</span>
-<a id="__codelineno-4-58" name="__codelineno-4-58" href="#__codelineno-4-58"></a><span class="w">    </span><span class="c1"># Five minutes to set the fastest flight: every finish starts you over from the start, and your fastest run counts.</span>
-<a id="__codelineno-4-59" name="__codelineno-4-59" href="#__codelineno-4-59"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;light_purple&gt;Elytra</span><span class="nv"> </span><span class="s">Race</span><span class="nv"> </span><span class="s">&lt;gray&gt;(Time</span><span class="nv"> </span><span class="s">Trial)"</span>
-<a id="__codelineno-4-60" name="__codelineno-4-60" href="#__codelineno-4-60"></a><span class="w">    </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">time-trial</span>
-<a id="__codelineno-4-61" name="__codelineno-4-61" href="#__codelineno-4-61"></a><span class="w">    </span><span class="nt">min-players</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-4-57" name="__codelineno-4-57" href="#__codelineno-4-57"></a><span class="w">    </span><span class="c1"># Put everyone still in back on the grid for the next lap after every elimination.</span>
+<a id="__codelineno-4-58" name="__codelineno-4-58" href="#__codelineno-4-58"></a><span class="w">    </span><span class="c1"># regroup: true</span>
+<a id="__codelineno-4-59" name="__codelineno-4-59" href="#__codelineno-4-59"></a><span class="w">  </span><span class="nt">time-trial</span><span class="p">:</span>
+<a id="__codelineno-4-60" name="__codelineno-4-60" href="#__codelineno-4-60"></a><span class="w">    </span><span class="c1"># Five minutes to set the fastest flight: every finish starts you over from the start, and your fastest run counts.</span>
+<a id="__codelineno-4-61" name="__codelineno-4-61" href="#__codelineno-4-61"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;light_purple&gt;Elytra</span><span class="nv"> </span><span class="s">Race</span><span class="nv"> </span><span class="s">&lt;gray&gt;(Time</span><span class="nv"> </span><span class="s">Trial)"</span>
+<a id="__codelineno-4-62" name="__codelineno-4-62" href="#__codelineno-4-62"></a><span class="w">    </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">time-trial</span>
+<a id="__codelineno-4-63" name="__codelineno-4-63" href="#__codelineno-4-63"></a><span class="w">    </span><span class="nt">min-players</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<a id="__codelineno-4-64" name="__codelineno-4-64" href="#__codelineno-4-64"></a><span class="w">    </span><span class="c1"># How many finished runs each racer gets to set their fastest; infinite, as many as fit in play-seconds.</span>
+<a id="__codelineno-4-65" name="__codelineno-4-65" href="#__codelineno-4-65"></a><span class="w">    </span><span class="c1"># attempts: 3</span>
 </code></pre></div>
 <p>The <code>elimination</code> and <code>time-trial</code> variants repeat the boat race's, with this course's name and sidebar; the base game
 stays a one-lap race that sends a racer who lands back to their last checkpoint. The kit gives an unbreakable elytra and
@@ -1933,6 +1978,14 @@ say nothing. See <a href="../../operations/stats-placeholders/">Stats and placeh
 <td>Their place among the racers, such as <code>2/5</code> (<code>race.hud-place</code>); in a time trial, their place by fastest run.</td>
 </tr>
 <tr>
+<td><code>%attempt%</code></td>
+<td>Time trial: the run being ridden out of the attempts they get, such as <code>2/3</code> (<code>race.hud-attempt</code>), or just <code>2</code> with infinite attempts (<code>race.hud-attempt-infinite</code>).</td>
+</tr>
+<tr>
+<td><code>%best-time%</code></td>
+<td>Time trial: their fastest finished run, <code>m:ss.mmm</code> (<code>race.hud-best-time</code>); blank before they finish one.</td>
+</tr>
+<tr>
 <td><code>%race-time%</code></td>
 <td>Their race time in whole seconds, <code>m:ss</code>; it stands still once they finish.</td>
 </tr>
@@ -1948,12 +2001,16 @@ say nothing. See <a href="../../operations/stats-placeholders/">Stats and placeh
 <td><code>%standings%</code></td>
 <td>The race order, a line per racer, on a sidebar line of its own (see <a href="#race-announcements-and-standings">Race announcements and standings</a>).</td>
 </tr>
+<tr>
+<td><code>%sections%</code></td>
+<td>Every section of the lap being ridden, one line each, against the racer's best for it, on a sidebar line of its own (see <a href="#race-announcements-and-standings">Race announcements and standings</a>).</td>
+</tr>
 </tbody>
 </table>
 <p>The bundled sidebars read <code>%time%</code>, the shared clock of the phase (the time left in the racing phase), for the first
 line; <code>%race-time%</code> and <code>%lap-time%</code> are each racer's own. The sidebar and boss bar refresh four times a second. With
-PlaceholderAPI they are <code>%mg_match_lap%</code>, <code>%mg_match_checkpoint%</code>, <code>%mg_match_place%</code>, <code>%mg_match_race-time%</code> and
-<code>%mg_match_lap-time%</code>.</p>
+PlaceholderAPI they are <code>%mg_match_lap%</code>, <code>%mg_match_checkpoint%</code>, <code>%mg_match_place%</code>, <code>%mg_match_attempt%</code>,
+<code>%mg_match_best-time%</code>, <code>%mg_match_race-time%</code> and <code>%mg_match_lap-time%</code>.</p>
 <h2 id="messages">Messages<a class="headerlink" href="#messages" title="Permanent link">&para;</a></h2>
 <p>The race's texts are the <code>race:</code> section of <code>messages/en.yml</code>; the course problems <code>/mga doctor</code> reports are under the
 <code>diagnosis</code> section. A game file can give its own wording with <code>messages:</code>, which is the section and key as written in the
@@ -2021,8 +2078,12 @@ file, for that game only:</p>
 <td>Everyone for each racer put out in an elimination race.</td>
 </tr>
 <tr>
-<td><code>run-done</code>, <code>fastest-run</code></td>
-<td>A time-trial run and its result, and everyone when it is the fastest so far.</td>
+<td><code>regrouped</code></td>
+<td>Everyone after an elimination puts everyone still in back on the grid (<code>regroup</code>), with the lap they all begin.</td>
+</tr>
+<tr>
+<td><code>run-done</code>, <code>run-done-last</code>, <code>attempts-left</code>, <code>attempts-used</code>, <code>fastest-run</code></td>
+<td>A time-trial run and its result, the same on the last attempt, how many attempts are left, that they are used up, and everyone when a run is the fastest so far.</td>
 </tr>
 <tr>
 <td><code>missed</code>, <code>sent-back</code></td>
@@ -2037,8 +2098,12 @@ file, for that game only:</p>
 <td>The lines of <code>%standings%</code>.</td>
 </tr>
 <tr>
-<td><code>hud-lap</code>, <code>hud-lap-infinite</code>, <code>hud-checkpoint</code>, <code>hud-place</code></td>
-<td>The texts of <code>%lap%</code>, <code>%checkpoint%</code> and <code>%place%</code>.</td>
+<td><code>sections.faster</code>, <code>.slower</code>, <code>.even</code>, <code>.first</code>, <code>.unclean</code>, <code>.riding</code>, <code>.upcoming</code></td>
+<td>The lines of <code>%sections%</code>.</td>
+</tr>
+<tr>
+<td><code>hud-lap</code>, <code>hud-lap-infinite</code>, <code>hud-checkpoint</code>, <code>hud-place</code>, <code>hud-attempt</code>, <code>hud-attempt-infinite</code>, <code>hud-best-time</code></td>
+<td>The texts of <code>%lap%</code>, <code>%checkpoint%</code>, <code>%place%</code>, <code>%attempt%</code> and <code>%best-time%</code>.</td>
 </tr>
 <tr>
 <td><code>race-checkpoint-unnumbered</code>, <code>race-checkpoint-missing</code>, <code>race-track-point-unnumbered</code>, <code>race-track-point-off-course</code>, <code>race-track-point-missing</code></td>
@@ -2059,7 +2124,7 @@ file, for that game only:</p>
 <li>A send-back or any other teleport makes the section being ridden unclean, so it earns no section time. The same goes
   for a racer who dies during it.</li>
 <li>Only an elimination race can have <code>laps: infinite</code>; a race or time trial needs a number, and an elimination race with a
-  number needs 2 or more.</li>
+  number needs 2 or more. <code>attempts</code> is a time trial's alone: left out, racers go as often as they like.</li>
 <li>Keep <code>standings-lines</code> and the sidebar's other lines within its 15-line limit, or the viewer's own line can be cut off.</li>
 <li>Times and speeds only compare per course, so keep variants with different lap counts apart when reading leaderboards.</li>
 </ul>
