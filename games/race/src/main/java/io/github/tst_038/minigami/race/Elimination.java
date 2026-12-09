@@ -15,6 +15,8 @@ import org.bukkit.entity.Player;
  * a lap; the last one left wins, or whoever finishes first. With infinite laps it goes on until one racer is left. At least
  * one racer always stays in. Otherwise a plain race ({@link FirstToFinish}): the eliminated place after those still in, by how
  * far they got.
+ *
+ * <p>With {@code regroup}, everyone still racing is put back at their start for the next lap after an elimination.
  */
 final class Elimination implements RaceMode {
 
@@ -54,6 +56,8 @@ final class Elimination implements RaceMode {
         }
         if (racing.size() - out == 1) {
             context.endPhase();
+        } else if (run.settings().regroup()) {
+            run.regroup(context, lap);
         }
     }
 

@@ -82,6 +82,23 @@ final class Progress {
         this.reachedAt = start;
     }
 
+    /**
+     * How far a racer is once everyone is regrouped: as many laps done as the leader, back before the first gate, with the lap
+     * begun on tick {@code now} while their race time still counts from the start.
+     *
+     * @param lapsDone how many laps the leader had completed
+     */
+    Progress regrouped(int lapsDone, long now) {
+        if (lapsDone < 0 || (laps.isPresent() && lapsDone > laps.getAsInt())) {
+            throw new IllegalArgumentException("A regrouped racer can't be past the race's last lap");
+        }
+        var regrouped = new Progress(gates, laps, missable, start);
+        regrouped.lapsDone = lapsDone;
+        regrouped.reachedAt = now;
+        regrouped.lapStart = now;
+        return regrouped;
+    }
+
     /** The racer entered the gate with this index (the finish is the last) on tick {@code now}. */
     Pass pass(int gate, long now) {
         int finish = gates - 1;

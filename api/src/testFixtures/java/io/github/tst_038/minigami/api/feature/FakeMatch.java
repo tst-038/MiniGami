@@ -9,6 +9,7 @@ import io.github.tst_038.minigami.api.region.TeamRegion;
 import io.github.tst_038.minigami.core.clock.MatchClock;
 import io.github.tst_038.minigami.core.phase.Phase;
 import io.github.tst_038.minigami.core.result.MatchResult;
+import io.github.tst_038.minigami.core.record.Run;
 import io.github.tst_038.minigami.core.roster.Roster;
 import io.github.tst_038.minigami.core.scope.Scope;
 import io.github.tst_038.minigami.core.score.Scores;
@@ -59,6 +60,8 @@ public final class FakeMatch implements MatchContext {
     public final List<Component> actionBars = new ArrayList<>();
     /** Chat messages sent to {@link #audience()}, in order. */
     public final List<Component> chat = new ArrayList<>();
+    /** The runs offered as a participant's best, in order. */
+    public final List<Run> offeredRuns = new ArrayList<>();
     /** Team colours by team id, for {@link #teamColour(String)}; a team not in here has the colour of its name. */
     public final Map<String, TextColor> teamColours = new HashMap<>();
     /** The arena's regions by name, for {@link #region(String)}. */
@@ -195,6 +198,11 @@ public final class FakeMatch implements MatchContext {
     @Override
     public void addPoints(UUID id, int points) {
         scores.add(id, points);
+    }
+
+    @Override
+    public void offerRun(UUID id, Run run) {
+        offeredRuns.add(run);
     }
 
     @Override

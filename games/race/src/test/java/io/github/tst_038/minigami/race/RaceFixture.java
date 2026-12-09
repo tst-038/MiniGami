@@ -28,6 +28,7 @@ final class RaceFixture {
               lap: "Lap %lap%/%laps%"
               lap-infinite: "Lap %lap%"
               eliminated: "%player% out in lap %lap%"
+              regrouped: "Regroup lap %lap%"
               hud-lap: "%lap%/%laps%"
               hud-lap-infinite: "%lap%"
               hud-place: "%place%/%racers%"
