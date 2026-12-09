@@ -78,3 +78,4 @@ variants:
           - "<gray>Best: %best-time%"
           - "<gray>Checkpoint: %checkpoint%"
           - "<gray>Place: %place%"
+          - "%sections%"

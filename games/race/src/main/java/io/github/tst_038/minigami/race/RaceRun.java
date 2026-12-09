@@ -2,12 +2,14 @@ package io.github.tst_038.minigami.race;
 
 import io.github.tst_038.minigami.api.feature.MatchContext;
 import io.github.tst_038.minigami.core.roster.Participant;
+import io.github.tst_038.minigami.core.stat.Stat;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -31,6 +33,7 @@ final class RaceRun {
     private final Map<UUID, Racer> racers = new HashMap<>();
     private final Optional<RacerVehicles> vehicles;
     private Course course;
+    private SectionTimes sectionTimes;
     /** Goes up every time a racer reaches a gate or track point, so it tells which of two racers got where they are first. */
     private long positionsReached;
 
@@ -41,16 +44,23 @@ final class RaceRun {
 
     /**
      * Lays out the course and lines up everyone in the match where they stand, as the race starts, and looks up their best runs
-     * on it to compare with once they are read.
+     * and section times on it to compare with once they are read.
      */
     void begin(MatchContext context) {
         course = Course.of(context.regions(Course.CHECKPOINT), context.region(Course.FINISH).orElseThrow(), context.regions(Course.TRACK_POINT));
+        sectionTimes = new SectionTimes(course.gates().size());
         long now = context.clock().elapsedTicks();
         for (var player : context.players()) {
             racers.put(player.getUniqueId(), new Racer(progress(now), spotOf(player)));
         }
-        context.bestRuns(List.copyOf(racers.keySet()))
+        var ids = List.copyOf(racers.keySet());
+        context.bestRuns(ids)
                 .thenAccept(bests -> bests.forEach((id, best) -> racer(id).ifPresent(racer -> racer.splits().compareWith(best))));
+        context.courseStats(ids, sectionStats()).thenAccept(amounts -> amounts.forEach((id, byStat) -> {
+            var bests = new HashMap<Integer, Long>();
+            byStat.forEach((stat, millis) -> Race.SECTIONS.number(stat.id()).ifPresent(section -> bests.put(section, millis)));
+            sectionTimes.stored(id, bests);
+        }));
     }
 
     RaceSettings settings() {
@@ -59,6 +69,10 @@ final class RaceRun {
 
     Course course() {
         return course;
+    }
+
+    SectionTimes sectionTimes() {
+        return sectionTimes;
     }
 
     Optional<RacerVehicles> vehicles() {
@@ -87,6 +101,7 @@ final class RaceRun {
         racer(player.getUniqueId()).ifPresent(racer -> {
             var next = racer.startOver(progress(now));
             racers.put(player.getUniqueId(), next);
+            sectionTimes.lapBegun(player.getUniqueId());
             put(player, next.checkpoint());
         });
     }
@@ -132,6 +147,7 @@ final class RaceRun {
             boolean wasFlying = racer.hasFlown() && wearsElytra(player);
             put(player, racer.checkpoint());
             racer.interrupt(now);
+            sectionTimes.unclean(player.getUniqueId(), racer.progress().nextGate() + 1);
             racer.trackPoints().back();
             if (wasFlying) {
                 racer.glideAgain(GLIDE_TRIES);
@@ -148,6 +164,10 @@ final class RaceRun {
 
     private Progress progress(long start) {
         return new Progress(course.gates().size(), settings.laps(), settings.missable(), start);
+    }
+
+    private List<Stat> sectionStats() {
+        return IntStream.rangeClosed(1, course.gates().size()).mapToObj(Race.SECTIONS::member).toList();
     }
 
     /** Starts the glide of a racer who should glide again; called every tick. */

@@ -3,7 +3,9 @@ package io.github.tst_038.minigami.race;
 import io.github.tst_038.minigami.api.config.ConfigReader;
 import io.github.tst_038.minigami.api.feature.FakeMatch;
 import io.github.tst_038.minigami.api.region.Region;
+import io.github.tst_038.minigami.core.stat.Stat;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -41,6 +43,14 @@ final class RaceFixture {
               hud-attempt: "%attempt%/%attempts%"
               hud-attempt-infinite: "%attempt%"
               hud-best-time: "%time%"
+              sections:
+                faster: "S%section% -%gap%"
+                slower: "S%section% +%gap%"
+                even: "S%section% =%gap%"
+                first: "S%section% %time%"
+                unclean: "S%section% x"
+                riding: "S%section% ..."
+                upcoming: "S%section%"
             """;
 
     /** A racer: the player, where they are and what they were sent. */
@@ -56,6 +66,11 @@ final class RaceFixture {
 
     /** @param settings the game file's text, such as {@code mode: elimination} */
     RaceFixture(String settings, String... names) throws Exception {
+        this(settings, Map.of(), names);
+    }
+
+    /** @param sectionBests the saved best of each section, by its number, every racer starts with */
+    RaceFixture(String settings, Map<Integer, Long> sectionBests, String... names) throws Exception {
         var yaml = new YamlConfiguration();
         yaml.loadFromString(settings);
         var config = ConfigReader.of("race.yml", yaml);
@@ -66,6 +81,11 @@ final class RaceFixture {
         match.regions.put("finish", Region.between("finish", null, 0, 64, 0, 0, 66, 4));
         for (var name : names) {
             racers.add(join(name));
+        }
+        for (var racer : racers) {
+            var byStat = new HashMap<Stat, Long>();
+            sectionBests.forEach((section, millis) -> byStat.put(Race.SECTIONS.member(section), millis));
+            match.courseStats.put(racer.id(), byStat);
         }
         run.begin(match);
     }

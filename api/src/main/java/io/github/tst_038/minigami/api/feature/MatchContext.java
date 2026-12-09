@@ -251,6 +251,23 @@ public interface MatchContext {
     }
 
     /**
+     * The best amounts these players have of these per-course stats on the course of this match (its game or variant on its arena),
+     * as their stats keep them. A player without any amount isn't in the map, and a stat they have none of isn't in theirs.
+     * None by default.
+     *
+     * @return completes on the server thread, once they are read
+     * @throws IllegalArgumentException for a stat not kept per course
+     */
+    default CompletableFuture<Map<UUID, Map<Stat, Long>>> courseStats(Collection<UUID> ids, Collection<Stat> stats) {
+        for (var stat : stats) {
+            if (stat.scope() != Stat.Scope.COURSE) {
+                throw new IllegalArgumentException(stat + " is not kept per course");
+            }
+        }
+        return CompletableFuture.completedFuture(Map.of());
+    }
+
+    /**
      * Offers a participant's run on the course of this match, which is kept as their best if it {@linkplain Run#replaces replaces}
      * the one kept so far, or they had none. Kept nowhere by default.
      */

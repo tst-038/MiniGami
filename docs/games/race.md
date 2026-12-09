@@ -196,6 +196,20 @@ Finish closes: 0:48
 5. Jo out
 ```
 
+`%sections%` on a sidebar line of its own lists every section of the lap the viewer is riding, one line each, against
+their all-time best for that section on this course: the saved `section-<n>` stats. Green `-` is faster than that best,
+red `+` slower and yellow `±` exactly as fast; a section without a best yet shows its time once ridden, `—` means it was
+not ridden cleanly (sent back, teleported, died or rejoined during it, so it is not compared and does not change the
+best), `…` is the one being ridden and a plain `S<n>` is not reached yet. A clean section ridden earlier in the match
+becomes the best for the sections after it, so a later lap or run compares with it too. In a multi-lap race the first lap
+starts from the grid, so its section 1 is a standing start and usually reads red against flying laps; the saved stat
+already mixes the two and keeps the lowest. In a time trial every run starts from the same line, so its sections compare
+like with like. The lines of the lap just ended, including its last section's gap, stay visible between the laps of a
+race and the runs of a time trial, until the first section of the next lap is ridden; a racer who finished keeps their
+last lap's lines, and spectators or racers who are out get none. The sidebar
+limit of 15 lines applies to the sections as well as to `%standings%`, so leave room for a course with many of them.
+`boat-race.yml` and `elytra-race.yml` show it in their time-trial variants.
+
 A time trial has no standings: racers there each ride their own runs, and `%place%` is their fastest.
 
 ## Examples
@@ -378,6 +392,7 @@ These values work in the game's sidebar and boss bar:
 | `%lap-time%` | Their time in the current lap in whole seconds, `m:ss`; after finishing, their last lap. |
 | `%finish%` | A countdown for the others once the first racer finished, `m:ss`; blank before that, and with `finish-seconds: 0`. |
 | `%standings%` | The race order, a line per racer, on a sidebar line of its own (see [Race announcements and standings](#race-announcements-and-standings)). |
+| `%sections%` | Every section of the lap being ridden, one line each, against the racer's best for it, on a sidebar line of its own (see [Race announcements and standings](#race-announcements-and-standings)). |
 
 The bundled sidebars read `%time%`, the shared clock of the phase (the time left in the racing phase), for the first
 line; `%race-time%` and `%lap-time%` are each racer's own. The sidebar and boss bar refresh four times a second. With
@@ -417,6 +432,7 @@ Every key is changed in game with `/mga messages set <key> <text>`, such as `rac
 | `missed`, `sent-back` | Action bars when a racer skipped too many checkpoints, or was put back. |
 | `reset-item` | The name of the item `reset-item` hands out. |
 | `standings.racing`, `.finished`, `.out`, `.gap-behind`, `.gap-ahead`, `.gap-leader`, `.own` | The lines of `%standings%`. |
+| `sections.faster`, `.slower`, `.even`, `.first`, `.unclean`, `.riding`, `.upcoming` | The lines of `%sections%`. |
 | `hud-lap`, `hud-lap-infinite`, `hud-checkpoint`, `hud-place`, `hud-attempt`, `hud-attempt-infinite`, `hud-best-time` | The texts of `%lap%`, `%checkpoint%`, `%place%`, `%attempt%` and `%best-time%`. |
 | `race-checkpoint-unnumbered`, `race-checkpoint-missing`, `race-track-point-unnumbered`, `race-track-point-off-course`, `race-track-point-missing` | Course problems in the `diagnosis` section, found by `/mga doctor` and named `race-…`. |
 
