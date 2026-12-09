@@ -74,6 +74,15 @@ if (stats != null) {
 }
 ```
 
+## Reading a course's saved stats
+
+A `Feature` reads what a player has done on the match's course through its `MatchContext`: `bestRuns(ids)` gives each
+one's fastest whole run with its splits, and `courseStats(ids, stats)` the per-course stats such as a race's
+`section-1` (`Stat.perCourse()`), keyed as storage keeps them. A player or stat without an amount is left out. Both
+complete on the server thread, with nothing when nothing is stored or it can't be read, and `courseStats` refuses a stat
+not kept per course. Features still only write stats with `count`, so these are the saved amounts, updated when a match
+ends with a result.
+
 ## Setting up regions
 
 `MiniGamiSetup`, a Bukkit service in `io.github.tst_038.minigami.api.setup`, gives your plugin the tools MiniGami's

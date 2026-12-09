@@ -55,6 +55,9 @@ game itself, with one that variant. Section times are the stats `section-<n>`, s
 | `%mg_arena_harbor_top_boat-race_section-1_1_name%` / `…_value%` | Who is fastest through section 1, and their time |
 | `%mg_arena_harbor_top_boat-race_time-trial_best-time_1_value%` | The best time-trial run on `harbor` |
 
+The `section-<n>` numbers are the saved stats: they change when a match ends with a result, when everything counted in it
+is written, not as a racer crosses a checkpoint. A race's live sidebar `%sections%` compares the lap being ridden with
+them (see [Race](../games/race.md#race-announcements-and-standings)).
 
  `/mga placeholders <game>` lists the ones that exist for a game.
 

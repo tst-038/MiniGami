@@ -345,6 +345,16 @@ race:
   hud-attempt-infinite: "<white>%attempt%"
   # Time trial, %time%: the racer's fastest finished run, empty before they finish one
   hud-best-time: "<gold>%time%"
+  # The lines of %sections% in a sidebar, one per section of the lap, against the racer's best for that section.
+  # %section%: its number; %gap%: how much faster (-) or slower (+) than the best; %time%: the time through it with no best yet
+  sections:
+    faster: "<gray>S%section% <green>-%gap%"
+    slower: "<gray>S%section% <red>+%gap%"
+    even: "<gray>S%section% <yellow>±%gap%"
+    first: "<gray>S%section% <white>%time%"
+    unclean: "<gray>S%section% <dark_gray>—"
+    riding: "<gray>S%section% <yellow>…"
+    upcoming: "<dark_gray>S%section%"
 king:
   # At the start, to the King's team. %king%: the King
   chosen: "%prefix%<gold>%king% <gray>is your King! Keep them alive: <white>while the King lives, you come back."

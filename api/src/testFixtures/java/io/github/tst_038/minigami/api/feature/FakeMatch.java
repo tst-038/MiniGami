@@ -85,6 +85,8 @@ public final class FakeMatch implements MatchContext {
     public final Map<String, Function<UUID, List<Component>>> lines = new HashMap<>();
     /** The HUD texts shown by name, each per viewer: what {@link #showText} was given. */
     public final Map<String, Function<UUID, Component>> shownTexts = new HashMap<>();
+    /** The stats each player has on the match's course, for {@link #courseStats}. */
+    public final Map<UUID, Map<Stat, Long>> courseStats = new HashMap<>();
     /** How often {@link #endPhase} was called. */
     public int phaseEnds;
     private final Map<Class<?>, Consumer<Event>> handlers = new HashMap<>();
@@ -275,6 +277,40 @@ public final class FakeMatch implements MatchContext {
     @Override
     public void showLines(String name, Function<UUID, List<Component>> lines) {
         this.lines.put(name, lines);
+    }
+
+    /** The lines {@link #showLines} was given for this name, as this viewer sees them; none if nothing was shown. */
+    public List<Component> shownLines(String name, UUID viewer) {
+        var shown = lines.get(name);
+        return shown == null ? List.of() : shown.apply(viewer);
+    }
+
+    @Override
+    public CompletableFuture<Map<UUID, Map<Stat, Long>>> courseStats(Collection<UUID> ids, Collection<Stat> stats) {
+        var wanted = new HashSet<String>();
+        for (var stat : stats) {
+            if (stat.scope() != Stat.Scope.COURSE) {
+                throw new IllegalArgumentException(stat + " is not kept per course");
+            }
+            wanted.add(stat.id());
+        }
+        var amounts = new HashMap<UUID, Map<Stat, Long>>();
+        for (var id : ids) {
+            var kept = courseStats.get(id);
+            if (kept == null) {
+                continue;
+            }
+            var byStat = new HashMap<Stat, Long>();
+            kept.forEach((stat, amount) -> {
+                if (wanted.contains(stat.id())) {
+                    byStat.put(stat, amount);
+                }
+            });
+            if (!byStat.isEmpty()) {
+                amounts.put(id, Map.copyOf(byStat));
+            }
+        }
+        return CompletableFuture.completedFuture(Map.copyOf(amounts));
     }
 
     @Override

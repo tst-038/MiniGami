@@ -5,6 +5,7 @@ import io.github.tst_038.minigami.api.feature.Feature;
 import io.github.tst_038.minigami.api.feature.MatchContext;
 import io.github.tst_038.minigami.api.region.Region;
 import io.github.tst_038.minigami.core.diagnosis.Diagnosis;
+import io.github.tst_038.minigami.core.roster.Participant;
 import io.github.tst_038.minigami.core.stat.Stat;
 import java.util.List;
 import java.util.Optional;
@@ -63,6 +64,7 @@ final class Laps implements Feature {
         // Whole seconds: the HUD refreshes every 5 ticks, which would make tenths skip.
         context.showText("race-time", id -> clock(context, id, racer -> racer.progress().raceTicks(context.clock().elapsedTicks())));
         context.showText("lap-time", id -> clock(context, id, racer -> racer.progress().lapTicks(context.clock().elapsedTicks())));
+        context.showLines("sections", id -> sectionLines(context, id));
         if (run.settings().liveBar()) {
             context.scope().register(context.clock().repeat(BAR_TICKS, () -> bar(context)));
         }
@@ -146,6 +148,7 @@ final class Laps implements Feature {
             case Progress.Pass.Lap lap -> {
                 var gap = passed(context, player, racer);
                 lapped(context, id, lap.lapTicks());
+                run.sectionTimes().lapBegun(id);
                 context.messages().send(player, lapsText("race.lap"), Formatter.number("lap", lap.lap()), laps(),
                         time(lap.lapTicks()), gap);
                 announceLap(context, player, lap);
@@ -214,9 +217,34 @@ final class Laps implements Feature {
 
     /** Keeps the time through the section if it is the racer's fastest there and they rode it cleanly. */
     private void rode(MatchContext context, UUID id, Racer racer, Progress.Section section) {
-        if (racer.rodeCleanly(section)) {
+        boolean clean = racer.rodeCleanly(section);
+        run.sectionTimes().rode(id, section.number(), section.ticks() * MILLIS_PER_TICK, clean);
+        if (clean) {
             context.count(id, Race.SECTIONS.member(section.number()), section.ticks() * MILLIS_PER_TICK);
         }
+    }
+
+    /** The sidebar lines of {@code %sections%}: every section of this lap, compared with the racer's best for it. */
+    private List<Component> sectionLines(MatchContext context, UUID id) {
+        if (context.roster().find(id).filter(Participant::isAlive).isEmpty()) {
+            return List.of();
+        }
+        return run.racer(id).map(racer -> run.sectionTimes().lap(id, racer.progress().nextGate() + 1).stream()
+                .map(entry -> sectionLine(context, entry)).toList()).orElse(List.of());
+    }
+
+    private static Component sectionLine(MatchContext context, SectionTimes.Entry entry) {
+        var section = Formatter.number("section", entry.section());
+        return switch (entry) {
+            case SectionTimes.Gap gap -> context.messages().render(gap.gapMillis() < 0 ? "race.sections.faster"
+                    : gap.gapMillis() > 0 ? "race.sections.slower" : "race.sections.even",
+                    section, Placeholder.unparsed("gap", millis(Math.abs(gap.gapMillis()))));
+            case SectionTimes.First first -> context.messages().render("race.sections.first", section,
+                    Placeholder.unparsed("time", millis(first.millis())));
+            case SectionTimes.Unclean unclean -> context.messages().render("race.sections.unclean", section);
+            case SectionTimes.Riding riding -> context.messages().render("race.sections.riding", section);
+            case SectionTimes.Upcoming upcoming -> context.messages().render("race.sections.upcoming", section);
+        };
     }
 
     /** Tells everyone else of the lap the racer begins, as the announcements of the game say. */
