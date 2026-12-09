@@ -10,13 +10,15 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 
 /**
- * Racers go as often as they like until the time ({@code play-seconds}) is up, each run starting over from where they
- * started, and the fastest run wins. Finishing doesn't end anything, so a racer who had a bad run simply goes again.
+ * Racers go as often as they like until the time ({@code play-seconds}) is up or they have used the attempts they get,
+ * each run starting over from where they started, and the fastest run wins. Finishing doesn't end anything, so a racer
+ * who had a bad run simply goes again while attempts are left; one who has used them all stays where they are.
  */
 final class TimeTrial implements RaceMode {
 
     private final RaceRun run;
-    private final FastestRuns fastest = new FastestRuns();
+    private final Attempts attempts;
+    private final FastestRuns fastest;
 
     TimeTrial(RaceRun run) {
         this.run = run;
@@ -24,13 +26,14 @@ final class TimeTrial implements RaceMode {
 
     @Override
     public List<Feature> features() {
-        return List.of();
+        return List.of(new TimeTrialHud(run, attempts, fastest));
     }
 
-    /** Keeps the run if it is the racer's fastest, tells them how it went and everyone when it is the fastest of all, and starts them over. */
+    /** Keeps the run if it is the racer's fastest, tells them how it went and everyone when it is the fastest of all, and starts them over while attempts are left. */
     @Override
     public void finished(MatchContext context, Player player, long raceTicks) {
         var id = player.getUniqueId();
+        long now = context.clock().elapsedTicks();
         long millis = raceTicks * Laps.MILLIS_PER_TICK;
         if (fastest.record(id, millis) && fastest.leads(millis)) {
             context.messages().send(context.audience(), "race.fastest-run", Placeholder.component("player", context.playerName(player)),
