@@ -65,6 +65,7 @@ loader, and the game does not load until it is fixed.
 | `laps` | `1` | whole number 1–100, or `infinite` | How many times round the course. `infinite` works only in `elimination`; an elimination race with a number needs 2 or more. |
 | `attempts` | `infinite` | whole number 1–100, or `infinite` | Time trial only: how many finished runs each racer gets to set their fastest. After their last one they stay where they are and keep their fastest; `infinite` lets them go as often as fit in `play-seconds`. |
 | `eliminate-per-lap` | `1` | whole number 1–100 | Elimination only: how many of the last racers are out each time the leader completes a lap. At least one racer always stays in. |
+| `regroup` | `false` | `true`, `false` | Elimination only: after racers are put out, everyone still racing goes back to their own start spot and begins the next lap together. Their race order and lap go back to the leader's, their lap time starts over and their race time keeps going, and the run no longer counts as a whole one for a personal best; fastest laps and section times still count. There is no freeze or countdown. |
 | `play-seconds` | `600` | whole number 30–86400 | The most the race lasts, in seconds. Time up places the racers by how far they got, or by fastest run in a time trial. |
 | `finish-seconds` | `60` | whole number 0–3600 | Once the first racer finishes, how long the others have left. `0` waits for everyone, or for `play-seconds`. A race and an elimination have a finish line; a time trial runs until `play-seconds` and ignores this. |
 | `vehicles` | `[]` | any of `oak-boat`, `spruce-boat`, `birch-boat`, `jungle-boat`, `acacia-boat`, `dark-oak-boat`, `mangrove-boat`, `cherry-boat`, `pale-oak-boat`, `poplar-boat`, `bamboo-raft`; `[]` for none | What racers ride. Each racer is given one of these picked at random, which they cannot leave until the race is over; a racer who comes back after quitting may get another. List a single one for every racer to have the same. `[]` runs, or flies with what the kit gives. `vehicle` is the old name for this key: `vehicle: boat` still reads as `[oak-boat]` and `vehicle: none` as `[]`, with a warning until the next minor release, after which it is refused. |
@@ -76,9 +77,10 @@ loader, and the game does not load until it is fixed.
 | `announce` | `[lead, final-lap, finish]` | any of `lead`, `final-lap`, `laps`, `finish`; `[]` for none | What everyone in the match is told about the racers. See [Race announcements and standings](#race-announcements-and-standings). |
 | `standings-lines` | `5` | whole number 1–15 | The most racers `%standings%` lists. The viewer's own line is always among them; a sidebar shows at most 15 lines in all. |
 
-The three combinations the loader rejects are `laps: infinite` outside an elimination race ("only an elimination race
-can have infinite laps"), an elimination race with fewer than 2 laps ("it needs 2 laps or more, or infinite"), and a
-number of `attempts` outside a time trial ("only a time trial has attempts").
+The four combinations the loader rejects are `laps: infinite` outside an elimination race ("only an elimination race
+can have infinite laps"), an elimination race with fewer than 2 laps ("it needs 2 laps or more, or infinite"), a
+number of `attempts` outside a time trial ("only a time trial has attempts"), and `regroup: true` outside an elimination
+race ("only an elimination race regroups").
 
 `/mga gametype race info` lists these in game; change one of a game with `/mga game <game> set <key> <value>`, or one of
 its variants with `/mga game <game> variant <variant> set <key> <value>`. Keys every game type shares, such as
@@ -99,6 +101,13 @@ whoever finished first. With `laps: infinite` it goes on until one racer is left
 be 2 or more, because the race also ends when its laps are done. Everyone hears `race.eliminated` for each racer put out,
 and racers who are out come last in `%standings%` and the placings. If `play-seconds` runs out first, whoever got furthest
 wins. Eliminated racers keep watching.
+
+With `regroup: true`, everyone still racing after an elimination goes back to their own start spot for the next lap
+(`race.regrouped`), as if they had all just completed the lap the leader did: their laps and race order go back to the
+leader's, so they share a place until the next gate, their lap time starts over while their race time keeps going, and
+there is no freeze or countdown. The run from a regroup is no whole run of the course, so it never becomes a personal
+best or a `best-time`, though its fastest lap and clean section times still count. A racer who is offline is regrouped
+too and put at their start when they come back.
 
 **`time-trial`** lets racers go as often as they like until `play-seconds` is up, or until they have finished the
 `attempts` they get. Every finish tells the racer their run time, their fastest run and the place that puts them in and
@@ -276,6 +285,8 @@ variants:
     laps: infinite
     # How many of the last racers are out every time the leader completes a lap. At least one always stays in.
     eliminate-per-lap: 1
+    # Put everyone still in back on the grid for the next lap after every elimination.
+    # regroup: true
   time-trial:
     # Ten minutes to set the fastest time: every finish starts you over from the start, and your fastest run counts.
     name: "<aqua>Boat Race <gray>(Time Trial)"
@@ -348,6 +359,8 @@ variants:
     laps: infinite
     # How many of the last racers are out every time the leader completes a lap. At least one always stays in.
     eliminate-per-lap: 1
+    # Put everyone still in back on the grid for the next lap after every elimination.
+    # regroup: true
   time-trial:
     # Five minutes to set the fastest flight: every finish starts you over from the start, and your fastest run counts.
     name: "<light_purple>Elytra Race <gray>(Time Trial)"
@@ -428,6 +441,7 @@ Every key is changed in game with `/mga messages set <key> <text>`, such as `rac
 | `final-lap` | Everyone else when a racer begins the last lap (`final-lap` announcement). |
 | `lead`, `lead-infinite` | Everyone when a racer keeps the lead (`lead` announcement). |
 | `eliminated` | Everyone for each racer put out in an elimination race. |
+| `regrouped` | Everyone after an elimination puts everyone still in back on the grid (`regroup`), with the lap they all begin. |
 | `run-done`, `run-done-last`, `attempts-left`, `attempts-used`, `fastest-run` | A time-trial run and its result, the same on the last attempt, how many attempts are left, that they are used up, and everyone when a run is the fastest so far. |
 | `missed`, `sent-back` | Action bars when a racer skipped too many checkpoints, or was put back. |
 | `reset-item` | The name of the item `reset-item` hands out. |

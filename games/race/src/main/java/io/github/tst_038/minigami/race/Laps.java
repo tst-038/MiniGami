@@ -24,7 +24,7 @@ import org.bukkit.event.player.PlayerTeleportEvent;
  * and a finish lead to, and how racers stand, is up to the kind of race ({@link RaceMode}).
  *
  * <p>Every gate that counted is a split of the racer's run, compared with the same split of their best run on the course
- * as they pass it. A finished run is offered as their new best.
+ * as they pass it. A finished run that went the whole course is offered as their new best; one begun from a regroup is not.
  *
  * <p>Track points between the gates only tell where racers are in the race order ({@link TrackPosition}); nothing else
  * counts them.
@@ -153,14 +153,16 @@ final class Laps implements Feature {
                         time(lap.lapTicks()), gap);
                 announceLap(context, player, lap);
                 mode.lapped(context, player, lap.lap());
-                // The lap may have ended the race.
-                yield !context.scope().isClosed();
+                // The race may have ended, and the racer may have been regrouped, which makes this one no longer theirs.
+                yield !context.scope().isClosed() && run.racer(id).orElse(null) == racer;
             }
             case Progress.Pass.Finished finished -> {
                 var gap = passed(context, player, racer);
                 lapped(context, id, finished.lapTicks());
                 context.count(id, Race.FINISHES);
-                context.count(id, Race.BEST_TIME, finished.raceTicks() * MILLIS_PER_TICK);
+                if (racer.wholeRun()) {
+                    context.count(id, Race.BEST_TIME, finished.raceTicks() * MILLIS_PER_TICK);
+                }
                 finishRun(context, player, racer, finished.raceTicks(), gap);
                 mode.finished(context, player, finished.raceTicks());
                 yield false;
@@ -207,8 +209,11 @@ final class Laps implements Feature {
         return run.racer(viewer).map(racer -> Component.text(seconds(ticks.applyAsLong(racer)))).orElse(Component.empty());
     }
 
-    /** Offers the finished run as the racer's best on the course, and tells them when it is a personal best. */
+    /** Offers the finished run as the racer's best on the course, and tells them when it is a personal best; not for a run begun from a regroup. */
     private void finishRun(MatchContext context, Player player, Racer racer, long raceTicks, TagResolver gap) {
+        if (!racer.wholeRun()) {
+            return;
+        }
         context.offerRun(player.getUniqueId(), racer.splits().run());
         if (racer.splits().personalBest()) {
             context.messages().send(player, "race.personal-best", time(raceTicks), gap);

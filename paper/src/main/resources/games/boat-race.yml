@@ -57,6 +57,8 @@ variants:
     laps: infinite
     # How many of the last racers are out every time the leader completes a lap. At least one always stays in.
     eliminate-per-lap: 1
+    # Put everyone still in back on the grid for the next lap after every elimination.
+    # regroup: true
   time-trial:
     # Ten minutes to set the fastest time: every finish starts you over from the start, and your fastest run counts.
     name: "<aqua>Boat Race <gray>(Time Trial)"

@@ -316,6 +316,8 @@ race:
   closing: "%prefix%<yellow>The others have <white>%seconds%</white> seconds to finish!"
   # Elimination race, to everyone for each racer who is out when the leader completes a lap. %player%: who is out, %lap%: the lap done
   eliminated: "%prefix%%player% <red>was last when the leader finished lap %lap% and is out!"
+  # Elimination race with regroup, to everyone after racers are out and everyone still in goes back to the grid. %lap%: the lap they all begin
+  regrouped: "%prefix%<gray>Everyone still in is back on the grid for <white>lap %lap%</white>!"
   # Time trial, to the racer after every run, as they start over. %time%: this run, %best%: their fastest, %place%: where that puts them
   run-done: "%prefix%<gray>Run in <white>%time%</white>, fastest <gold>%best%</gold>, place <white>#%place%</white>. <green>Go again!"
   # Time trial, to the racer after their last allowed run, instead of run-done. %time%: this run, %best%: their fastest, %place%: where that puts them

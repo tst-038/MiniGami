@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -104,6 +105,29 @@ final class RaceRun {
             sectionTimes.lapBegun(player.getUniqueId());
             put(player, next.checkpoint());
         });
+    }
+
+    /**
+     * Puts everyone still racing back at their start for another lap, as the leader completing {@code lapsDone} laps does: on
+     * their own start spot with their lap time begun again, their race time still going, as far along the race order as the
+     * leader and without a whole run of the course to offer as their best. Racers who are offline are regrouped too, and put
+     * at their start when they come back.
+     */
+    void regroup(MatchContext context, int lapsDone) {
+        long now = context.clock().elapsedTicks();
+        // One point for all of them at the start of the lap: they share a place, and their gaps read 0, until the next gate.
+        long order = reached();
+        for (var id : ids()) {
+            var alive = context.roster().find(id).filter(Participant::isAlive).isPresent();
+            racing(id).filter(racer -> alive).ifPresent(racer -> {
+                var next = racer.regroup(racer.progress().regrouped(lapsDone, now),
+                        new TrackPoints(lapsDone * course.gates().size(), order, now));
+                racers.put(id, next);
+                sectionTimes.lapBegun(id);
+                context.player(id).ifPresent(player -> put(player, next.checkpoint()));
+            });
+        }
+        context.messages().send(context.audience(), "race.regrouped", Formatter.number("lap", lapsDone + 1));
     }
 
     /** Shows a one-off action bar to the racer, and keeps the live bar from replacing it for {@link #FLASH_TICKS}. */

@@ -13,7 +13,9 @@ final class Racer {
     private final Progress progress;
     private final Splits splits;
     private final SpeedMeter speed = new SpeedMeter();
-    private final TrackPoints trackPoints = new TrackPoints();
+    private final TrackPoints trackPoints;
+    /** Whether this run is a whole one of the course, which may be the racer's best; not one begun from a regroup. */
+    private final boolean wholeRun;
     private final Location start;
     private Location checkpoint;
     private Optional<Point> last = Optional.empty();
@@ -26,23 +28,38 @@ final class Racer {
 
     /** @param start where they started, which is where they go back to until they pass a checkpoint */
     Racer(Progress progress, Location start) {
-        this(progress, start, new Splits(progress.allPoints()));
+        this(progress, start, new Splits(progress.allPoints()), new TrackPoints(), true);
     }
 
-    private Racer(Progress progress, Location start, Splits splits) {
+    private Racer(Progress progress, Location start, Splits splits, TrackPoints trackPoints, boolean wholeRun) {
         this.progress = progress;
         this.splits = splits;
+        this.trackPoints = trackPoints;
+        this.wholeRun = wholeRun;
         this.start = start.clone();
         this.checkpoint = start.clone();
     }
 
     /** The racer on their next run, from where they started this one, with its splits compared with the fastest they had. */
     Racer startOver(Progress progress) {
-        return new Racer(progress, start, splits.next());
+        return new Racer(progress, start, splits.next(), new TrackPoints(), true);
+    }
+
+    /**
+     * The racer back at the start of the lap after a regroup, where they can be put again, with the race order this puts them
+     * at and a run that is no whole one of the course, so it is never their best.
+     */
+    Racer regroup(Progress progress, TrackPoints trackPoints) {
+        return new Racer(progress, start, Splits.unranked(), trackPoints, false);
     }
 
     Progress progress() {
         return progress;
+    }
+
+    /** Whether the run is a whole one of the course, which can be the racer's best; a run begun from a regroup is not. */
+    boolean wholeRun() {
+        return wholeRun;
     }
 
     Splits splits() {

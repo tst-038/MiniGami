@@ -30,6 +30,27 @@ final class TrackPoints {
     private long reached = TrackPosition.NEVER;
     private long reachedGate = TrackPosition.NEVER;
 
+    /**
+     * Track points of a racer who passed nothing yet.
+     */
+    TrackPoints() {
+    }
+
+    /**
+     * Where a racer is put back at the start of a lap after a regroup: as many gates passed as the leader had, none of this
+     * lap's track points, and the point they are at reached on {@code tick}, the same for everyone regrouped, so they share a
+     * place and their gaps read 0 until the next gate. {@code order} as for {@link #gate}.
+     */
+    TrackPoints(int gates, long order, long tick) {
+        if (gates < 0) {
+            throw new IllegalArgumentException("A racer can't have passed a negative number of gates");
+        }
+        this.gates = gates;
+        this.reached = order;
+        this.reachedGate = order;
+        this.reaches.add(new Reach(gates, 0, tick));
+    }
+
     /** They passed a gate that counted on tick {@code tick}; {@code order} is when, as {@link TrackPosition#reached} counts it. */
     void gate(long order, long tick) {
         gates++;
