@@ -24,6 +24,12 @@ class EliminationTest {
         return new Elimination(race.run);
     }
 
+    /** Moves the racer on the next tick, from where they are to this x, the way a racer drives along the course. */
+    private static void drive(RaceFixture race, RaceFixture.Racer racer, double x) {
+        racer.at().setX(x);
+        race.match.tick(1);
+    }
+
     private static Set<UUID> inRace(RaceFixture race) {
         return race.match.roster.alive().stream().map(Participant::id).collect(Collectors.toSet());
     }
@@ -110,6 +116,44 @@ class EliminationTest {
 
         assertEquals(ids(race, 0, 1, 3), inRace(race));
         assertEquals(List.of("c out in lap 1"), announced(race));
+    }
+
+    @Test
+    void afterAnEliminationTheSurvivorsGoBackToTheirStartOnTheLeadersLapTogether() throws Exception {
+        var race = four("mode: elimination\nlaps: 3\nregroup: true\n");
+
+        start(race).lapped(race.match, race.racers.get(0).player(), 1);
+
+        assertEquals(ids(race, 0, 1, 2), inRace(race));
+        assertEquals(List.of("d out in lap 1", "Regroup lap 2"), announced(race));
+        for (int index : new int[] {0, 1, 2}) {
+            var id = race.racers.get(index).id();
+            var racer = race.run.racer(id).orElseThrow();
+            assertEquals(2, racer.progress().points(), "as many gates as the leader had");
+            assertEquals(2, racer.progress().lap(), "the lap the leader began");
+            assertEquals(1, race.run.place(id), "a place shared until the next gate");
+            assertEquals(-5, race.racers.get(index).teleports().getLast().getX(), "put on their own start spot");
+        }
+    }
+
+    @Test
+    void theRegroupedLeadersLaterFinishIsNotOfferedAsABestRun() throws Exception {
+        var race = new RaceFixture("mode: elimination\nlaps: 3\nregroup: true\n", "a", "b", "c");
+        new Laps(race.run, new Elimination(race.run)).enable(race.match);
+        var leader = race.racers.get(0);
+
+        drive(race, leader, -5);
+        drive(race, leader, 10.5);
+        drive(race, leader, -3);
+        drive(race, leader, -3);
+        drive(race, leader, 10.5);
+        drive(race, leader, -3);
+        drive(race, leader, 10.5);
+        drive(race, leader, -3);
+
+        assertEquals(1, race.match.stats.of(leader.id(), Race.FINISHES));
+        assertEquals(0, race.match.stats.of(leader.id(), Race.BEST_TIME));
+        assertEquals(List.of(), race.match.offeredRuns);
     }
 
     @Test

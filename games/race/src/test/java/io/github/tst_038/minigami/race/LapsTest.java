@@ -3,6 +3,7 @@ package io.github.tst_038.minigami.race;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
+import java.util.Map;
 import org.bukkit.Location;
 import org.junit.jupiter.api.Test;
 
@@ -87,6 +88,71 @@ class LapsTest {
 
     private static List<String> bars(RaceFixture.Racer racer) {
         return racer.bars().stream().map(RaceFixture::plain).toList();
+    }
+
+    private static List<String> lines(RaceFixture race, int racer) {
+        return race.match.shownLines("sections", race.racers.get(racer).id()).stream().map(RaceFixture::plain).toList();
+    }
+
+    @Test
+    void theSectionLinesCompareWithTheStoredBestAndShowTheNextSectionRiding() throws Exception {
+        var race = new RaceFixture("laps: 3\n", Map.of(1, 500L), "a");
+        enable(race);
+        var racer = race.racers.get(0);
+
+        assertEquals(List.of("S1 ...", "S2"), lines(race, 0));
+        drive(race, racer, -5);
+        drive(race, racer, 10.5);
+
+        assertEquals(List.of("S1 -0:00.400", "S2 ..."), lines(race, 0));
+    }
+
+    @Test
+    void theSectionLinesShowTheTimeOfASectionWithoutAStoredBest() throws Exception {
+        var race = new RaceFixture("laps: 3\n", "a");
+        enable(race);
+        var racer = race.racers.get(0);
+
+        drive(race, racer, -5);
+        drive(race, racer, 10.5);
+
+        assertEquals(List.of("S1 0:00.100", "S2 ..."), lines(race, 0));
+    }
+
+    @Test
+    void aSectionSentBackMidRideShowsUnclean() throws Exception {
+        var race = new RaceFixture("laps: 3\n", Map.of(1, 500L), "a");
+        enable(race);
+        var racer = race.racers.get(0);
+        drive(race, racer, -5);
+
+        race.run.sendBack(racer.player(), race.match.clock.elapsedTicks());
+
+        assertEquals(List.of("S1 x", "S2"), lines(race, 0));
+    }
+
+    @Test
+    void theLastSectionsGapStaysUntilTheNextLapIsRiddenThenTheLinesReset() throws Exception {
+        var race = new RaceFixture("laps: 3\n", Map.of(1, 500L, 2, 500L), "a");
+        enable(race);
+        var racer = race.racers.get(0);
+        drive(race, racer, -5);
+        drive(race, racer, 10.5);
+        drive(race, racer, -3);
+
+        assertEquals(List.of("S1 -0:00.400", "S2 -0:00.450"), lines(race, 0), "the finished lap, its last section included, stays shown");
+        drive(race, racer, 10.5);
+
+        assertEquals(List.of("S1 -0:00.050", "S2 ..."), lines(race, 0), "the first section of the new lap resets the lines");
+    }
+
+    @Test
+    void aRacerWhoIsOutGetsNoSectionLines() throws Exception {
+        var race = new RaceFixture("mode: elimination\nlaps: 2\n", "a", "b", "c");
+        enable(race);
+        race.match.eliminate(race.racers.get(1).player());
+
+        assertEquals(List.of(), lines(race, 1));
     }
 
     @Test

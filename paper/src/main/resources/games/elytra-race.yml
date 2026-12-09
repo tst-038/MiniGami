@@ -54,6 +54,8 @@ variants:
     laps: infinite
     # How many of the last racers are out every time the leader completes a lap. At least one always stays in.
     eliminate-per-lap: 1
+    # Put everyone still in back on the grid for the next lap after every elimination.
+    # regroup: true
     hud:
       sidebar:
         racing:
@@ -67,10 +69,15 @@ variants:
     name: "<light_purple>Elytra Race <gray>(Time Trial)"
     mode: time-trial
     min-players: 1
+    # How many finished runs each racer gets to set their fastest; infinite, as many as fit in play-seconds.
+    # attempts: 3
     hud:
       sidebar:
         racing:
           - ""
           - "<gray>Time: <yellow>%time%"
+          - "<gray>Attempt: %attempt%"
+          - "<gray>Best: %best-time%"
           - "<gray>Checkpoint: %checkpoint%"
           - "<gray>Place: %place%"
+          - "%sections%"

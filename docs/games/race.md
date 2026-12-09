@@ -6,7 +6,8 @@ Skipping checkpoints, using the reset item, landing (`reset-on-landing`) or fall
 last checkpoint they passed, boat and all. The winner depends on `mode`: in `race` the first over the finish wins and the
 others are placed by how far they got; in `elimination` the last racers are out every time the leader completes a lap; in
 `time-trial` the fastest run before the time is up wins. When `play-seconds` runs out, whoever got furthest wins a race or
-an elimination, and the fastest run wins a time trial; racers as far along, or with the same fastest time, share a place.
+an elimination, and the fastest run wins a time trial; racers as far along share a place, and an equally fast time-trial
+run set earlier ranks ahead.
 
 Every racer's best run on a course is kept with its split times: at each checkpoint and lap they are told how far ahead
 (green) or behind (red) their personal best they are, and finishing faster tells them it is a new personal best. While
@@ -50,7 +51,7 @@ finish.
 | Phase | Length | Game mode | What happens |
 |---|---|---|---|
 | waiting | until the start countdown ends | unchanged | Players wait where the game puts them; `waiting: arena` or `lobby` decides where. |
-| racing | `play-seconds`, default 600 s | adventure | The course is laid out, racers line up at the spawns, each racer is handed a vehicle from `vehicles`, and the race runs. In `race` and `elimination` it also ends when everyone still in finished, or `finish-seconds` after the first finish; an infinite elimination ends when one racer is left. |
+| racing | `play-seconds`, default 600 s | adventure | The course is laid out, racers line up at the spawns, each racer is handed a vehicle from `vehicles`, and the race runs. In `race` and `elimination` it also ends when everyone still in finished, or `finish-seconds` after the first finish; an infinite elimination ends when one racer is left, and a time trial with `attempts` set when every racer still in has used them. |
 | ending | 10 s (`ending-seconds` changes it) | adventure | The winner is announced and the match closes. |
 
 ## Settings
@@ -62,7 +63,9 @@ loader, and the game does not load until it is fixed.
 |---|---|---|---|
 | `mode` | `race` | `race`, `elimination`, `time-trial` | The kind of race and how it is won. See [Modes](#modes). |
 | `laps` | `1` | whole number 1–100, or `infinite` | How many times round the course. `infinite` works only in `elimination`; an elimination race with a number needs 2 or more. |
+| `attempts` | `infinite` | whole number 1–100, or `infinite` | Time trial only: how many finished runs each racer gets to set their fastest. After their last one they stay where they are and keep their fastest; `infinite` lets them go as often as fit in `play-seconds`. |
 | `eliminate-per-lap` | `1` | whole number 1–100 | Elimination only: how many of the last racers are out each time the leader completes a lap. At least one racer always stays in. |
+| `regroup` | `false` | `true`, `false` | Elimination only: after racers are put out, everyone still racing goes back to their own start spot and begins the next lap together. Their race order and lap go back to the leader's, their lap time starts over and their race time keeps going, and the run no longer counts as a whole one for a personal best; fastest laps and section times still count. There is no freeze or countdown. |
 | `play-seconds` | `600` | whole number 30–86400 | The most the race lasts, in seconds. Time up places the racers by how far they got, or by fastest run in a time trial. |
 | `finish-seconds` | `60` | whole number 0–3600 | Once the first racer finishes, how long the others have left. `0` waits for everyone, or for `play-seconds`. A race and an elimination have a finish line; a time trial runs until `play-seconds` and ignores this. |
 | `vehicles` | `[]` | any of `oak-boat`, `spruce-boat`, `birch-boat`, `jungle-boat`, `acacia-boat`, `dark-oak-boat`, `mangrove-boat`, `cherry-boat`, `pale-oak-boat`, `poplar-boat`, `bamboo-raft`; `[]` for none | What racers ride. Each racer is given one of these picked at random, which they cannot leave until the race is over; a racer who comes back after quitting may get another. List a single one for every racer to have the same. `[]` runs, or flies with what the kit gives. `vehicle` is the old name for this key: `vehicle: boat` still reads as `[oak-boat]` and `vehicle: none` as `[]`, with a warning until the next minor release, after which it is refused. |
@@ -74,8 +77,10 @@ loader, and the game does not load until it is fixed.
 | `announce` | `[lead, final-lap, finish]` | any of `lead`, `final-lap`, `laps`, `finish`; `[]` for none | What everyone in the match is told about the racers. See [Race announcements and standings](#race-announcements-and-standings). |
 | `standings-lines` | `5` | whole number 1–15 | The most racers `%standings%` lists. The viewer's own line is always among them; a sidebar shows at most 15 lines in all. |
 
-The two combinations the loader rejects are `laps: infinite` outside an elimination race ("only an elimination race can
-have infinite laps") and an elimination race with fewer than 2 laps ("it needs 2 laps or more, or infinite").
+The four combinations the loader rejects are `laps: infinite` outside an elimination race ("only an elimination race
+can have infinite laps"), an elimination race with fewer than 2 laps ("it needs 2 laps or more, or infinite"), a
+number of `attempts` outside a time trial ("only a time trial has attempts"), and `regroup: true` outside an elimination
+race ("only an elimination race regroups").
 
 `/mga gametype race info` lists these in game; change one of a game with `/mga game <game> set <key> <value>`, or one of
 its variants with `/mga game <game> variant <variant> set <key> <value>`. Keys every game type shares, such as
@@ -97,12 +102,22 @@ be 2 or more, because the race also ends when its laps are done. Everyone hears 
 and racers who are out come last in `%standings%` and the placings. If `play-seconds` runs out first, whoever got furthest
 wins. Eliminated racers keep watching.
 
-**`time-trial`** lets racers go as often as they like until `play-seconds` is up. Finishing does not end anything: each
-finish tells the racer their run time, their fastest run and the place that puts them in, then starts them over from where
-they started, and their fastest run counts. Everyone is told when a run is the fastest of all so far
-(`race.fastest-run`). There are no standings and no lead announcement in a time trial, where each racer rides their own
-runs; `%place%` is the place by fastest run. Racers with the same fastest time share a place, and racers without a finished
-run place after everyone with one.
+With `regroup: true`, everyone still racing after an elimination goes back to their own start spot for the next lap
+(`race.regrouped`), as if they had all just completed the lap the leader did: their laps and race order go back to the
+leader's, so they share a place until the next gate, their lap time starts over while their race time keeps going, and
+there is no freeze or countdown. The run from a regroup is no whole run of the course, so it never becomes a personal
+best or a `best-time`, though its fastest lap and clean section times still count. A racer who is offline is regrouped
+too and put at their start when they come back.
+
+**`time-trial`** lets racers go as often as they like until `play-seconds` is up, or until they have finished the
+`attempts` they get. Every finish tells the racer their run time, their fastest run and the place that puts them in and
+starts them over from where they started; with `attempts` set it also says how many they have left
+(`race.attempts-left`). On their last attempt they get `race.run-done-last` instead, then `race.attempts-used`, and they
+stay where they are with their vehicle taken away. Everyone is told when a run is the fastest of all so far
+(`race.fastest-run`). The phase ends when every racer still in the match is done, or `play-seconds` runs out. There are no
+standings and no lead announcement in a time trial, where each racer rides their own runs; `%place%` is the place by
+fastest run. An equally fast run set earlier ranks ahead, and racers who set the same time on the same tick share a
+place; racers without a finished run place after everyone with one.
 
 `laps` applies to all three modes: `1` is a course from the start to the finish, and each later lap ends by crossing
 `finish` again. A racer starting behind the line crosses `finish` before the first checkpoint, which is ignored rather
@@ -190,6 +205,20 @@ Finish closes: 0:48
 5. Jo out
 ```
 
+`%sections%` on a sidebar line of its own lists every section of the lap the viewer is riding, one line each, against
+their all-time best for that section on this course: the saved `section-<n>` stats. Green `-` is faster than that best,
+red `+` slower and yellow `±` exactly as fast; a section without a best yet shows its time once ridden, `—` means it was
+not ridden cleanly (sent back, teleported, died or rejoined during it, so it is not compared and does not change the
+best), `…` is the one being ridden and a plain `S<n>` is not reached yet. A clean section ridden earlier in the match
+becomes the best for the sections after it, so a later lap or run compares with it too. In a multi-lap race the first lap
+starts from the grid, so its section 1 is a standing start and usually reads red against flying laps; the saved stat
+already mixes the two and keeps the lowest. In a time trial every run starts from the same line, so its sections compare
+like with like. The lines of the lap just ended, including its last section's gap, stay visible between the laps of a
+race and the runs of a time trial, until the first section of the next lap is ridden; a racer who finished keeps their
+last lap's lines, and spectators or racers who are out get none. The sidebar
+limit of 15 lines applies to the sections as well as to `%standings%`, so leave room for a course with many of them.
+`boat-race.yml` and `elytra-race.yml` show it in their time-trial variants.
+
 A time trial has no standings: racers there each ride their own runs, and `%place%` is their fastest.
 
 ## Examples
@@ -256,12 +285,16 @@ variants:
     laps: infinite
     # How many of the last racers are out every time the leader completes a lap. At least one always stays in.
     eliminate-per-lap: 1
+    # Put everyone still in back on the grid for the next lap after every elimination.
+    # regroup: true
   time-trial:
     # Ten minutes to set the fastest time: every finish starts you over from the start, and your fastest run counts.
     name: "<aqua>Boat Race <gray>(Time Trial)"
     mode: time-trial
     min-players: 1
     laps: 1
+    # How many finished runs each racer gets to set their fastest; infinite, as many as fit in play-seconds.
+    # attempts: 3
 ```
 
 The `elimination` variant turns the boat race into last-one-standing on infinite laps, and the `time-trial` variant lets
@@ -326,11 +359,15 @@ variants:
     laps: infinite
     # How many of the last racers are out every time the leader completes a lap. At least one always stays in.
     eliminate-per-lap: 1
+    # Put everyone still in back on the grid for the next lap after every elimination.
+    # regroup: true
   time-trial:
     # Five minutes to set the fastest flight: every finish starts you over from the start, and your fastest run counts.
     name: "<light_purple>Elytra Race <gray>(Time Trial)"
     mode: time-trial
     min-players: 1
+    # How many finished runs each racer gets to set their fastest; infinite, as many as fit in play-seconds.
+    # attempts: 3
 ```
 
 The `elimination` and `time-trial` variants repeat the boat race's, with this course's name and sidebar; the base game
@@ -362,15 +399,18 @@ These values work in the game's sidebar and boss bar:
 | `%lap%` | The lap the racer is on, such as `2/3` (`race.hud-lap`), or just `2` with infinite laps (`race.hud-lap-infinite`). |
 | `%checkpoint%` | The checkpoints they passed this lap out of a lap's, such as `1/4` (`race.hud-checkpoint`). |
 | `%place%` | Their place among the racers, such as `2/5` (`race.hud-place`); in a time trial, their place by fastest run. |
+| `%attempt%` | Time trial: the run being ridden out of the attempts they get, such as `2/3` (`race.hud-attempt`), or just `2` with infinite attempts (`race.hud-attempt-infinite`). |
+| `%best-time%` | Time trial: their fastest finished run, `m:ss.mmm` (`race.hud-best-time`); blank before they finish one. |
 | `%race-time%` | Their race time in whole seconds, `m:ss`; it stands still once they finish. |
 | `%lap-time%` | Their time in the current lap in whole seconds, `m:ss`; after finishing, their last lap. |
 | `%finish%` | A countdown for the others once the first racer finished, `m:ss`; blank before that, and with `finish-seconds: 0`. |
 | `%standings%` | The race order, a line per racer, on a sidebar line of its own (see [Race announcements and standings](#race-announcements-and-standings)). |
+| `%sections%` | Every section of the lap being ridden, one line each, against the racer's best for it, on a sidebar line of its own (see [Race announcements and standings](#race-announcements-and-standings)). |
 
 The bundled sidebars read `%time%`, the shared clock of the phase (the time left in the racing phase), for the first
 line; `%race-time%` and `%lap-time%` are each racer's own. The sidebar and boss bar refresh four times a second. With
-PlaceholderAPI they are `%mg_match_lap%`, `%mg_match_checkpoint%`, `%mg_match_place%`, `%mg_match_race-time%` and
-`%mg_match_lap-time%`.
+PlaceholderAPI they are `%mg_match_lap%`, `%mg_match_checkpoint%`, `%mg_match_place%`, `%mg_match_attempt%`,
+`%mg_match_best-time%`, `%mg_match_race-time%` and `%mg_match_lap-time%`.
 
 ## Messages
 
@@ -401,11 +441,13 @@ Every key is changed in game with `/mga messages set <key> <text>`, such as `rac
 | `final-lap` | Everyone else when a racer begins the last lap (`final-lap` announcement). |
 | `lead`, `lead-infinite` | Everyone when a racer keeps the lead (`lead` announcement). |
 | `eliminated` | Everyone for each racer put out in an elimination race. |
-| `run-done`, `fastest-run` | A time-trial run and its result, and everyone when it is the fastest so far. |
+| `regrouped` | Everyone after an elimination puts everyone still in back on the grid (`regroup`), with the lap they all begin. |
+| `run-done`, `run-done-last`, `attempts-left`, `attempts-used`, `fastest-run` | A time-trial run and its result, the same on the last attempt, how many attempts are left, that they are used up, and everyone when a run is the fastest so far. |
 | `missed`, `sent-back` | Action bars when a racer skipped too many checkpoints, or was put back. |
 | `reset-item` | The name of the item `reset-item` hands out. |
 | `standings.racing`, `.finished`, `.out`, `.gap-behind`, `.gap-ahead`, `.gap-leader`, `.own` | The lines of `%standings%`. |
-| `hud-lap`, `hud-lap-infinite`, `hud-checkpoint`, `hud-place` | The texts of `%lap%`, `%checkpoint%` and `%place%`. |
+| `sections.faster`, `.slower`, `.even`, `.first`, `.unclean`, `.riding`, `.upcoming` | The lines of `%sections%`. |
+| `hud-lap`, `hud-lap-infinite`, `hud-checkpoint`, `hud-place`, `hud-attempt`, `hud-attempt-infinite`, `hud-best-time` | The texts of `%lap%`, `%checkpoint%`, `%place%`, `%attempt%` and `%best-time%`. |
 | `race-checkpoint-unnumbered`, `race-checkpoint-missing`, `race-track-point-unnumbered`, `race-track-point-off-course`, `race-track-point-missing` | Course problems in the `diagnosis` section, found by `/mga doctor` and named `race-…`. |
 
 ## Tips
@@ -421,6 +463,6 @@ Every key is changed in game with `/mga messages set <key> <text>`, such as `rac
 - A send-back or any other teleport makes the section being ridden unclean, so it earns no section time. The same goes
   for a racer who dies during it.
 - Only an elimination race can have `laps: infinite`; a race or time trial needs a number, and an elimination race with a
-  number needs 2 or more.
+  number needs 2 or more. `attempts` is a time trial's alone: left out, racers go as often as they like.
 - Keep `standings-lines` and the sidebar's other lines within its 15-line limit, or the viewer's own line can be cut off.
 - Times and speeds only compare per course, so keep variants with different lap counts apart when reading leaderboards.

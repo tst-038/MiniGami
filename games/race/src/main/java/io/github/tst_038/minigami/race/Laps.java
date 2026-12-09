@@ -5,6 +5,7 @@ import io.github.tst_038.minigami.api.feature.Feature;
 import io.github.tst_038.minigami.api.feature.MatchContext;
 import io.github.tst_038.minigami.api.region.Region;
 import io.github.tst_038.minigami.core.diagnosis.Diagnosis;
+import io.github.tst_038.minigami.core.roster.Participant;
 import io.github.tst_038.minigami.core.stat.Stat;
 import java.util.List;
 import java.util.Optional;
@@ -23,7 +24,7 @@ import org.bukkit.event.player.PlayerTeleportEvent;
  * and a finish lead to, and how racers stand, is up to the kind of race ({@link RaceMode}).
  *
  * <p>Every gate that counted is a split of the racer's run, compared with the same split of their best run on the course
- * as they pass it. A finished run is offered as their new best.
+ * as they pass it. A finished run that went the whole course is offered as their new best; one begun from a regroup is not.
  *
  * <p>Track points between the gates only tell where racers are in the race order ({@link TrackPosition}); nothing else
  * counts them.
@@ -63,6 +64,7 @@ final class Laps implements Feature {
         // Whole seconds: the HUD refreshes every 5 ticks, which would make tenths skip.
         context.showText("race-time", id -> clock(context, id, racer -> racer.progress().raceTicks(context.clock().elapsedTicks())));
         context.showText("lap-time", id -> clock(context, id, racer -> racer.progress().lapTicks(context.clock().elapsedTicks())));
+        context.showLines("sections", id -> sectionLines(context, id));
         if (run.settings().liveBar()) {
             context.scope().register(context.clock().repeat(BAR_TICKS, () -> bar(context)));
         }
@@ -146,18 +148,21 @@ final class Laps implements Feature {
             case Progress.Pass.Lap lap -> {
                 var gap = passed(context, player, racer);
                 lapped(context, id, lap.lapTicks());
+                run.sectionTimes().lapBegun(id);
                 context.messages().send(player, lapsText("race.lap"), Formatter.number("lap", lap.lap()), laps(),
                         time(lap.lapTicks()), gap);
                 announceLap(context, player, lap);
                 mode.lapped(context, player, lap.lap());
-                // The lap may have ended the race.
-                yield !context.scope().isClosed();
+                // The race may have ended, and the racer may have been regrouped, which makes this one no longer theirs.
+                yield !context.scope().isClosed() && run.racer(id).orElse(null) == racer;
             }
             case Progress.Pass.Finished finished -> {
                 var gap = passed(context, player, racer);
                 lapped(context, id, finished.lapTicks());
                 context.count(id, Race.FINISHES);
-                context.count(id, Race.BEST_TIME, finished.raceTicks() * MILLIS_PER_TICK);
+                if (racer.wholeRun()) {
+                    context.count(id, Race.BEST_TIME, finished.raceTicks() * MILLIS_PER_TICK);
+                }
                 finishRun(context, player, racer, finished.raceTicks(), gap);
                 mode.finished(context, player, finished.raceTicks());
                 yield false;
@@ -204,8 +209,11 @@ final class Laps implements Feature {
         return run.racer(viewer).map(racer -> Component.text(seconds(ticks.applyAsLong(racer)))).orElse(Component.empty());
     }
 
-    /** Offers the finished run as the racer's best on the course, and tells them when it is a personal best. */
+    /** Offers the finished run as the racer's best on the course, and tells them when it is a personal best; not for a run begun from a regroup. */
     private void finishRun(MatchContext context, Player player, Racer racer, long raceTicks, TagResolver gap) {
+        if (!racer.wholeRun()) {
+            return;
+        }
         context.offerRun(player.getUniqueId(), racer.splits().run());
         if (racer.splits().personalBest()) {
             context.messages().send(player, "race.personal-best", time(raceTicks), gap);
@@ -214,9 +222,34 @@ final class Laps implements Feature {
 
     /** Keeps the time through the section if it is the racer's fastest there and they rode it cleanly. */
     private void rode(MatchContext context, UUID id, Racer racer, Progress.Section section) {
-        if (racer.rodeCleanly(section)) {
+        boolean clean = racer.rodeCleanly(section);
+        run.sectionTimes().rode(id, section.number(), section.ticks() * MILLIS_PER_TICK, clean);
+        if (clean) {
             context.count(id, Race.SECTIONS.member(section.number()), section.ticks() * MILLIS_PER_TICK);
         }
+    }
+
+    /** The sidebar lines of {@code %sections%}: every section of this lap, compared with the racer's best for it. */
+    private List<Component> sectionLines(MatchContext context, UUID id) {
+        if (context.roster().find(id).filter(Participant::isAlive).isEmpty()) {
+            return List.of();
+        }
+        return run.racer(id).map(racer -> run.sectionTimes().lap(id, racer.progress().nextGate() + 1).stream()
+                .map(entry -> sectionLine(context, entry)).toList()).orElse(List.of());
+    }
+
+    private static Component sectionLine(MatchContext context, SectionTimes.Entry entry) {
+        var section = Formatter.number("section", entry.section());
+        return switch (entry) {
+            case SectionTimes.Gap gap -> context.messages().render(gap.gapMillis() < 0 ? "race.sections.faster"
+                    : gap.gapMillis() > 0 ? "race.sections.slower" : "race.sections.even",
+                    section, Placeholder.unparsed("gap", millis(Math.abs(gap.gapMillis()))));
+            case SectionTimes.First first -> context.messages().render("race.sections.first", section,
+                    Placeholder.unparsed("time", millis(first.millis())));
+            case SectionTimes.Unclean unclean -> context.messages().render("race.sections.unclean", section);
+            case SectionTimes.Riding riding -> context.messages().render("race.sections.riding", section);
+            case SectionTimes.Upcoming upcoming -> context.messages().render("race.sections.upcoming", section);
+        };
     }
 
     /** Tells everyone else of the lap the racer begins, as the announcements of the game say. */

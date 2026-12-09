@@ -18,6 +18,8 @@ final class RacerVehicles {
     private final Map<UUID, Vehicle> vehicles = new HashMap<>();
     private final List<VehicleType> types;
     private boolean released;
+    /** The racer being taken out of their vehicle to be seated again, who the vehicle does not hold meanwhile. */
+    private UUID reseating;
 
     RacerVehicles(Collection<VehicleType> types) {
         this.types = List.copyOf(types);
@@ -34,18 +36,23 @@ final class RacerVehicles {
             });
             vehicles.put(player.getUniqueId(), vehicle);
         }
-        // A teleport keeps the passengers, so a seated racer comes along.
-        vehicle.teleport(at);
-        if (!vehicle.getPassengers().contains(player)) {
-            player.teleport(at);
-            vehicle.addPassenger(player);
+        if (vehicle.getPassengers().contains(player)) {
+            reseating = player.getUniqueId();
+            try {
+                vehicle.removePassenger(player);
+            } finally {
+                reseating = null;
+            }
         }
+        vehicle.teleport(at);
+        player.teleport(at);
+        vehicle.addPassenger(player);
         vehicle.setVelocity(new Vector());
     }
 
     /** Whether this is the racer's vehicle, which they may not leave. */
     boolean holds(Player player, Entity vehicle) {
-        return !released && vehicle.equals(vehicles.get(player.getUniqueId()));
+        return !released && !player.getUniqueId().equals(reseating) && vehicle.equals(vehicles.get(player.getUniqueId()));
     }
 
     /** Takes the racer's vehicle away, letting them out, such as when they are out of the race. */

@@ -316,8 +316,16 @@ race:
   closing: "%prefix%<yellow>The others have <white>%seconds%</white> seconds to finish!"
   # Elimination race, to everyone for each racer who is out when the leader completes a lap. %player%: who is out, %lap%: the lap done
   eliminated: "%prefix%%player% <red>was last when the leader finished lap %lap% and is out!"
+  # Elimination race with regroup, to everyone after racers are out and everyone still in goes back to the grid. %lap%: the lap they all begin
+  regrouped: "%prefix%<gray>Everyone still in is back on the grid for <white>lap %lap%</white>!"
   # Time trial, to the racer after every run, as they start over. %time%: this run, %best%: their fastest, %place%: where that puts them
   run-done: "%prefix%<gray>Run in <white>%time%</white>, fastest <gold>%best%</gold>, place <white>#%place%</white>. <green>Go again!"
+  # Time trial, to the racer after their last allowed run, instead of run-done. %time%: this run, %best%: their fastest, %place%: where that puts them
+  run-done-last: "%prefix%<gray>Last run in <white>%time%</white>, fastest <gold>%best%</gold>, place <white>#%place%</white>."
+  # Time trial, to the racer after a run that was not their last. %left%: how many attempts they have left
+  attempts-left: "%prefix%<gray>%left% attempt(s) left."
+  # Time trial, to the racer when they have used every attempt they get. %best%: their fastest run
+  attempts-used: "%prefix%<gold>All attempts used! <gray>Your fastest was <white>%best%</white>."
   # Time trial, to everyone when a run is the fastest of all so far. %player%, %time%
   fastest-run: "%prefix%%player% <gold>set the fastest run: <white>%time%"
   # Action bar to a racer who skipped too many checkpoints and was sent back. %missed%: how many they skipped
@@ -333,6 +341,22 @@ race:
   hud-lap-infinite: "<white>%lap%"
   hud-checkpoint: "<white>%checkpoint%<gray>/%checkpoints%"
   hud-place: "<white>%place%<gray>/%racers%"
+  # Time trial, %attempt%: the run being ridden and %attempts%: how many the racer gets
+  hud-attempt: "<white>%attempt%<gray>/%attempts%"
+  # Time trial with infinite attempts, %attempt%: the run being ridden
+  hud-attempt-infinite: "<white>%attempt%"
+  # Time trial, %time%: the racer's fastest finished run, empty before they finish one
+  hud-best-time: "<gold>%time%"
+  # The lines of %sections% in a sidebar, one per section of the lap, against the racer's best for that section.
+  # %section%: its number; %gap%: how much faster (-) or slower (+) than the best; %time%: the time through it with no best yet
+  sections:
+    faster: "<gray>S%section% <green>-%gap%"
+    slower: "<gray>S%section% <red>+%gap%"
+    even: "<gray>S%section% <yellow>±%gap%"
+    first: "<gray>S%section% <white>%time%"
+    unclean: "<gray>S%section% <dark_gray>—"
+    riding: "<gray>S%section% <yellow>…"
+    upcoming: "<dark_gray>S%section%"
 king:
   # At the start, to the King's team. %king%: the King
   chosen: "%prefix%<gold>%king% <gray>is your King! Keep them alive: <white>while the King lives, you come back."

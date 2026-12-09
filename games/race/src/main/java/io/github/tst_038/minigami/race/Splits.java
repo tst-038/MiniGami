@@ -19,6 +19,14 @@ final class Splits {
         this.count = count;
     }
 
+    /**
+     * Splits of a run that is no whole run of the course, such as one begun from a regroup: its gates still record, but it is
+     * never compared with a best nor offered as one.
+     */
+    static Splits unranked() {
+        return new Splits(OptionalInt.empty());
+    }
+
     /** Compares with this run from now on, if it is a run of the same course; one of a course that changed since tells nothing. */
     void compareWith(Run run) {
         if (count.isPresent() && run.splits().size() == count.getAsInt()) {

@@ -11,6 +11,7 @@ import io.github.tst_038.minigami.paper.ban.PluginBans;
 import io.github.tst_038.minigami.paper.game.Variant;
 import io.github.tst_038.minigami.paper.hud.MatchValues;
 import io.github.tst_038.minigami.paper.session.PlayerSessions;
+import io.github.tst_038.minigami.paper.stats.CourseStats;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,6 +53,7 @@ public final class RunningMatches implements Listener {
     private final MiniGamiBoards boards;
     private final PluginBans bans;
     private final RunRecords runs;
+    private final CourseStats courseStats;
     /** Per arena id, its match from opening until its scope has closed. */
     private final Map<String, LiveMatch> byArena = new LinkedHashMap<>();
 
@@ -60,9 +62,10 @@ public final class RunningMatches implements Listener {
      * @param playerColours where matches show team colours, as currently set; a match keeps what it opened with
      */
     public RunningMatches(Plugin plugin, Supplier<Optional<Location>> lobby, Supplier<PlayerColours> playerColours, PlayerSessions sessions, Messages messages,
-            ActiveMatches matches, ArenaMaps maps, MatchValues values, MiniGamiBoards boards, PluginBans bans, RunRecords runs) {
+            ActiveMatches matches, ArenaMaps maps, MatchValues values, MiniGamiBoards boards, PluginBans bans, RunRecords runs, CourseStats courseStats) {
         this.plugin = plugin;
         this.runs = runs;
+        this.courseStats = courseStats;
         this.bans = bans;
         this.lobby = lobby;
         this.playerColours = playerColours;
@@ -87,7 +90,7 @@ public final class RunningMatches implements Listener {
     }
 
     private LiveMatch open(Variant variant, Arena arena, Opening opening) {
-        var match = new LiveMatch(plugin, variant, arena, opening, lobby.get(), playerColours.get(), sessions, messages, values, maps, boards, runs);
+        var match = new LiveMatch(plugin, variant, arena, opening, lobby.get(), playerColours.get(), sessions, messages, values, maps, boards, runs, courseStats);
         // Registered first so they run last, once the match has let go of the arena and its players.
         match.match().scope().register(() -> byArena.remove(arena.id(), match));
         match.match().scope().register(() -> maps.reset(arena, Optional.empty()));

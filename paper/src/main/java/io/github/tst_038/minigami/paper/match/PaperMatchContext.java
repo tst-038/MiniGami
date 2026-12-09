@@ -108,6 +108,11 @@ public final class PaperMatchContext implements MatchContext {
     }
 
     @Override
+    public CompletableFuture<Map<UUID, Map<Stat, Long>>> courseStats(Collection<UUID> ids, Collection<Stat> stats) {
+        return match.courseStats(ids, stats);
+    }
+
+    @Override
     public void offerRun(UUID id, Run run) {
         match.offerRun(id, run);
     }
