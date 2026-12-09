@@ -63,10 +63,14 @@ variants:
     mode: time-trial
     min-players: 1
     laps: 1
+    # How many finished runs each racer gets to set their fastest; infinite, as many as fit in play-seconds.
+    # attempts: 3
     hud:
       sidebar:
         racing:
           - ""
           - "<gray>Time: <yellow>%time%"
+          - "<gray>Attempt: %attempt%"
+          - "<gray>Best: %best-time%"
           - "<gray>Checkpoint: %checkpoint%"
           - "<gray>Place: %place%"

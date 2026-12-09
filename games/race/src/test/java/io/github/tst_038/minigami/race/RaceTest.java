@@ -32,7 +32,7 @@ class RaceTest {
         assertEquals(FinishOrder.class, mode("race").winCondition().getClass());
         assertEquals(FinishOrder.class, mode("elimination\nlaps: 3").winCondition().getClass());
         assertEquals(FastestRuns.class, mode("time-trial").winCondition().getClass());
-        assertEquals(4, mode("time-trial").features().get(Race.RACING).size());
+        assertEquals(5, mode("time-trial").features().get(Race.RACING).size(), "every race's four and the time trial's HUD");
     }
 
     @Test

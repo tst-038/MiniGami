@@ -34,6 +34,13 @@ final class RaceFixture {
               checkpoint: "Checkpoint %checkpoint%"
               missed: "Missed %missed%"
               run-done: "Run %time% best %best% place %place%"
+              run-done-last: "Last run %time% best %best% place %place%"
+              attempts-left: "%left% left"
+              attempts-used: "Used all, best %best%"
+              fastest-run: "Fastest %player% %time%"
+              hud-attempt: "%attempt%/%attempts%"
+              hud-attempt-infinite: "%attempt%"
+              hud-best-time: "%time%"
             """;
 
     /** A racer: the player, where they are and what they were sent. */
