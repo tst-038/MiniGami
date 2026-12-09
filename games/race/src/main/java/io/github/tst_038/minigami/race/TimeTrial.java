@@ -22,6 +22,8 @@ final class TimeTrial implements RaceMode {
 
     TimeTrial(RaceRun run) {
         this.run = run;
+        this.attempts = new Attempts(run.settings().attempts());
+        this.fastest = new FastestRuns(attempts, run::ids);
     }
 
     @Override
@@ -35,13 +37,25 @@ final class TimeTrial implements RaceMode {
         var id = player.getUniqueId();
         long now = context.clock().elapsedTicks();
         long millis = raceTicks * Laps.MILLIS_PER_TICK;
-        if (fastest.record(id, millis) && fastest.leads(millis)) {
+        if (fastest.record(id, millis, now) && fastest.leads(id)) {
             context.messages().send(context.audience(), "race.fastest-run", Placeholder.component("player", context.playerName(player)),
                     Laps.time(raceTicks));
         }
-        context.messages().send(player, "race.run-done", Laps.time(raceTicks),
-                Placeholder.unparsed("best", Laps.millis(fastest.of(id).orElseThrow())), Formatter.number("place", place(id)));
-        run.startOver(player, context.clock().elapsedTicks());
+        attempts.use(id);
+        long best = fastest.of(id).orElseThrow();
+        boolean done = attempts.done(id);
+        context.messages().send(player, done ? "race.run-done-last" : "race.run-done", Laps.time(raceTicks),
+                Placeholder.unparsed("best", Laps.millis(best)), Formatter.number("place", place(id)));
+        if (done) {
+            run.vehicles().ifPresent(vehicles -> vehicles.free(player));
+            context.messages().send(player, "race.attempts-used", Placeholder.unparsed("best", Laps.millis(best)));
+            if (fastest.allDone(context.roster())) {
+                context.endPhase();
+            }
+        } else {
+            attempts.left(id).ifPresent(left -> context.messages().send(player, "race.attempts-left", Formatter.number("left", left)));
+            run.startOver(player, now);
+        }
     }
 
     @Override

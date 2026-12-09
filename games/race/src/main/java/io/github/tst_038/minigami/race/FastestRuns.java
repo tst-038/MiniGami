@@ -12,7 +12,9 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * The fastest run each racer finished in a match where they may go as often as they like, and the racers placed by it:
@@ -26,6 +28,25 @@ final class FastestRuns implements WinCondition {
 
     /** The run of a racer without one, ranking after every real run. */
     private static final Run LAST = new Run(Long.MAX_VALUE, Long.MAX_VALUE);
+
+    /** A finished run: how long it took and when it was set, the earlier of two as fast ranking ahead. */
+    private record Run(long millis, long tick) implements Comparable<Run> {
+        @Override
+        public int compareTo(Run other) {
+            int byTime = Long.compare(millis, other.millis);
+            return byTime != 0 ? byTime : Long.compare(tick, other.tick);
+        }
+    }
+
+    private final Attempts attempts;
+    /** The racers who lined up for this run; a participant who never did cannot finish an attempt. */
+    private final Supplier<Set<UUID>> racers;
+    private final Map<UUID, Run> fastest = new HashMap<>();
+
+    FastestRuns(Attempts attempts, Supplier<Set<UUID>> racers) {
+        this.attempts = attempts;
+        this.racers = racers;
+    }
 
     /**
      * Keeps a finished run if it is the racer's fastest, or as fast as it and set earlier.
@@ -47,9 +68,10 @@ final class FastestRuns implements WinCondition {
         return run == null ? OptionalLong.empty() : OptionalLong.of(run.millis());
     }
 
-    /** Whether this is the fastest run of all, as fast as another's or faster. */
-    boolean leads(long millis) {
-        return fastest.values().stream().allMatch(other -> millis <= other);
+    /** Whether the racer's fastest run is level with or ahead of every other, by the order runs are placed in. */
+    boolean leads(UUID racer) {
+        var mine = fastest.get(racer);
+        return mine != null && fastest.values().stream().allMatch(other -> mine.compareTo(other) <= 0);
     }
 
     /** Where the racer stands among these racers, from 1, by their fastest run. */
@@ -58,9 +80,15 @@ final class FastestRuns implements WinCondition {
         return 1 + (int) racers.stream().filter(other -> orLast(other).compareTo(mine) < 0).count();
     }
 
+    /** Whether every racer of this run still in the match has finished every attempt they get. */
+    boolean allDone(Roster roster) {
+        var entered = racers.get();
+        return roster.alive().stream().map(Participant::id).filter(entered::contains).allMatch(attempts::done);
+    }
+
     @Override
     public Optional<MatchResult> check(Roster roster, Scores scores) {
-        return roster.alive().isEmpty() ? Optional.of(finalResult(roster, scores)) : Optional.empty();
+        return allDone(roster) ? Optional.of(finalResult(roster, scores)) : Optional.empty();
     }
 
     @Override

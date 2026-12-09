@@ -18,8 +18,8 @@ import org.junit.jupiter.api.Test;
 
 class RaceSettingsTest {
 
-    private static final Set<String> KEYS = Set.of("mode", "laps", "eliminate-per-lap", "play-seconds", "finish-seconds", "vehicles", "missed-checkpoints", "reset-drop",
-            "reset-on-landing", "reset-item", "live-bar", "announce", "standings-lines");
+    private static final Set<String> KEYS = Set.of("mode", "laps", "attempts", "eliminate-per-lap", "play-seconds", "finish-seconds", "vehicles", "missed-checkpoints",
+            "reset-drop", "reset-on-landing", "reset-item", "live-bar", "announce", "standings-lines");
 
     private static ConfigReader strict(String text) throws Exception {
         var yaml = new YamlConfiguration();
@@ -37,6 +37,7 @@ class RaceSettingsTest {
         var config = strict("""
                 mode: time-trial
                 laps: 3
+                attempts: 4
                 eliminate-per-lap: 2
                 play-seconds: 900
                 finish-seconds: 0
@@ -52,7 +53,8 @@ class RaceSettingsTest {
         var settings = RaceSettings.read(config);
         config.check();
 
-        assertEquals(new RaceSettings(RaceSettings.Mode.TIME_TRIAL, OptionalInt.of(3), 2, 900, 0, Set.of(VehicleType.OAK_BOAT, VehicleType.BIRCH_BOAT), 2, Optional.of(12), true, Optional.of(Material.RED_DYE), false,
+        assertEquals(new RaceSettings(RaceSettings.Mode.TIME_TRIAL, OptionalInt.of(3), OptionalInt.of(4), 2, 900, 0, Set.of(VehicleType.OAK_BOAT, VehicleType.BIRCH_BOAT), 2,
+                Optional.of(12), true, Optional.of(Material.RED_DYE), false,
                 Set.of(RaceSettings.Announcement.LAPS, RaceSettings.Announcement.FINISH), 8), settings);
     }
 
@@ -63,7 +65,7 @@ class RaceSettingsTest {
         config.check();
 
         assertEquals(RaceSettings.defaults(), settings);
-        assertEquals(new RaceSettings(RaceSettings.Mode.RACE, OptionalInt.of(1), 1, 600, 60, Set.of(), 1, Optional.empty(), false, Optional.empty(), true,
+        assertEquals(new RaceSettings(RaceSettings.Mode.RACE, OptionalInt.of(1), OptionalInt.empty(), 1, 600, 60, Set.of(), 1, Optional.empty(), false, Optional.empty(), true,
                 Set.of(RaceSettings.Announcement.LEAD, RaceSettings.Announcement.FINAL_LAP, RaceSettings.Announcement.FINISH), 5), settings);
     }
 
@@ -114,6 +116,34 @@ class RaceSettingsTest {
 
             assertThrows(InvalidConfigException.class, config::check, bad);
         }
+    }
+
+    @Test
+    void attemptsAreFinishedRunsFromOneToAHundredOrInfiniteAndDefaultToInfinite() throws Exception {
+        assertEquals(OptionalInt.empty(), RaceSettings.read(strict("mode: time-trial\n")).attempts());
+        assertEquals(OptionalInt.empty(), RaceSettings.read(strict("mode: time-trial\nattempts: infinite\n")).attempts());
+        assertEquals(OptionalInt.of(100), RaceSettings.read(strict("mode: time-trial\nattempts: 100\n")).attempts());
+        for (var bad : new String[] {"0", "101", "-1", "forever", "Infinite", "2.5", "true"}) {
+            var config = strict("mode: time-trial\nattempts: " + bad + "\n");
+            RaceSettings.read(config);
+
+            assertThrows(InvalidConfigException.class, config::check, bad);
+        }
+    }
+
+    @Test
+    void attemptsOutsideATimeTrialAreAConfigProblem() throws Exception {
+        for (var mode : new String[] {"mode: race\nlaps: 1\n", "mode: elimination\nlaps: 2\n"}) {
+            var config = strict(mode + "attempts: 3\n");
+            RaceSettings.read(config);
+
+            var problems = assertThrows(InvalidConfigException.class, config::check).problems();
+            assertEquals(1, problems.size());
+            assertTrue(problems.getFirst().toString().contains("only a time trial has attempts"), problems.getFirst().toString());
+        }
+        var config = strict("mode: time-trial\nattempts: 3\n");
+        RaceSettings.read(config);
+        config.check();
     }
 
     @Test

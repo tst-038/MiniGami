@@ -339,6 +339,12 @@ race:
   hud-lap-infinite: "<white>%lap%"
   hud-checkpoint: "<white>%checkpoint%<gray>/%checkpoints%"
   hud-place: "<white>%place%<gray>/%racers%"
+  # Time trial, %attempt%: the run being ridden and %attempts%: how many the racer gets
+  hud-attempt: "<white>%attempt%<gray>/%attempts%"
+  # Time trial with infinite attempts, %attempt%: the run being ridden
+  hud-attempt-infinite: "<white>%attempt%"
+  # Time trial, %time%: the racer's fastest finished run, empty before they finish one
+  hud-best-time: "<gold>%time%"
 king:
   # At the start, to the King's team. %king%: the King
   chosen: "%prefix%<gold>%king% <gray>is your King! Keep them alive: <white>while the King lives, you come back."
