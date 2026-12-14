@@ -84,6 +84,20 @@ class RacerVehiclesTest {
     }
 
     @Test
+    void aRacerWhoseBoatWasTakenAwayForGoodIsOnlyMovedWhenSeatedAgain() {
+        vehicles = new RacerVehicles(List.of(VehicleType.OAK_BOAT));
+        var player = racer();
+        vehicles.seat(player, at);
+        vehicles.free(player);
+        var moved = new Location(world, 20, 64, 0);
+
+        vehicles.seat(player, moved);
+
+        assertEquals(1, spawned.size(), "no new boat is spawned");
+        assertEquals(List.of(at, moved), teleports);
+    }
+
+    @Test
     void aRacerWhoIsAlreadySeatedIsMovedAgainAndLeftInTheirBoat() {
         vehicles = new RacerVehicles(List.of(VehicleType.OAK_BOAT));
         var player = racer();
