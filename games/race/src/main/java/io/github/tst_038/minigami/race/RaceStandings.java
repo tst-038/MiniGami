@@ -112,7 +112,7 @@ final class RaceStandings implements Feature {
      * (red, {@code -}), as the lines are ordered.
      */
     private TagResolver gap(MatchContext context, UUID id, UUID viewer, Optional<UUID> leader) {
-        boolean relative = racing(context, viewer);
+        boolean relative = racing(viewer);
         var reference = (relative ? Optional.of(viewer) : leader).filter(other -> !other.equals(id));
         return Placeholder.component("gap", reference.flatMap(other -> {
             boolean behind = TrackPosition.AHEAD_FIRST.compare(run.position(id), run.position(other)) > 0;
@@ -134,9 +134,8 @@ final class RaceStandings implements Feature {
     }
 
     /** Whether this viewer is a racer still racing, who sees the gaps to themselves rather than to the leader. */
-    private boolean racing(MatchContext context, UUID viewer) {
-        return run.racer(viewer).map(racer -> !racer.progress().finished()).orElse(false)
-                && context.roster().find(viewer).map(Participant::isAlive).orElse(false);
+    private boolean racing(UUID viewer) {
+        return run.racing(viewer).isPresent();
     }
 
     /** Tells everyone of a new leader: the one racer in first place, once they kept it long enough. */

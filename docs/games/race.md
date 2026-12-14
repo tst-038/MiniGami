@@ -70,9 +70,9 @@ loader, and the game does not load until it is fixed.
 | `finish-seconds` | `60` | whole number 0–3600 | Once the first racer finishes, how long the others have left. `0` waits for everyone, or for `play-seconds`. A race and an elimination have a finish line; a time trial runs until `play-seconds` and ignores this. |
 | `vehicles` | `[]` | any of `oak-boat`, `spruce-boat`, `birch-boat`, `jungle-boat`, `acacia-boat`, `dark-oak-boat`, `mangrove-boat`, `cherry-boat`, `pale-oak-boat`, `poplar-boat`, `bamboo-raft`; `[]` for none | What racers ride. Each racer is given one of these picked at random, which they cannot leave until the race is over; a racer who comes back after quitting may get another. List a single one for every racer to have the same. `[]` runs, or flies with what the kit gives. `vehicle` is the old name for this key: `vehicle: boat` still reads as `[oak-boat]` and `vehicle: none` as `[]`, with a warning until the next minor release, after which it is refused. |
 | `missed-checkpoints` | `1` | whole number 1–100 | How many checkpoints in a row a racer may skip before being sent back to the last one they passed. `1` lets them skip none; with `2` one skipped checkpoint is let go until they turn back for it. |
-| `reset-drop` | no limit | whole number 1–4096 | Blocks below the last checkpoint they passed before a racer is sent back, such as after falling off the course. Left out, any drop is allowed. |
-| `reset-on-landing` | `false` | `true`, `false` | Send a racer back when they land on a block after flying with an elytra. They are set gliding again if they still wear one. |
-| `reset-item` | none | any material | An item, named `race.reset-item`, put in their last hotbar slot; right clicking it sends the racer back to the last checkpoint they passed, such as when a boat is stuck. It cannot be dropped. Left out, there is no reset item. |
+| `reset-drop` | no limit | whole number 1–4096 | Blocks below the last checkpoint they passed before a racer still racing is sent back, such as after falling off the course. A finished racer who drops below the finish is put back there. Left out, any drop is allowed. |
+| `reset-on-landing` | `false` | `true`, `false` | Send a racer still racing back when they land on a block after flying with an elytra. They are set gliding again if they still wear one. |
+| `reset-item` | none | any material | An item, named `race.reset-item`, put in their last hotbar slot; right clicking it sends a racer still racing back to the last checkpoint they passed, such as when a boat is stuck. It cannot be dropped, and it is taken away when they are out or finished. Left out, there is no reset item. |
 | `live-bar` | `true` | `true`, `false` | Show racers their race time, lap time, lap, checkpoint and last split in the action bar all the time, refreshed every other tick. A checkpoint, missed or sent-back bar replaces it for two seconds. |
 | `announce` | `[lead, final-lap, finish]` | any of `lead`, `final-lap`, `laps`, `finish`; `[]` for none | What everyone in the match is told about the racers. See [Race announcements and standings](#race-announcements-and-standings). |
 | `standings-lines` | `5` | whole number 1–15 | The most racers `%standings%` lists. The viewer's own line is always among them; a sidebar shows at most 15 lines in all. |
@@ -125,10 +125,12 @@ than counted as a lap. In a race with `laps: infinite` no racer ever finishes, s
 time is up.
 
 Sending a racer back covers missed checkpoints, the reset item, `reset-drop`, `reset-on-landing`, dying and rejoining: all
-of them put the racer at the last checkpoint they passed, or at their start before they passed one. A racer in a boat is
-seated in it again at that spot, and a flyer is set gliding again if they still wear an elytra. A death needs no
-`respawn-seconds` wait in a race. Being put somewhere, by a send-back or by any other teleport, means the way there passes
-no gates and the section being ridden does not count towards that racer's section times.
+of them put the racer at the last checkpoint they passed, or at their start before they passed one. Only racers still
+racing are sent back and can use the reset item; the item is taken away when a racer is out or finished, racers who are
+out stay where they are, and a finished racer who drops or dies goes back to the finish. A racer still racing in a boat is
+seated in it again at that spot, and a flyer is set gliding again if they still wear an elytra. A death needs no `respawn-seconds` wait
+in a race. Being put somewhere, by a send-back or by any other teleport, means the way there passes no gates and the
+section being ridden does not count towards that racer's section times.
 
 ## Race courses
 
