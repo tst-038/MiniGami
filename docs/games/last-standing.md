@@ -38,7 +38,7 @@ Create the arena, select the floor and the whole area to restore with WorldEdit,
 | `playing` | no time limit | survival | The floor is dug or crumbles away; a death puts a player out unless the game gives more lives |
 | `ending` | 10 seconds, or `ending-seconds` | adventure | The winner is announced, with fireworks; then everyone is sent back |
 
-A player who is out is put in adventure mode and watches from the arena's spectator spot, or from where they are. A void death counts like any other death, so `lives` decides whether the player is out or comes back.
+A player who is out is put in adventure mode and watches from the arena's spectator spot, or from where they are. An out player who drops below the arena is brought back to the arena's spectator spot, or a spawn without one. A void death counts like any other death, so `lives` decides whether the player is out or comes back.
 
 ## Settings
 

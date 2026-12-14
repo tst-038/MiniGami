@@ -57,7 +57,7 @@ spawns: []
 | `name` | MiniMessage text | the arena id | What players see instead of the id. Legacy colour codes such as `&6` are read too. |
 | `spawns` | list of spawns | `[]` | Where players start. Games that need a spawn cannot use the arena without one. A spawn is a point plus the fields below. |
 | `waiting-spot` | point | first spawn | Where players wait before the start in games with `waiting: arena`. |
-| `spectator-spot` | point | not set: where they fell | Where players who are out watch from. |
+| `spectator-spot` | point | not set: where they fell | Where players who are out watch from; out players who drop below the arena are brought back to the spectator spot, or to a spawn when none is set. Players waiting to respawn are brought back to the respawning spot. Only arenas with a saved map or a region have a floor. |
 | `respawning-spot` | point | not set: the spawn they will get | Where players wait for a delayed respawn. |
 | `regions` | section of name → box | none | Named boxes games use, in the order of the file; see [Regions, region groups and team regions](#regions-region-groups-and-team-regions). |
 | `map` | box | none; `map save` sets it | The box the saved map is pasted back into. |
