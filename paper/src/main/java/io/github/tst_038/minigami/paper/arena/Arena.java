@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.Predicate;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -110,6 +111,11 @@ public record Arena(String id, World world, List<Spawn> spawns, Optional<Locatio
     /** Where the game is played: the regions it plays in, else the saved map; empty if neither is set. */
     public List<Region> area() {
         return playRegions.isEmpty() ? map.stream().toList() : playRegions;
+    }
+
+    /** The lowest point of the area the game is played in; empty when the arena has no area. */
+    public OptionalInt floor() {
+        return area().stream().mapToInt(Region::minY).min();
     }
 
     @Override
