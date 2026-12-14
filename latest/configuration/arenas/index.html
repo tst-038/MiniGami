@@ -1660,7 +1660,8 @@ started with.</p>
 <code>arena.yml</code>; the arena's id is what commands use, and its <code>name</code> is what players see. <code>/mga arena create &lt;id&gt;</code> creates a
 new folder in the world you stand in, already holding <code>world</code> and an empty <code>spawns</code> list. An arena needs a spawn for a
 game that starts players at one; a game that places players itself, such as inside a team's plot, can use an arena with
-none. The rest of the file can be added in any order.</p>
+none. The rest of the file can be added in any order. Players with <code>minigami.join.arena</code> (everyone by default) can
+pick an arena with <code>/mg join &lt;game&gt; &lt;variant|default&gt; &lt;arena&gt;</code>.</p>
 <p>The bundled <code>arenas/example/arena.yml</code> is the shortest an arena gets:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># An arena: a place in an existing world where matches of a game are played.</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="c1"># It can only host matches once it has at least one spawn.</span>
@@ -1710,7 +1711,7 @@ none. The rest of the file can be added in any order.</p>
 <td><code>spectator-spot</code></td>
 <td>point</td>
 <td>not set: where they fell</td>
-<td>Where players who are out watch from.</td>
+<td>Where players who are out watch from; out players who drop below the arena are brought back to the spectator spot, or to a spawn when none is set. Players waiting to respawn are brought back to the respawning spot. Only arenas with a saved map or a region have a floor.</td>
 </tr>
 <tr>
 <td><code>respawning-spot</code></td>

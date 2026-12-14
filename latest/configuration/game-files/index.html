@@ -1826,6 +1826,13 @@ can stay in the folder without breaking anything.</p>
 <td>the arenas it may use</td>
 </tr>
 <tr>
+<td><code>arena-pick</code></td>
+<td>choice</td>
+<td><code>first</code></td>
+<td><code>first</code>, <code>random</code></td>
+<td>which free arena a new match opens in</td>
+</tr>
+<tr>
 <td><code>stats</code></td>
 <td>list</td>
 <td>none</td>
@@ -2208,6 +2215,13 @@ the countdown. A variant inherits the game's <code>start:</code> in the same way
 <td>none</td>
 <td>arena ids, at least one when the key is present</td>
 <td>the arenas the game may use; an unknown id is a problem, and an arena that is not ready is left out with a finding instead of failing the file</td>
+</tr>
+<tr>
+<td><code>arena-pick</code></td>
+<td>choice</td>
+<td><code>first</code></td>
+<td><code>first</code>, <code>random</code></td>
+<td>with several arenas: <code>first</code> takes the first free one in the order of <code>arenas</code>; <code>random</code> takes any free one, rolled for each new match</td>
 </tr>
 <tr>
 <td><code>region</code></td>
@@ -2625,7 +2639,8 @@ old line name such as <code>time</code> is an error because lines are texts now;
 <code>config.yml</code> key are in <a href="../files-and-hud/#hud">HUD</a>.</p>
 <h2 id="variants">Variants<a class="headerlink" href="#variants" title="Permanent link">&para;</a></h2>
 <p>A variant is another way to play the same game, with only the settings that differ. Each variant is played as its own
-choice: players join it with <code>/mg join &lt;game&gt; &lt;variant&gt;</code>, and its name is what they see.</p>
+choice: players join it with <code>/mg join &lt;game&gt; &lt;variant|default&gt; &lt;arena&gt;</code>, with the arena optional, and its name is what
+they see. <code>default</code> plays the game itself; only variant ids reserve <code>default</code>, so a variant can't be called that.</p>
 <table>
 <thead>
 <tr>
@@ -2641,7 +2656,7 @@ choice: players join it with <code>/mg join &lt;game&gt; &lt;variant&gt;</code>,
 <td><code>variants.&lt;variant&gt;</code></td>
 <td>section</td>
 <td>none</td>
-<td>a variant id in lower case letters, digits and dashes</td>
+<td>a variant id in lower case letters, digits and dashes; not <code>default</code></td>
 <td>one variant; it must contain at least <code>name</code></td>
 </tr>
 <tr>

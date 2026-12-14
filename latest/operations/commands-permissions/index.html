@@ -1319,8 +1319,8 @@ such as <code>@a[distance=..10]</code>; the sender hears one summary for all of 
 <td>Games you can join</td>
 </tr>
 <tr>
-<td><code>/mg join &lt;game&gt; [variant]</code></td>
-<td>Join a game</td>
+<td><code>/mg join &lt;game&gt; [variant|default] [arena]</code></td>
+<td>Join a game; <code>default</code> or no variant plays the game itself, and naming an arena picks it (<code>minigami.join.arena</code>)</td>
 </tr>
 <tr>
 <td><code>/mg leave</code></td>
@@ -1474,7 +1474,7 @@ such as <code>@a[distance=..10]</code>; the sender hears one summary for all of 
 <td>admin</td>
 </tr>
 <tr>
-<td><code>/mga join &lt;game&gt; &lt;players&gt; [variant]</code></td>
+<td><code>/mga join &lt;game&gt; &lt;players&gt; [variant|default] [arena]</code></td>
 <td>admin</td>
 </tr>
 <tr>
@@ -1543,6 +1543,11 @@ admins; add one by name to bring them in.</p>
 <td><code>minigami.play.&lt;game&gt;.&lt;variant&gt;</code></td>
 <td>everyone (<code>minigami.play.&lt;game&gt;</code>)</td>
 <td>Join that variant</td>
+</tr>
+<tr>
+<td><code>minigami.join.arena</code></td>
+<td>everyone</td>
+<td>Pick the arena to join with <code>/mg join</code></td>
 </tr>
 <tr>
 <td><code>minigami.night.join.&lt;night&gt;</code></td>

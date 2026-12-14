@@ -1367,11 +1367,12 @@ without being saved.</p>
 <a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">  </span><span class="nt">draw</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">team</span><span class="w">                      </span><span class="c1"># or player</span>
 </code></pre></div>
 <p>A time is skipped during a game night, and while the schedule's last game is still open to join. <code>pick</code> rotates through
-<code>games</code> in order or picks one at random; either way only a game that enough players could join, with a free arena, is
-picked, and if there is none the time is skipped and only hosts (<code>minigami.host</code>) hear about it. <code>min-online</code> skips a
-time while fewer players than that are online and could join: 0 or left out means no limit, and each game's own
-<code>min-players</code> still applies on top. <code>/mga schedule now</code> ignores both <code>min-online</code> and the game's minimum, and only busy
-arenas stop it. <code>join-seconds</code> is how long players have to join; a game that hasn't started by then is called off.</p>
+<code>games</code> in order or picks one at random; either way only a game that enough players could join, with a free arena picked as
+the game's <code>arena-pick</code> says, is picked, and if there is none the time is skipped and only hosts (<code>minigami.host</code>) hear
+about it. <code>min-online</code> skips a time while fewer players than that are online and could join: 0 or left out means no limit,
+and each game's own <code>min-players</code> still applies on top. <code>/mga schedule now</code> ignores both <code>min-online</code> and the game's
+minimum, and only busy arenas stop it. <code>join-seconds</code> is how long players have to join; a game that hasn't started by then
+is called off.</p>
 <p>A party leader answering a call, with <code>/mg schedule join</code> or by clicking [Join], brings their party too, but only when
 every online member of it may answer that schedule (<code>minigami.schedule.join.&lt;schedule&gt;</code>). If one of them lacks it,
 nobody joins and the leader is told which member may not play.</p>
