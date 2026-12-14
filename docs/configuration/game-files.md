@@ -54,6 +54,7 @@ Every key a game file can have at its top level; the sections below explain each
 | `ending-seconds` | whole number | `0` (the type's own) | 0–3600 | how long the ending lasts |
 | `region` | one name or list | none (the whole arena) | arena region names | plays only inside these regions |
 | `arenas` | list | none | arena ids | the arenas it may use |
+| `arena-pick` | choice | `first` | `first`, `random` | which free arena a new match opens in |
 | `stats` | list | none | stat group ids | extra stats to keep |
 | `advancements` | true / false | `false` | `true`, `false` | whether players earn advancements |
 | `daytime` | one value or list | the world's time | time names or ticks | the time of day players see |
@@ -193,6 +194,7 @@ After `rejoin-seconds` a player who has not come back is out. `quit: { then: out
 | Key | Type | Default | Values | Does |
 |---|---|---|---|---|
 | `arenas` | list of ids | none | arena ids, at least one when the key is present | the arenas the game may use; an unknown id is a problem, and an arena that is not ready is left out with a finding instead of failing the file |
+| `arena-pick` | choice | `first` | `first`, `random` | with several arenas: `first` takes the first free one in the order of `arenas`; `random` takes any free one, rolled for each new match |
 | `region` | one name or a list | none (the whole arena) | one or more arena region names | plays only inside these regions of each arena; only spawns inside them are used, so one map can host several games; also required by `spawns.respawn: highest-floor` |
 | `daytime` | one value or a list | the world's time | a time name, ticks 0–23999, or a list of them | the time of day players see; with a list one is rolled per match and everyone sees the same; only their view changes |
 | `weather` | one value or a list | the world's weather | `sun` or `storm`, or a list of them | the weather players see; with a list one is rolled per match and everyone sees the same; only their view changes; no thunder |

@@ -1004,6 +1004,19 @@ class GameLoaderTest {
     }
 
     @Test
+    void arenaPickDefaultsToFirstAndCanBeSetForVariants() throws Exception {
+        var base = "{gametype: test, min-players: 2, max-players: 8, waiting: arena, arenas: [demo]";
+
+        assertEquals(ArenaPick.FIRST, load(base + "}").entries().find("fall").orElseThrow().base().arenaPick());
+        assertEquals(ArenaPick.RANDOM, load(base + ", arena-pick: random}").entries().find("fall").orElseThrow().base().arenaPick());
+        var game = load(base + ", arena-pick: random, variants: {calm: {name: Calm, arena-pick: first}}}").entries().find("fall").orElseThrow();
+        assertEquals(ArenaPick.RANDOM, game.base().arenaPick());
+        assertEquals(ArenaPick.FIRST, game.variants().get("calm").arenaPick());
+        assertEquals(List.of("games/fall.yml: arena-pick: must be one of: first, random"),
+                problems(load(base + ", arena-pick: last}")));
+    }
+
+    @Test
     void respawningOnTheHighestFloorNeedsTheRegionTheGamePlaysIn() throws Exception {
         var variant = "{gametype: test, min-players: 2, max-players: 8, waiting: arena, arenas: [hills], spawns: { respawn: highest-floor }";
 

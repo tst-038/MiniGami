@@ -62,6 +62,8 @@ final class GameSettings {
     static final Setting<List<String>> REGION = Setting.of("region", Kind.stringsOrOne(),
             "plays in this region of the arena, or these, so one map can host several games").orElse(List.of());
     static final Setting<List<String>> ARENAS = Setting.of("arenas", Kind.strings(), "the arenas it plays in");
+    static final Setting<ArenaPick> ARENA_PICK = Setting.of("arena-pick", Kind.choice(ArenaPick.class),
+            "with several arenas: first, the first free one in the order of arenas; random, any free one, rolled for each new match").orElse(ArenaPick.FIRST);
     static final Setting<Boolean> ADVANCEMENTS = Setting.of("advancements", Kind.bool(), "players earn advancements in its matches")
             .orElse(false);
     static final Setting<Quit.Then> QUIT_THEN = Setting.of("then", Kind.choice(Quit.Then.class), "what quitting does to the player")
@@ -101,7 +103,7 @@ final class GameSettings {
         var phases = game.map(type -> type.phases().stream().map(Phase::id).toList()).orElse(List.of());
         var perPhase = features(phases);
         var all = new ArrayList<Setting<?>>(List.of(gametype(), NAME, MIN_PLAYERS, MAX_PLAYERS, WAITING, LIVES, NAME_TAGS, messages(), TEAMS,
-                SPAWNS, Start.setting(), RESPAWN_SECONDS, ENDING_SECONDS, REGION, ARENAS, stats(), ADVANCEMENTS, SkyChoices.DAYTIME, SkyChoices.WEATHER, QUIT, HudSettings.setting(phases),
+                SPAWNS, Start.setting(), RESPAWN_SECONDS, ENDING_SECONDS, REGION, ARENAS, ARENA_PICK, stats(), ADVANCEMENTS, SkyChoices.DAYTIME, SkyChoices.WEATHER, QUIT, HudSettings.setting(phases),
                 Setting.of(ROLES, Kind.each("role", () -> game.map(GameType::roles).orElse(List.of()), Kind.section(RoleSettings.role(perPhase))),
                         "the roles, handed out in this order").orElse(Map.of()),
                 Setting.of(RANKS, Kind.each("rank", () -> game.map(GameType::ranks).orElse(List.of()), Kind.section(RoleSettings.rank(perPhase))),
