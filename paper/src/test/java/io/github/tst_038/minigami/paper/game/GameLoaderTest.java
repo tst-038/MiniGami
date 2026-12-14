@@ -718,6 +718,40 @@ class GameLoaderTest {
     }
 
     @Test
+    void defaultIsReservedForTheGameItself() throws Exception {
+        var loaded = load("""
+                gametype: test
+                min-players: 1
+                max-players: 1
+                waiting: arena
+                arenas: [demo]
+                variants:
+                  default: { name: Default }
+                """);
+
+        assertTrue(loaded.entries().ids().isEmpty());
+        assertEquals(List.of("games/fall.yml: variants.default: default is reserved for the game itself"), problems(loaded));
+    }
+
+    @Test
+    void aVariantFindsItsOwnArenasById() throws Exception {
+        var loaded = load("""
+                gametype: test
+                min-players: 1
+                max-players: 1
+                waiting: arena
+                arenas: [demo, hills]
+                variants:
+                  duos: { name: Duos }
+                """);
+
+        assertEquals(List.of(), problems(loaded));
+        var variant = loaded.entries().find("fall").orElseThrow().variants().get("duos");
+        assertEquals(Optional.of(variant.arenas().getFirst()), variant.arena("demo"));
+        assertEquals(Optional.empty(), variant.arena("nope"));
+    }
+
+    @Test
     void gamesDontExtendEachOther() throws Exception {
         var loaded = load("{gametype: test, extends: other, min-players: 1, max-players: 1, waiting: arena, arenas: [demo]}");
 
