@@ -53,6 +53,9 @@ public record Variant(String game, Optional<String> id, GameType gametype, Strin
         NameTags nameTags, Map<String, String> messages, Optional<TeamSetup> teams, TeamPalette palette, TeamSpawns teamSpawns, SpawnOrder spawnOrder, boolean randomSpawns, Respawn respawn, int respawnSeconds, Start start, int endingSeconds, List<Role> roles, List<Rank> ranks, Quit quit, List<Arena> arenas, ArenaPick arenaPick, List<Finding> findings,
         Map<String, List<Feature>> features, List<StatGroup> statGroups, Hud hud, boolean advancements, SkyChoices sky) {
 
+    /** The reserved variant word that plays the game itself. */
+    public static final String DEFAULT_ID = "default";
+
     public Variant {
         id.ifPresent(variant -> {
             if (variant.isEmpty()) {
@@ -113,5 +116,9 @@ public record Variant(String game, Optional<String> id, GameType gametype, Strin
 
     public Optional<Role> role(String id) {
         return roles.stream().filter(role -> role.id().equals(id)).findFirst();
+    }
+
+    public Optional<Arena> arena(String id) {
+        return arenas.stream().filter(arena -> arena.id().equals(id)).findFirst();
     }
 }

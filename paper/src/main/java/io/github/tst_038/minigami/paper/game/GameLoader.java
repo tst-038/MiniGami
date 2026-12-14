@@ -275,6 +275,10 @@ public final class GameLoader {
                 config.problem(key, "use lower case letters, digits and dashes");
                 continue;
             }
+            if (variant.equals(Variant.DEFAULT_ID)) {
+                config.problem(key, "default is reserved for the game itself");
+                continue;
+            }
             var settings = own.getConfigurationSection(key);
             if (settings == null) {
                 config.problem(key, "must be the settings that differ from the game, such as { name: ..., lives: 3 }");

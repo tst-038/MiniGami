@@ -381,11 +381,12 @@ old line name such as `time` is an error because lines are texts now; write `"<g
 ## Variants
 
 A variant is another way to play the same game, with only the settings that differ. Each variant is played as its own
-choice: players join it with `/mg join <game> <variant>`, and its name is what they see.
+choice: players join it with `/mg join <game> <variant|default> <arena>`, with the arena optional, and its name is what
+they see. `default` plays the game itself; only variant ids reserve `default`, so a variant can't be called that.
 
 | Key | Type | Default | Values | Does |
 |---|---|---|---|---|
-| `variants.<variant>` | section | none | a variant id in lower case letters, digits and dashes | one variant; it must contain at least `name` |
+| `variants.<variant>` | section | none | a variant id in lower case letters, digits and dashes; not `default` | one variant; it must contain at least `name` |
 | `variants.<variant>.name` | text | required | MiniMessage or legacy `&` codes | the variant's own name, so players can tell it from the game |
 
 A variant is laid over the game's file key by key:

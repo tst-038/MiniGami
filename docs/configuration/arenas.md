@@ -33,7 +33,8 @@ An arena is a folder in `arenas/`. The folder name is its id, in lower case lett
 `arena.yml`; the arena's id is what commands use, and its `name` is what players see. `/mga arena create <id>` creates a
 new folder in the world you stand in, already holding `world` and an empty `spawns` list. An arena needs a spawn for a
 game that starts players at one; a game that places players itself, such as inside a team's plot, can use an arena with
-none. The rest of the file can be added in any order.
+none. The rest of the file can be added in any order. Players with `minigami.join.arena` (everyone by default) can
+pick an arena with `/mg join <game> <variant|default> <arena>`.
 
 The bundled `arenas/example/arena.yml` is the shortest an arena gets:
 

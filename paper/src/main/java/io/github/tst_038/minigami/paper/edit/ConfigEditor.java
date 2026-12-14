@@ -18,6 +18,7 @@ import io.github.tst_038.minigami.paper.config.SettingsLoader;
 import io.github.tst_038.minigami.paper.game.Game;
 import io.github.tst_038.minigami.api.config.setting.Setting;
 import io.github.tst_038.minigami.paper.game.GameLoader;
+import io.github.tst_038.minigami.paper.game.Variant;
 import io.github.tst_038.minigami.paper.night.NightTemplateLoader;
 import io.github.tst_038.minigami.paper.schedule.ScheduleLoader;
 import java.io.IOException;
@@ -72,8 +73,11 @@ public final class ConfigEditor {
         }
     }
 
-    /** Taken by commands such as {@code /mga game list}, so an arena, game or game night with one of these ids couldn't be reached. */
+    /** Taken by commands such as {@code /mga game list}, so an arena, game, night or schedule with one of these ids couldn't be reached. */
     private static final Set<String> RESERVED_IDS = Set.of("create", "list");
+
+    /** The ids a variant can't have: those commands take, and {@code default}, which plays the game itself. */
+    private static final Set<String> RESERVED_VARIANT_IDS = Set.of("create", "list", Variant.DEFAULT_ID);
 
     private final Plugin plugin;
     private final FileEditor files;
@@ -230,9 +234,17 @@ public final class ConfigEditor {
                 && !key.startsWith(GameLoader.VARIANTS + ".")).sorted().toList();
     }
 
+    static boolean reserved(String id) {
+        return RESERVED_IDS.contains(id);
+    }
+
+    static boolean reservedVariant(String id) {
+        return RESERVED_VARIANT_IDS.contains(id);
+    }
+
     /** A variant of the game with only a name; change the rest with {@link #setVariant}. */
     public void createVariant(CommandSender sender, String game, String variant, String name) {
-        if (!IdRegistry.isValid(variant) || RESERVED_IDS.contains(variant)) {
+        if (!IdRegistry.isValid(variant) || reservedVariant(variant)) {
             messages.send(sender, "edit.invalid-id", Placeholder.unparsed("id", variant));
             return;
         }
@@ -414,7 +426,7 @@ public final class ConfigEditor {
      * A game file that can't be changed is named, to be fixed by hand.
      */
     public void renameArena(CommandSender sender, String from, String to) {
-        if (!IdRegistry.isValid(to) || RESERVED_IDS.contains(to)) {
+        if (!IdRegistry.isValid(to) || reserved(to)) {
             messages.send(sender, "edit.invalid-id", Placeholder.unparsed("id", to));
             return;
         }
@@ -481,7 +493,7 @@ public final class ConfigEditor {
         if (kind == Kind.CONFIG) {
             return true;
         }
-        if (!IdRegistry.isValid(id) || RESERVED_IDS.contains(id)) {
+        if (!IdRegistry.isValid(id) || reserved(id)) {
             messages.send(sender, "edit.invalid-id", Placeholder.unparsed("id", id));
             return false;
         }

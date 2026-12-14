@@ -90,6 +90,22 @@ public final class RunningMatches implements Listener {
         return variant.arenaPick().pick(variant.arenas(), this::isFree, random).map(arena -> host(variant, arena, opening));
     }
 
+    /**
+     * Opens a match of the variant in this arena, waiting for players.
+     *
+     * @throws IllegalArgumentException if the arena isn't one of the variant's
+     * @return empty if the arena is in use or being reset
+     */
+    public Optional<LiveMatch> open(Variant variant, Arena arena, Opening opening) {
+        if (!variant.arenas().contains(arena)) {
+            throw new IllegalArgumentException("Arena " + arena.id() + " is not one of " + variant.key() + "'s arenas");
+        }
+        if (!isFree(arena)) {
+            return Optional.empty();
+        }
+        return Optional.of(host(variant, arena, opening));
+    }
+
     private boolean isFree(Arena arena) {
         return !byArena.containsKey(arena.id()) && !maps.isResetting(arena.id());
     }
