@@ -29,7 +29,7 @@ import org.bukkit.plugin.Plugin;
 
 /**
  * Public play, through {@code /mg join}: joining a game, or one of its variants, fills its waiting
- * public match first and otherwise opens one in its first free arena. Private matches are never
+ * public match first and otherwise opens one in a free arena, picked as the game's arena-pick says. Private matches are never
  * filled from here. A party joins together, through its leader. Players see and join only the games
  * they have the permission of.
  *
@@ -261,7 +261,7 @@ public final class PublicMatches {
         }
     }
 
-    /** A new public match of the variant in a free arena, rather than one already gathering players; empty if no arena is free. */
+    /** A new public match of the variant in a free arena, picked as the game's arena-pick says, rather than one already gathering players; empty if no arena is free. */
     public Optional<LiveMatch> open(Variant variant) {
         return running.open(variant, opening());
     }

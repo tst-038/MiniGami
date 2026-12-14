@@ -20,6 +20,7 @@ import io.github.tst_038.minigami.core.storage.SqliteStorage;
 import io.github.tst_038.minigami.core.storage.Storage;
 import io.github.tst_038.minigami.core.win.LastManStanding;
 import io.github.tst_038.minigami.core.win.WinCondition;
+import io.github.tst_038.minigami.paper.game.ArenaPick;
 import io.github.tst_038.minigami.paper.game.Game;
 import io.github.tst_038.minigami.paper.game.Variant;
 import io.github.tst_038.minigami.paper.game.Start;
@@ -178,7 +179,7 @@ class StatsViewTest {
             }
         };
         return new Variant(game, variant, type, name, 2, 8, null, 0, null, Map.of(), Optional.empty(), Settings.DEFAULTS.teamPalette(), null, null, false, null, 0, Start.DEFAULT, 0,
-                List.of(), List.of(), null, List.of(), List.of(), Map.of(), List.of(), null, false, SkyChoices.WORLDS);
+                List.of(), List.of(), null, List.of(), ArenaPick.FIRST, List.of(), Map.of(), List.of(), null, false, SkyChoices.WORLDS);
     }
 
     /** Waits for the work submitted so far, and for what that work submits in turn. */

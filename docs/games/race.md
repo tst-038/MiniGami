@@ -242,6 +242,8 @@ max-players: 12
 # Players wait in the arena; set a lobby (/mga lobby set) and use "lobby" to keep them out of it until the start.
 waiting: arena
 arenas: [example]
+# With several arenas, open each new match in any free one rather than the first.
+# arena-pick: random
 # The grid: players take the arena's spawns from number 1 on (/mga arena example spawn list); who gets which is random.
 spawns: { order: in-order }
 laps: 3
