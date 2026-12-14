@@ -3,6 +3,7 @@ package io.github.tst_038.minigami.paper.match;
 import io.github.tst_038.minigami.api.ban.MiniGamiBans;
 import io.github.tst_038.minigami.api.message.Messages;
 import io.github.tst_038.minigami.api.registry.IdRegistry;
+import io.github.tst_038.minigami.paper.arena.Arena;
 import io.github.tst_038.minigami.paper.ban.PluginBans;
 import io.github.tst_038.minigami.paper.diagnosis.Doctor;
 import io.github.tst_038.minigami.paper.game.Game;
@@ -29,9 +30,9 @@ import org.bukkit.plugin.Plugin;
 
 /**
  * Public play, through {@code /mg join}: joining a game, or one of its variants, fills its waiting
- * public match first and otherwise opens one in its first free arena. Private matches are never
- * filled from here. A party joins together, through its leader. Players see and join only the games
- * they have the permission of.
+ * public match first and otherwise opens one in a free arena, picked as the game's arena-pick says
+ * or the arena the player named. Private matches are never filled from here. A party joins together,
+ * through its leader. Players see and join only the games they have the permission of.
  *
  * <p>Not thread-safe: use it from the server thread only.
  */
@@ -77,15 +78,22 @@ public final class PublicMatches {
         return games.get().find(gameId).map(game -> game.variants().keySet()).orElse(Set.of());
     }
 
+    /** The ids of the variant's playable arenas, in file order; empty for an unknown game or variant. */
+    public List<String> arenaIds(String gameId, Optional<String> variantId) {
+        return games.get().find(gameId).flatMap(game -> game.variant(variantId))
+                .map(variant -> variant.arenas().stream().map(Arena::id).toList()).orElse(List.of());
+    }
+
     public boolean hasVariant(String gameId, String variant) {
         return variantIds(gameId).contains(variant);
     }
 
     /**
      * @param variant empty for the game itself
+     * @param arena empty to let arena-pick choose; otherwise one of the variant's arenas
      * @param player if in a party, must lead it: the party's online members join the same match with them
      */
-    public void join(Player player, String gameId, Optional<String> variant) {
+    public void join(Player player, String gameId, Optional<String> variant, Optional<String> arena) {
         var group = group(player, player);
         if (group.isEmpty()) {
             return;
@@ -98,7 +106,7 @@ public final class PublicMatches {
                 return;
             }
         }
-        join(group.get(), gameId, variant, player);
+        join(group.get(), gameId, variant, arena, player);
     }
 
     /**
@@ -159,8 +167,8 @@ public final class PublicMatches {
      * player's party is not moved with them and their permission is not asked: this is an override,
      * like adding past the maximum.
      */
-    public void join(CommandSender sender, Player player, String gameId, Optional<String> variant) {
-        join(List.of(player), gameId, variant, sender).ifPresent(match -> messages.send(sender, "match.admin.added",
+    public void join(CommandSender sender, Player player, String gameId, Optional<String> variant, Optional<String> arena) {
+        join(List.of(player), gameId, variant, arena, sender).ifPresent(match -> messages.send(sender, "match.admin.added",
                 Placeholder.component("player", player.name()), Placeholder.unparsed("match", match.arena().id())));
     }
 
@@ -170,7 +178,7 @@ public final class PublicMatches {
      * @param group the first is who asked
      * @param feedback hears why they can't join
      */
-    private Optional<LiveMatch> join(List<Player> group, String gameId, Optional<String> variantId, Audience feedback) {
+    private Optional<LiveMatch> join(List<Player> group, String gameId, Optional<String> variantId, Optional<String> arenaId, Audience feedback) {
         var game = games.get().find(gameId);
         if (game.isEmpty()) {
             if (!doctor.unavailable(feedback, gameId)) {
@@ -185,12 +193,35 @@ public final class PublicMatches {
                     Placeholder.unparsed("variants", String.join(", ", game.get().variants().keySet())));
             return Optional.empty();
         }
+        var v = variant.get();
+        var pinned = arenaId.filter(id -> !v.arenas().isEmpty()).flatMap(v::arena);
+        if (arenaId.isPresent() && !v.arenas().isEmpty() && pinned.isEmpty()) {
+            messages.send(feedback, "join.unknown-arena", Placeholder.parsed("game", v.name()),
+                    Placeholder.unparsed("arena", arenaId.get()),
+                    Placeholder.unparsed("arenas", String.join(", ", v.arenas().stream().map(Arena::id).toList())));
+            return Optional.empty();
+        }
         // Not ready when none of its arenas can host it; busy when those that can are in use.
-        Runnable noMatch = () -> {
-            messages.send(feedback, variant.get().arenas().isEmpty() ? "join.not-ready" : "join.no-free-arena", Placeholder.parsed("game", variant.get().name()));
-            doctor.explain(feedback, variant.get());
-        };
-        return join(group, variant.get(), Set.of(MiniGamiBans.game(variant.get().game())), feedback, noMatch, () -> matchToJoin(variant.get(), group.size()));
+        Runnable noMatch;
+        if (pinned.isPresent()) {
+            var arena = pinned.get();
+            noMatch = () -> {
+                var gathering = running.running().stream().anyMatch(match -> match.isPublic()
+                        && match.variant().key().equals(v.key()) && match.arena().id().equals(arena.id())
+                        && (!match.isJoinable() || !match.hasRoom(group.size())));
+                if (gathering) {
+                    messages.send(feedback, "join.match-full", Placeholder.parsed("game", v.name()));
+                } else {
+                    messages.send(feedback, "join.arena-busy", Placeholder.unparsed("arena", arena.id()));
+                }
+            };
+        } else {
+            noMatch = () -> {
+                messages.send(feedback, v.arenas().isEmpty() ? "join.not-ready" : "join.no-free-arena", Placeholder.parsed("game", v.name()));
+                doctor.explain(feedback, v);
+            };
+        }
+        return join(group, v, Set.of(MiniGamiBans.game(v.game())), feedback, noMatch, () -> matchToJoin(v, group.size(), pinned));
     }
 
     /**
@@ -256,12 +287,12 @@ public final class PublicMatches {
                         .mapToInt(match -> match.members().size()).sum();
                 messages.send(sender, variant.id().isEmpty() ? "list.game" : "list.variant", Placeholder.parsed("game", variant.name()),
                         Formatter.number("players", players),
-                        Clicks.tag("join", player -> join(player, entry.getKey().id(), variant.id())));
+                        Clicks.tag("join", player -> join(player, entry.getKey().id(), variant.id(), Optional.empty())));
             }
         }
     }
 
-    /** A new public match of the variant in a free arena, rather than one already gathering players; empty if no arena is free. */
+    /** A new public match of the variant in a free arena, picked as the game's arena-pick says, rather than one already gathering players; empty if no arena is free. */
     public Optional<LiveMatch> open(Variant variant) {
         return running.open(variant, opening());
     }
@@ -270,11 +301,12 @@ public final class PublicMatches {
         return Opening.publicMatch(parties::all, this::joinIfAllowed);
     }
 
-    /** The variant's public match that is still gathering players and has room for this many, or a new one in a free arena. */
-    private Optional<LiveMatch> matchToJoin(Variant variant, int players) {
+    /** The variant's public match that is still gathering players and has room for this many in the pinned arena, or a new one there or in a free arena. */
+    private Optional<LiveMatch> matchToJoin(Variant variant, int players, Optional<Arena> pinned) {
         return running.running().stream()
-                .filter(match -> match.isPublic() && match.variant().key().equals(variant.key()) && match.isJoinable() && match.hasRoom(players))
+                .filter(match -> match.isPublic() && match.variant().key().equals(variant.key()) && match.isJoinable() && match.hasRoom(players)
+                        && pinned.map(arena -> match.arena().id().equals(arena.id())).orElse(true))
                 .findFirst()
-                .or(() -> running.open(variant, opening()));
+                .or(() -> pinned.map(arena -> running.open(variant, arena, opening())).orElseGet(() -> running.open(variant, opening())));
     }
 }

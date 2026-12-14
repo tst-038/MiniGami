@@ -72,6 +72,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
  *   then: die                 # stay, die or out (the default)
  *   rejoin-seconds: 60        # how long they can come back; 0 (the default): not at all
  * arenas: [demo]
+ * arena-pick: random          # optional; with several arenas, first (the default): the first free one in the order of arenas; random: any free one, rolled for each new match
  * region: floor-tnt           # optional; plays in this region (or a list of them) of the arena, so one map can host several games: only the spawns inside are used
  * stats: [combat]             # optional; stat groups to keep, next to the game type's own stats
  * features:                   # optional; per phase of the game type, per feature
@@ -274,6 +275,10 @@ public final class GameLoader {
                 config.problem(key, "use lower case letters, digits and dashes");
                 continue;
             }
+            if (variant.equals(Variant.DEFAULT_ID)) {
+                config.problem(key, "default is reserved for the game itself");
+                continue;
+            }
             var settings = own.getConfigurationSection(key);
             if (settings == null) {
                 config.problem(key, "must be the settings that differ from the game, such as { name: ..., lives: 3 }");
@@ -385,7 +390,7 @@ public final class GameLoader {
             findings.addAll(diagnosis.findings());
         }
         var hud = Hud.read(config, game == null ? List.of() : game.phases().stream().map(Phase::id).toList(), knownStats());
-        return new Variant(id, variant, game, name, minPlayers, maxPlayers, waiting, lives, nameTags, messages, teams, palette, teamSpawns, spawnOrder, randomSpawns, respawn, respawnSeconds, start, endingSeconds, roles, ranks, quit, playable, findings,
+        return new Variant(id, variant, game, name, minPlayers, maxPlayers, waiting, lives, nameTags, messages, teams, palette, teamSpawns, spawnOrder, randomSpawns, respawn, respawnSeconds, start, endingSeconds, roles, ranks, quit, playable, config.read(GameSettings.ARENA_PICK), findings,
                 features, stats, hud, config.read(GameSettings.ADVANCEMENTS), SkyChoices.read(config));
     }
 

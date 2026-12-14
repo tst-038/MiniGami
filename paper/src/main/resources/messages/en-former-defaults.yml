@@ -96,6 +96,7 @@ join.name-a-player:
   - "%prefix%<red>Name who should join: <white>/mg join %game% [variant] %player%</white>."
   - "%prefix%<red>Who should join? <white>/mg join %game% [variant] %player%</white>"
   - "%prefix%<red>Who should join? <white>/mga join %game% %player% [variant]</white>"
+  - "%prefix%<red>Who should join? <white>/mg join %game% %player% [variant]</white>"
 join.no-free-arena:
   - "%prefix%<red>All arenas of %game%<red> are busy or full. Try again later."
 join.not-allowed:

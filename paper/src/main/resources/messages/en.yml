@@ -9,13 +9,17 @@ players:
 join:
   # %player%: who tried to join
   already-in-match: "%prefix%<red>%player% is already in a match."
-  name-a-player: "%prefix%<red>Who should join? <white>/mg join %game% %player% [variant]</white>"
+  name-a-player: "%prefix%<red>Who should join? <white>/mga join %game% %player% [variant] [arena]</white>"
   # A selector such as @a picked only staff, who are passed over when adding players; add one by name. %count%: how many it picked
   only-staff-picked: "%prefix%<yellow>The selector picked only staff (<white>%count%</white>), who are passed over. Add one by name instead."
   # %game%: the game as typed
   unknown-game: "%prefix%<red>Unknown game <white>%game%</white>. See <white>/mg list</white>."
   # %game%: the game's name, %variant%: as typed, %variants%: the ones it has
   unknown-variant: "%prefix%%game%<red> has no variant <white>%variant%</white>. Try: <white>%variants%</white>"
+  # %game%: the game's or variant's name, %arena%: as typed, %arenas%: the arenas it can be played in
+  unknown-arena: "%prefix%%game%<red> isn't played in <white>%arena%</white>. Try: <white>%arenas%</white>"
+  # %arena%: the arena's id
+  arena-busy: "%prefix%<red>Arena <white>%arena%</white> is busy. Try again soon, or join without naming one."
   # %player%: who may not play this game or variant, or join this match (a permission: minigami.play.<game>,
   # minigami.play.<game>.<variant>, or for a scheduled match minigami.schedule.join.<schedule>)
   not-allowed: "%prefix%<red>%player% can't play this game."

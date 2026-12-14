@@ -20,6 +20,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.logging.Level;
+import java.util.random.RandomGenerator;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Location;
@@ -54,6 +55,7 @@ public final class RunningMatches implements Listener {
     private final PluginBans bans;
     private final RunRecords runs;
     private final CourseStats courseStats;
+    private final RandomGenerator random;
     /** Per arena id, its match from opening until its scope has closed. */
     private final Map<String, LiveMatch> byArena = new LinkedHashMap<>();
 
@@ -62,10 +64,12 @@ public final class RunningMatches implements Listener {
      * @param playerColours where matches show team colours, as currently set; a match keeps what it opened with
      */
     public RunningMatches(Plugin plugin, Supplier<Optional<Location>> lobby, Supplier<PlayerColours> playerColours, PlayerSessions sessions, Messages messages,
-            ActiveMatches matches, ArenaMaps maps, MatchValues values, MiniGamiBoards boards, PluginBans bans, RunRecords runs, CourseStats courseStats) {
+            ActiveMatches matches, ArenaMaps maps, MatchValues values, MiniGamiBoards boards, PluginBans bans, RunRecords runs, CourseStats courseStats,
+            RandomGenerator random) {
         this.plugin = plugin;
         this.runs = runs;
         this.courseStats = courseStats;
+        this.random = random;
         this.bans = bans;
         this.lobby = lobby;
         this.playerColours = playerColours;
@@ -78,18 +82,35 @@ public final class RunningMatches implements Listener {
     }
 
     /**
-     * Opens a match of the variant in its first free arena, waiting for players.
+     * Opens a match of the variant in a free arena, chosen as the variant's arena-pick says, waiting for players.
      *
      * @return empty if every arena of the variant is in use or being reset
      */
     public Optional<LiveMatch> open(Variant variant, Opening opening) {
-        return variant.arenas().stream()
-                .filter(arena -> !byArena.containsKey(arena.id()) && !maps.isResetting(arena.id()))
-                .findFirst()
-                .map(arena -> open(variant, arena, opening));
+        return variant.arenaPick().pick(variant.arenas(), this::isFree, random).map(arena -> host(variant, arena, opening));
     }
 
-    private LiveMatch open(Variant variant, Arena arena, Opening opening) {
+    /**
+     * Opens a match of the variant in this arena, waiting for players.
+     *
+     * @throws IllegalArgumentException if the arena isn't one of the variant's
+     * @return empty if the arena is in use or being reset
+     */
+    public Optional<LiveMatch> open(Variant variant, Arena arena, Opening opening) {
+        if (!variant.arenas().contains(arena)) {
+            throw new IllegalArgumentException("Arena " + arena.id() + " is not one of " + variant.key() + "'s arenas");
+        }
+        if (!isFree(arena)) {
+            return Optional.empty();
+        }
+        return Optional.of(host(variant, arena, opening));
+    }
+
+    private boolean isFree(Arena arena) {
+        return !byArena.containsKey(arena.id()) && !maps.isResetting(arena.id());
+    }
+
+    private LiveMatch host(Variant variant, Arena arena, Opening opening) {
         var match = new LiveMatch(plugin, variant, arena, opening, lobby.get(), playerColours.get(), sessions, messages, values, maps, boards, runs, courseStats);
         // Registered first so they run last, once the match has let go of the arena and its players.
         match.match().scope().register(() -> byArena.remove(arena.id(), match));

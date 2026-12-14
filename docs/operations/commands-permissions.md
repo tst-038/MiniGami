@@ -12,7 +12,7 @@ such as `@a[distance=..10]`; the sender hears one summary for all of them. `/mga
 | Command | |
 |---|---|
 | `/mg list` | Games you can join |
-| `/mg join <game> [variant]` | Join a game |
+| `/mg join <game> [variant|default] [arena]` | Join a game; `default` or no variant plays the game itself, and naming an arena picks it (`minigami.join.arena`) |
 | `/mg leave` | Leave your match or queue |
 | `/mg stats [player] [game] [stat]` | Stats |
 | `/mg stats <player> <game> arena <arena>` | Stats on one arena |
@@ -53,7 +53,7 @@ such as `@a[distance=..10]`; the sender hears one summary for all of them. `/mga
 | `/mga config info` · `config set, unset, add, remove <key> [value]` · `/mga messages set <key> <text>` · `unset <key>` · `info <key>` (any message, `prefix` included; `unset` goes back to the bundled text) | admin |
 | `/mga lobby set` · `/mga lobby tp` | admin |
 | `/mga player <player> snapshot [restore]` | admin |
-| `/mga join <game> <players> [variant]` | admin |
+| `/mga join <game> <players> [variant|default] [arena]` | admin |
 | `/mga stats add, set <player> <game> <stat> <amount>` · `reset <player> [game]` · `reset-game <game> [variant]` (each reset asks for `confirm`) | admin |
 | `/mga placeholders [game]` (the placeholders that exist) | helper or ban (anyone who can use `/mga`) |
 | `/mga reload` · `/mga doctor [game or arena]` · `/mga debug` | admin |
@@ -79,6 +79,7 @@ admins; add one by name to bring them in.
 | `minigami.ban` | op | Ban players with `/mga ban`, `/mga unban` and `/mga bans` |
 | `minigami.play.<game>` | everyone (`minigami.play.*`) | Join that game; gives its variants too |
 | `minigami.play.<game>.<variant>` | everyone (`minigami.play.<game>`) | Join that variant |
+| `minigami.join.arena` | everyone | Pick the arena to join with `/mg join` |
 | `minigami.night.join.<night>` | everyone (`minigami.night.join`) | Join that game night and hear when it opens |
 | `minigami.schedule.join.<schedule>` | everyone (`minigami.schedule.join`) | Hear and join that schedule's games, whatever `minigami.play.<game>` or `.<game>.<variant>` says |
 

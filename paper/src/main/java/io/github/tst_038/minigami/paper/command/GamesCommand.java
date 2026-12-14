@@ -3,6 +3,7 @@ package io.github.tst_038.minigami.paper.command;
 import static io.github.tst_038.minigami.paper.command.Nodes.ADMIN;
 import static io.github.tst_038.minigami.paper.command.Nodes.BAN;
 import static io.github.tst_038.minigami.paper.command.Nodes.HELPER;
+import static io.github.tst_038.minigami.paper.command.Nodes.JOIN_ARENA;
 import static io.github.tst_038.minigami.paper.command.Nodes.MOD;
 import static io.github.tst_038.minigami.paper.command.Nodes.PLAYER;
 import static io.github.tst_038.minigami.paper.command.Nodes.byPlayer;
@@ -25,6 +26,7 @@ import io.github.tst_038.minigami.paper.ban.BanAdmin;
 import io.github.tst_038.minigami.paper.arena.LootSetup;
 import io.github.tst_038.minigami.paper.arena.TerrainSetup;
 import io.github.tst_038.minigami.paper.diagnosis.Doctor;
+import io.github.tst_038.minigami.paper.game.Variant;
 import io.github.tst_038.minigami.paper.edit.ConfigEditor;
 import io.github.tst_038.minigami.paper.edit.GameRenamer;
 import io.github.tst_038.minigami.paper.info.ConfigInfo;
@@ -43,6 +45,7 @@ import io.github.tst_038.minigami.paper.stats.StatsView;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
@@ -60,12 +63,33 @@ import org.bukkit.entity.Player;
  */
 public final class GamesCommand {
 
+    /** The variant word that plays the game itself. */
+    public static final String BASE = Variant.DEFAULT_ID;
+
     private GamesCommand() {
     }
 
-    private static void joinSelf(Messages messages, PublicMatches publicMatches, CommandContext<CommandSourceStack> context, Optional<String> variant) {
+    private static Optional<String> variant(String typed) {
+        return BASE.equals(typed) ? Optional.empty() : Optional.of(typed);
+    }
+
+    private static Collection<String> playerVariants(PublicMatches publicMatches, CommandContext<CommandSourceStack> context) {
+        var ids = new ArrayList<>(publicMatches.variantIds(context.getSource().getSender(), string(context, "game")));
+        if (JOIN_ARENA.test(context.getSource())) {
+            ids.add(BASE);
+        }
+        return ids;
+    }
+
+    private static Collection<String> staffVariants(PublicMatches publicMatches, CommandContext<CommandSourceStack> context) {
+        var ids = new ArrayList<>(publicMatches.variantIds(string(context, "game")));
+        ids.add(BASE);
+        return ids;
+    }
+
+    private static void joinSelf(Messages messages, PublicMatches publicMatches, CommandContext<CommandSourceStack> context, Optional<String> variant, Optional<String> arena) {
         if (context.getSource().getExecutor() instanceof Player player) {
-            publicMatches.join(player, string(context, "game"), variant);
+            publicMatches.join(player, string(context, "game"), variant, arena);
         } else {
             messages.send(context.getSource().getSender(), "join.name-a-player");
         }
@@ -82,10 +106,17 @@ public final class GamesCommand {
                         .requires(PLAYER)
                         .then(Commands.argument("game", StringArgumentType.word())
                                 .suggests(suggest(context -> publicMatches.gameIds(context.getSource().getSender())))
-                                .executes(bySender((sender, context) -> joinSelf(messages, publicMatches, context, Optional.empty())))
+                                .executes(bySender((sender, context) -> joinSelf(messages, publicMatches, context, Optional.empty(), Optional.empty())))
                                 .then(Commands.argument("variant", StringArgumentType.word())
-                                        .suggests(suggest(context -> publicMatches.variantIds(context.getSource().getSender(), string(context, "game"))))
-                                        .executes(bySender((sender, context) -> joinSelf(messages, publicMatches, context, Optional.of(string(context, "variant"))))))))
+                                        .suggests(suggest(context -> playerVariants(publicMatches, context)))
+                                        .executes(bySender((sender, context) -> joinSelf(messages, publicMatches, context,
+                                                variant(string(context, "variant")), Optional.empty())))
+                                        .then(Commands.argument("arena", StringArgumentType.word())
+                                                .requires(JOIN_ARENA)
+                                                .suggests(suggest(context -> publicMatches.arenaIds(string(context, "game"),
+                                                        variant(string(context, "variant")))))
+                                                .executes(bySender((sender, context) -> joinSelf(messages, publicMatches, context,
+                                                        variant(string(context, "variant")), Optional.of(string(context, "arena")))))))))
                 .then(Commands.literal("leave")
                         .requires(PLAYER)
                         .executes(context -> {
@@ -102,11 +133,11 @@ public final class GamesCommand {
                 .build();
     }
 
-    /** {@code /mga join <game> <players> [variant]}: each player named or picked by a selector, staff passed over, joins the game. */
+    /** {@code /mga join <game> <players> [variant|default] [arena]}: each player named or picked by a selector, staff passed over, joins the game. */
     private static void sendInto(Messages messages, PublicMatches publicMatches, CommandSender sender, CommandContext<CommandSourceStack> context,
-            Optional<String> variant) throws CommandSyntaxException {
+            Optional<String> variant, Optional<String> arena) throws CommandSyntaxException {
         var game = string(context, "game");
-        joining(messages, context).ifPresent(players -> players.forEach(player -> publicMatches.join(sender, player, game, variant)));
+        joining(messages, context).ifPresent(players -> players.forEach(player -> publicMatches.join(sender, player, game, variant, arena)));
     }
 
     /**
@@ -127,11 +158,16 @@ public final class GamesCommand {
                         .then(Commands.argument("game", StringArgumentType.word())
                                 .suggests(suggest(context -> publicMatches.gameIds(context.getSource().getSender())))
                                 .then(Commands.argument("players", ArgumentTypes.players())
-                                        .executes(bySender((sender, context) -> sendInto(messages, publicMatches, sender, context, Optional.empty())))
+                                        .executes(bySender((sender, context) -> sendInto(messages, publicMatches, sender, context, Optional.empty(), Optional.empty())))
                                         .then(Commands.argument("variant", StringArgumentType.word())
-                                                .suggests(suggest(context -> publicMatches.variantIds(string(context, "game"))))
+                                                .suggests(suggest(context -> staffVariants(publicMatches, context)))
                                                 .executes(bySender((sender, context) -> sendInto(messages, publicMatches, sender, context,
-                                                        Optional.of(string(context, "variant")))))))))
+                                                        variant(string(context, "variant")), Optional.empty())))
+                                                .then(Commands.argument("arena", StringArgumentType.word())
+                                                        .suggests(suggest(context -> publicMatches.arenaIds(string(context, "game"),
+                                                                variant(string(context, "variant")))))
+                                                        .executes(bySender((sender, context) -> sendInto(messages, publicMatches, sender, context,
+                                                                variant(string(context, "variant")), Optional.of(string(context, "arena"))))))))))
                 .then(Commands.literal("leave")
                         .requires(HELPER)
                         .then(Commands.argument("players", PlayerTargets.argument())

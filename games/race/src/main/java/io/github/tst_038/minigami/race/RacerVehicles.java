@@ -2,8 +2,10 @@ package io.github.tst_038.minigami.race;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.Location;
@@ -16,6 +18,8 @@ import org.bukkit.util.Vector;
 final class RacerVehicles {
 
     private final Map<UUID, Vehicle> vehicles = new HashMap<>();
+    /** Racers whose vehicle was taken away for good, who never get another one. */
+    private final Set<UUID> retired = new HashSet<>();
     private final List<VehicleType> types;
     private boolean released;
     /** The racer being taken out of their vehicle to be seated again, who the vehicle does not hold meanwhile. */
@@ -25,8 +29,12 @@ final class RacerVehicles {
         this.types = List.copyOf(types);
     }
 
-    /** Puts the racer in their vehicle at this spot, bringing the vehicle along, or a new one if theirs is gone. */
+    /** Puts the racer in their vehicle at this spot, bringing the vehicle along, or a new one if theirs is gone; a racer retired gets none. */
     void seat(Player player, Location at) {
+        if (retired.contains(player.getUniqueId())) {
+            player.teleport(at);
+            return;
+        }
         var vehicle = vehicles.get(player.getUniqueId());
         if (vehicle == null || !vehicle.isValid()) {
             var type = types.get(ThreadLocalRandom.current().nextInt(types.size()));
@@ -55,8 +63,9 @@ final class RacerVehicles {
         return !released && !player.getUniqueId().equals(reseating) && vehicle.equals(vehicles.get(player.getUniqueId()));
     }
 
-    /** Takes the racer's vehicle away, letting them out, such as when they are out of the race. */
+    /** Takes the racer's vehicle away for good, letting them out, such as when they are out of the race or finished their attempts. */
     void free(Player player) {
+        retired.add(player.getUniqueId());
         var vehicle = vehicles.remove(player.getUniqueId());
         if (vehicle != null) {
             vehicle.remove();

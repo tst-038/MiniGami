@@ -2,6 +2,7 @@ package io.github.tst_038.minigami.race;
 
 import io.github.tst_038.minigami.api.feature.MatchContext;
 import io.github.tst_038.minigami.core.roster.Participant;
+import io.github.tst_038.minigami.core.roster.Roster;
 import io.github.tst_038.minigami.core.stat.Stat;
 import java.util.HashMap;
 import java.util.List;
@@ -33,6 +34,7 @@ final class RaceRun {
     private final RaceSettings settings;
     private final Map<UUID, Racer> racers = new HashMap<>();
     private final Optional<RacerVehicles> vehicles;
+    private Roster roster;
     private Course course;
     private SectionTimes sectionTimes;
     /** Goes up every time a racer reaches a gate or track point, so it tells which of two racers got where they are first. */
@@ -48,6 +50,7 @@ final class RaceRun {
      * and section times on it to compare with once they are read.
      */
     void begin(MatchContext context) {
+        roster = context.roster();
         course = Course.of(context.regions(Course.CHECKPOINT), context.region(Course.FINISH).orElseThrow(), context.regions(Course.TRACK_POINT));
         sectionTimes = new SectionTimes(course.gates().size());
         long now = context.clock().elapsedTicks();
@@ -84,9 +87,10 @@ final class RaceRun {
         return Optional.ofNullable(racers.get(id));
     }
 
-    /** A racer still on the course, who hasn't finished. */
+    /** A racer still in the match and on the course, who hasn't finished. */
     Optional<Racer> racing(UUID id) {
-        return racer(id).filter(racer -> !racer.progress().finished());
+        return racer(id).filter(racer -> !racer.progress().finished())
+                .filter(racer -> roster.find(id).filter(Participant::isAlive).isPresent());
     }
 
     /** Everyone who lined up at the start. */
@@ -118,8 +122,7 @@ final class RaceRun {
         // One point for all of them at the start of the lap: they share a place, and their gaps read 0, until the next gate.
         long order = reached();
         for (var id : ids()) {
-            var alive = context.roster().find(id).filter(Participant::isAlive).isPresent();
-            racing(id).filter(racer -> alive).ifPresent(racer -> {
+            racing(id).ifPresent(racer -> {
                 var next = racer.regroup(racer.progress().regrouped(lapsDone, now),
                         new TrackPoints(lapsDone * course.gates().size(), order, now));
                 racers.put(id, next);
@@ -177,6 +180,12 @@ final class RaceRun {
                 racer.glideAgain(GLIDE_TRIES);
             }
         });
+    }
+
+    /** Puts a finished racer back at the finish where they finished, without making the section they rode unclean. */
+    void park(Player player) {
+        racer(player.getUniqueId()).filter(racer -> racer.progress().finished())
+                .ifPresent(racer -> put(player, racer.checkpoint()));
     }
 
     /** Puts the racer at this spot, in their vehicle if they race in one, and still. */

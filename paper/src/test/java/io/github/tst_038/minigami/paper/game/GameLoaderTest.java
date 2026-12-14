@@ -718,6 +718,40 @@ class GameLoaderTest {
     }
 
     @Test
+    void defaultIsReservedForTheGameItself() throws Exception {
+        var loaded = load("""
+                gametype: test
+                min-players: 1
+                max-players: 1
+                waiting: arena
+                arenas: [demo]
+                variants:
+                  default: { name: Default }
+                """);
+
+        assertTrue(loaded.entries().ids().isEmpty());
+        assertEquals(List.of("games/fall.yml: variants.default: default is reserved for the game itself"), problems(loaded));
+    }
+
+    @Test
+    void aVariantFindsItsOwnArenasById() throws Exception {
+        var loaded = load("""
+                gametype: test
+                min-players: 1
+                max-players: 1
+                waiting: arena
+                arenas: [demo, hills]
+                variants:
+                  duos: { name: Duos }
+                """);
+
+        assertEquals(List.of(), problems(loaded));
+        var variant = loaded.entries().find("fall").orElseThrow().variants().get("duos");
+        assertEquals(Optional.of(variant.arenas().getFirst()), variant.arena("demo"));
+        assertEquals(Optional.empty(), variant.arena("nope"));
+    }
+
+    @Test
     void gamesDontExtendEachOther() throws Exception {
         var loaded = load("{gametype: test, extends: other, min-players: 1, max-players: 1, waiting: arena, arenas: [demo]}");
 
@@ -1001,6 +1035,19 @@ class GameLoaderTest {
         var game = load(variant + ", spawns: { order: in-order }, variants: {mixed: {name: Mixed, spawns: { order: random }}}}").entries().find("fall").orElseThrow();
         assertEquals(SpawnOrder.RANDOM, game.variants().get("mixed").spawnOrder());
         assertEquals(1, problems(load(variant + ", spawns: { order: sideways }}")).size());
+    }
+
+    @Test
+    void arenaPickDefaultsToFirstAndCanBeSetForVariants() throws Exception {
+        var base = "{gametype: test, min-players: 2, max-players: 8, waiting: arena, arenas: [demo]";
+
+        assertEquals(ArenaPick.FIRST, load(base + "}").entries().find("fall").orElseThrow().base().arenaPick());
+        assertEquals(ArenaPick.RANDOM, load(base + ", arena-pick: random}").entries().find("fall").orElseThrow().base().arenaPick());
+        var game = load(base + ", arena-pick: random, variants: {calm: {name: Calm, arena-pick: first}}}").entries().find("fall").orElseThrow();
+        assertEquals(ArenaPick.RANDOM, game.base().arenaPick());
+        assertEquals(ArenaPick.FIRST, game.variants().get("calm").arenaPick());
+        assertEquals(List.of("games/fall.yml: arena-pick: must be one of: first, random"),
+                problems(load(base + ", arena-pick: last}")));
     }
 
     @Test

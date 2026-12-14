@@ -1,6 +1,7 @@
 package io.github.tst_038.minigami.race;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.tst_038.minigami.core.roster.Participant;
 import java.util.List;
@@ -73,6 +74,15 @@ class EliminationTest {
         assertEquals(ids(race, 0), inRace(race));
         assertEquals(List.of("d out in lap 1", "c out in lap 1", "b out in lap 1"), announced(race));
         assertEquals(1, race.match.phaseEnds);
+    }
+
+    @Test
+    void aRacerWhoIsPutOutIsNotRacing() throws Exception {
+        var race = four("mode: elimination\nlaps: 3\n");
+
+        start(race).lapped(race.match, race.racers.get(0).player(), 1);
+
+        assertTrue(race.run.racing(race.racers.get(3).id()).isEmpty(), "the racer who is out is no longer racing");
     }
 
     @Test

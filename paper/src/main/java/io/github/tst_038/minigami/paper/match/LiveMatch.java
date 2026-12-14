@@ -339,10 +339,17 @@ public final class LiveMatch {
             }
             event.setCancelled(true);
             if (event.getCause() == EntityDamageEvent.DamageCause.VOID && event.getEntity() instanceof Player player) {
-                var id = player.getUniqueId();
-                teleport(player, respawning.containsKey(id) ? arena.respawningSpot().orElseGet(() -> spawnFor(id)) : arena.spectatorSpot().orElseGet(() -> spawnFor(id)));
+                rescue(player);
             }
         });
+        ArenaFloor.of(arena).ifPresent(floor -> match.scope().register(match.clock().repeat(10, () -> {
+            for (var id : members) {
+                var player = plugin.getServer().getPlayer(id);
+                if (player != null && isWatching(player) && ArenaFloor.below(floor, player.getLocation().getY())) {
+                    rescue(player);
+                }
+            }
+        })));
         context.on(EntityDamageByEntityEvent.class, event -> event.setCancelled(event.isCancelled() || isWatching(event.getDamager())));
         context.on(PlayerInteractEvent.class, event -> {
             if (isWatching(event.getPlayer())) {
@@ -358,6 +365,15 @@ public final class LiveMatch {
     private boolean isWatching(Entity entity) {
         return entity instanceof Player player && isActive(player.getUniqueId())
                 && (respawning.containsKey(player.getUniqueId()) || match.roster().find(player.getUniqueId()).filter(Participant::isAlive).isEmpty());
+    }
+
+    private void rescue(Player player) {
+        teleport(player, rescueSpot(player.getUniqueId()));
+        setWatching(player);
+    }
+
+    private Location rescueSpot(UUID id) {
+        return respawning.containsKey(id) ? arena.respawningSpot().orElseGet(() -> spawnFor(id)) : arena.spectatorSpot().orElseGet(() -> spawnFor(id));
     }
 
     public Match match() {

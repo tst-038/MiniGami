@@ -40,6 +40,7 @@ import java.util.stream.Stream;
  * @param endingSeconds how long the ending phase lasts; 0 means the game type's own
  * @param quit what quitting a running match does to a player still in it
  * @param arenas the arenas it lists that can host it
+ * @param arenaPick which of its arenas a new match opens in
  * @param findings what is wrong with the arenas it lists, also those left out of {@code arenas} for it
  * @param features feature instances are shared by every match of it, so they keep no match state themselves
  * @param randomSpawns whether an arena without spawns will do, players starting and coming back on random places of its area
@@ -49,8 +50,11 @@ import java.util.stream.Stream;
  * @param sky the skies its matches roll from
  */
 public record Variant(String game, Optional<String> id, GameType gametype, String name, int minPlayers, int maxPlayers, Waiting waiting, int lives,
-        NameTags nameTags, Map<String, String> messages, Optional<TeamSetup> teams, TeamPalette palette, TeamSpawns teamSpawns, SpawnOrder spawnOrder, boolean randomSpawns, Respawn respawn, int respawnSeconds, Start start, int endingSeconds, List<Role> roles, List<Rank> ranks, Quit quit, List<Arena> arenas, List<Finding> findings,
+        NameTags nameTags, Map<String, String> messages, Optional<TeamSetup> teams, TeamPalette palette, TeamSpawns teamSpawns, SpawnOrder spawnOrder, boolean randomSpawns, Respawn respawn, int respawnSeconds, Start start, int endingSeconds, List<Role> roles, List<Rank> ranks, Quit quit, List<Arena> arenas, ArenaPick arenaPick, List<Finding> findings,
         Map<String, List<Feature>> features, List<StatGroup> statGroups, Hud hud, boolean advancements, SkyChoices sky) {
+
+    /** The reserved variant word that plays the game itself. */
+    public static final String DEFAULT_ID = "default";
 
     public Variant {
         id.ifPresent(variant -> {
@@ -112,5 +116,9 @@ public record Variant(String game, Optional<String> id, GameType gametype, Strin
 
     public Optional<Role> role(String id) {
         return roles.stream().filter(role -> role.id().equals(id)).findFirst();
+    }
+
+    public Optional<Arena> arena(String id) {
+        return arenas.stream().filter(arena -> arena.id().equals(id)).findFirst();
     }
 }

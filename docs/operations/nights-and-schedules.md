@@ -60,11 +60,12 @@ rewards:
 ```
 
 A time is skipped during a game night, and while the schedule's last game is still open to join. `pick` rotates through
-`games` in order or picks one at random; either way only a game that enough players could join, with a free arena, is
-picked, and if there is none the time is skipped and only hosts (`minigami.host`) hear about it. `min-online` skips a
-time while fewer players than that are online and could join: 0 or left out means no limit, and each game's own
-`min-players` still applies on top. `/mga schedule now` ignores both `min-online` and the game's minimum, and only busy
-arenas stop it. `join-seconds` is how long players have to join; a game that hasn't started by then is called off.
+`games` in order or picks one at random; either way only a game that enough players could join, with a free arena picked as
+the game's `arena-pick` says, is picked, and if there is none the time is skipped and only hosts (`minigami.host`) hear
+about it. `min-online` skips a time while fewer players than that are online and could join: 0 or left out means no limit,
+and each game's own `min-players` still applies on top. `/mga schedule now` ignores both `min-online` and the game's
+minimum, and only busy arenas stop it. `join-seconds` is how long players have to join; a game that hasn't started by then
+is called off.
 
 A party leader answering a call, with `/mg schedule join` or by clicking [Join], brings their party too, but only when
 every online member of it may answer that schedule (`minigami.schedule.join.<schedule>`). If one of them lacks it,
